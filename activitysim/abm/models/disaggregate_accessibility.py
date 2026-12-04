@@ -101,7 +101,8 @@ class DisaggregateAccessibilitySettings(PydanticReadable, extra="forbid"):
     Decimal values < 1 will be interpreted as a percentage, e.g., 0.5 = 50% sample.
     """
 
-    BASE_RANDOM_SEED: int = 0
+    BASE_RANDOM_SEED: int | None = None
+    """Base seed for origin sampling. Defaults to ActivitySim's rng_base_seed."""
     add_size_tables: bool = True
     zone_id_names: dict[str, str] = {"index_col": "zone_id"}
     ORIGIN_SAMPLE_METHOD: Literal[
@@ -231,8 +232,13 @@ class ProtoPop:
             state, "disaggregate_accessibility.yaml"
         )
 
-        # Random seed
-        self.seed = self.model_settings.BASE_RANDOM_SEED + len(self.land_use.index)
+        base_seed = self.model_settings.BASE_RANDOM_SEED
+        if base_seed is None:
+            base_seed = state.settings.rng_base_seed
+            if base_seed is None:
+                base_seed = state.get_rn_generator().base_seed
+        # Preserve the zone-count offset and keep the seed in the 32-bit range.
+        self.seed = (int(base_seed) + len(self.land_use.index)) % (1 << 32)
 
         # Generation
         self.params = self.read_table_settings()
@@ -314,12 +320,14 @@ class ProtoPop:
         if method and method == "full":
             sample_idx = self.land_use.index
         elif method and method.lower() == "uniform":
-            sample_idx = sorted(random.sample(sorted(self.land_use.index), n_samples))
+            sample_idx = random.Random(self.seed).sample(
+                sorted(self.land_use.index), n_samples
+            )
         elif method and method.lower() == "uniform-taz":
             # Randomly select one MAZ per TAZ by randomizing the index and then select the first MAZ in each TAZ
             # Then truncate the sampled indices by N samples and sort it
             sample_idx = (
-                self.land_use.sample(frac=1)
+                self.land_use.sample(frac=1, random_state=self.seed)
                 .reset_index()
                 .groupby("TAZ")[id_col]
                 .first()

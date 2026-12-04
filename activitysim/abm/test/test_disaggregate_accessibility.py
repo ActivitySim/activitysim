@@ -1,11 +1,82 @@
 from types import SimpleNamespace
 
 import pandas as pd
+import pytest
 import yaml
 from pandas.testing import assert_frame_equal, assert_series_equal
 
 from activitysim.abm.models import disaggregate_accessibility as accessibility
 from activitysim.core import workflow
+
+
+@pytest.mark.parametrize(
+    "global_seed, model_seed, method, expected_seed, expected_zones",
+    [
+        pytest.param(42, None, "uniform", 46, [1, 2], id="inherit-global-seed"),
+        pytest.param(42, 0, "uniform-taz", 4, [1, 4], id="keep-explicit-zero"),
+        pytest.param(None, None, "uniform", 2, [1, 4], id="use-resolved-random-seed"),
+    ],
+)
+def test_proto_origin_sampling_seed(
+    tmp_path,
+    monkeypatch,
+    global_seed,
+    model_seed,
+    method,
+    expected_seed,
+    expected_zones,
+):
+    """Check the seed and selected zones for uniform and uniform-TAZ sampling.
+
+    The cases cover inheriting ActivitySim's rng_base_seed, honoring an explicit
+    model seed of zero, and using ActivitySim's resolved seed when rng_base_seed
+    is None. The last case also checks 32-bit wraparound after adding the zone count.
+    """
+    configs = tmp_path / "configs"
+    configs.mkdir()
+    (tmp_path / "data").mkdir()
+    settings = {
+        "ORIGIN_WEIGHTING_COLUMN": "population",
+        "ORIGIN_SAMPLE_SIZE": 2,
+        "ORIGIN_SAMPLE_METHOD": method,
+        "MERGE_ON": {},
+        "FROM_TEMPLATES": True,
+        "CREATE_TABLES": {
+            "PROTO_HOUSEHOLDS": "households.csv",
+            "PROTO_PERSONS": "persons.csv",
+            "PROTO_TOURS": "tours.csv",
+        },
+        "add_size_tables": False,
+    }
+    if model_seed is not None:
+        settings["BASE_RANDOM_SEED"] = model_seed
+    (configs / "disaggregate_accessibility.yaml").write_text(
+        yaml.safe_dump(settings), encoding="utf-8"
+    )
+    (configs / "households.csv").write_text("proto_household_id\n1\n")
+    (configs / "persons.csv").write_text("proto_household_id,proto_person_id\n1,1\n")
+    (configs / "tours.csv").write_text("proto_household_id,proto_person_id\n1,1\n")
+
+    state = workflow.State().default_settings()
+    state.initialize_filesystem(working_dir=tmp_path, configs_dir=("configs",))
+    state.settings.rng_base_seed = global_seed
+    if global_seed is None:
+        # Stand in for the random seed resolved by ActivitySim and exercise wraparound.
+        state.get_rn_generator().set_base_seed((1 << 32) - 2)
+    state.add_table(
+        "land_use",
+        pd.DataFrame(
+            {"population": [1, 1, 1, 1], "TAZ": [1, 1, 2, 2]},
+            index=pd.Index([1, 2, 3, 4], name="zone_id"),
+        ),
+    )
+    monkeypatch.setattr(accessibility.initialize, "initialize_landuse", lambda _: None)
+
+    proto = accessibility.ProtoPop(state, network_los=None, chunk_size=0)
+
+    assert proto.seed == expected_seed
+    households = state.get_dataframe("proto_households")
+    assert sorted(households["home_zone_id"]) == expected_zones
 
 
 def test_proto_accessibility_by_tour_category_and_auto_ownership(tmp_path, monkeypatch):

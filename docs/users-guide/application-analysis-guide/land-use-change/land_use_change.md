@@ -2,15 +2,19 @@
 
 ## Introduction
 
-Many contemporary urban planners are encouraging developers to build denser housing, particularly around transit stops. Naturally, planners will want to gauge what the impact of such a development would be on their jurisdiction's transportation system, particularly regarding metrics such as VMT (and subsequently greenhouse gas emission) and transit boardings (and subsequently farebox revenue). To demonstrate this, we will be analyzing a hypothetical development in the San Diego Region that will add 2000 households and 1000 retail jobs near a light rail station. These will be added to the existing population and jobs in the region. The guide will show how to make changes to the ActivitySim inputs, how to run the test, and how to calculate some of the key metrics such as VMT and changes in mode share.
-
-**NOTE: The example provided is a hypothetical project that demonstrates how one would use ActivitySim to model the effects of a land use change and does not necessarily reflect any real planned developments.**
+Many contemporary urban planners are encouraging developers to build denser housing, particularly around transit stops. Planners often want to gauge what the impact of such a development would be on the transportation system, particularly regarding metrics such as VMT (vehicle miles traveled) and subsequently greenhouse gas emissions, transit boardings, and subsequently farebox revenue. To demonstrate this, this document describes the analysis of a hypothetical development in the San Diego Region that will adds 2000 new households and 1000 new retail jobs near a light rail station. The guide shows how to make changes to the ActivitySim inputs, how to run the test, and how to calculate some of the key metrics such as VMT and changes in mode share.
 
 ## Setting Up the Scenario
 
-Three input files need to be changed in order to run this test: the files defining the synthetic population (households.csv and persons.csv) and the land use file (land_use.csv). Because Activity-based models use synthetic populations, those input files will need to be updated to reflect the increase in the number of households within the study area. There are multiple ways that this could be done. The ActivitySim consortium maintains the PopulationSim population synthesis software, which includes a `repop` mode that can be used to add households to an existing synthetic population. This demonstration will show how to do this, though there are many ways one could add the additional households. In addition to PopulationSim's `repop` mode, one could shift existing population from elsewhere, or even generating a wholly new synthetic population.
+Three input files need to be changed in order to run this test: the two files defining the synthetic population (households.csv and persons.csv) and the land use file (land_use.csv).
 
-While updating the land use file may seem very straightforward, it is very easy to overlook some necessary changes that could result in the model understating the impact of the change. A modeler doesn't need to just edit the household and employment fields in the study area--they also need to edit any field derived from those fields. The following fields land use fields in the SANDAG ABM3 example reflect the increase in the number of multi-family households (descriptions of the fields can be found at SANDAG's [ABM3 Documentation](https://sandag.github.io/ABM/inputs.html#land-use)):
+### Updating the Synthetic Population
+
+Because Activity-based models use synthetic populations, those input files will need to be updated to reflect the increase in the number of households within the study area. There are multiple ways that this could be done. The ActivitySim consortium maintains the PopulationSim population synthesis software, which includes a `repop` mode that can be used to add households to an existing synthetic population. This guide shows how to do this using PopulationSim, though there are other ways one could add the additional households, such as shifting existing population from elsewhere, or even generating a wholly new synthetic population.
+
+### Updating the Land Use File
+
+While updating the land use file may seem very straightforward, it is very easy to overlook some necessary changes that could result in the model understating the impact of the change. A modeler doesn't need to just edit the household and employment fields in the study area--they also need to edit any field derived from those fields. The following fields land use fields in the SANDAG ABM3 example need to be updated to reflect the increase in the number of multi-family households (descriptions of the fields can be found at SANDAG's [ABM3 Documentation](https://sandag.github.io/ABM/inputs.html#land-use)):
 - pop
 - hhp
 - hs
@@ -40,7 +44,7 @@ Further, the following fields would need to be updated to reflect the increase i
 
 ### Instructions
 
-1. The first thing to do would be to update the new synthetic population. This can be done using PopulationSim's repop mode, which adds additional population on top of existing PopulationSim outputs (a pipeline file is needed). A more detailed explanation of PopulationSim's repop mode can be found in [PopulationSim's documentation](https://activitysim.github.io/populationsim/application_configuration.html#configuring-settings-file-for-repop-mode), but this guide will briefly provide some examples of how PopulationSim can be configured for this particular scenario.
+1. **Update the new synthetic population:** This can be done using PopulationSim's repop mode, which adds additional population on top of existing PopulationSim outputs (a pipeline file is needed). A more detailed explanation of PopulationSim's repop mode can be found in [PopulationSim's documentation](https://activitysim.github.io/populationsim/application_configuration.html#configuring-settings-file-for-repop-mode), but this guide will briefly provide some examples of how PopulationSim can be configured for this particular scenario.
 
 First, the `run_list` in the settings file (settings.yaml) needs to be adjusted to have PopulationSim run the repop steps:
 ```
@@ -58,7 +62,7 @@ run_list:
     - write_tables.repop
 ```
 
-Next, `repop_control_file_name: repop_controls.csv` should be added to the settings file. This tells PopulationSim which file to configure what the control totals will be within the configs directory (configs\repop_controls.csv). The following configuration will help control for characteristic of the population within a TOD area. For example, TOD is more likely to attract smaller households who are more likely to be workers, more likely to be held by younger adults, and less likely to have children than the general population.
+Next, `repop_control_file_name: repop_controls.csv` should be added to the settings file. This tells PopulationSim which file configures what the control totals will be within the configs directory (configs\repop_controls.csv). The following configuration will help control for characteristics of the population within a TOD (transit-oriented development) area. For example, TOD is more likely to attract smaller households who are more likely to be workers, more likely to be headed by younger adults, and less likely to have children than the general population.
 | target                | geography | seed_table | importance | control_field        | expression                                                        |
 |-----------------------|-----------|------------|------------|----------------------|-------------------------------------------------------------------|
 | num_hh                | mgra      | households | 1000000000 | Total_HH             | (households.WGTP > 0) & (households.WGTP < np.inf)                |
@@ -107,7 +111,7 @@ The output synthetic population files, output\synthetic_households.csv and outpu
 
 To check that the number of households is correct in the updated synthetic population, it may be useful to check that the population was added correctly. One can do so by reading households.csv into a Pandas DataFrame and checking that the values of `len(households.query("mgra == 579")) and len(households.query("mgra == 4502"))` are both equal to 1000 (SANDAG's MAZs are based on a geography used by SANDAG staff known as the Master Geographic Reference Area).
 
-2. The land use file now needs to be updated to reflect the updated population. This will be demonstrated using code blocks, that have the ActivitySim input files read in as Pandas DataFrames as follows:
+2. **Update the land use file now needs to be consistent with updated population:** This will be demonstrated using code blocks, that have the ActivitySim input files read in as Pandas DataFrames as follows:
 ```
 households = pd.DataFrame(r"data-full\households.csv")
 persons = pd.DataFrame(r"data-full\persons.csv")
@@ -122,7 +126,7 @@ del persons["home_zone_id"]
 ```
 Further variables will need to be edited as well (a full list of all variables is shown at the beginning of the section on setting up the scenario). For example, the SANDAG example contains variables on the number of housing units in each MAZ, including those that are vacant (so this will be higher than the number of households). There are also variables for population density. It may initially seem that one could just calculate them by dividing the updated population by the total area. While some models may use population density calculated in that way, the population density variables in the SANDAG model are actually the population within a buffer and are calculated via a preprocessing step that's external to ActivitySim (which should be rerun in this particular scenario). One should pay close attention to how each of the variables are defined to reduce the risk of a misunderstanding causing incorrect model results.
 
-3. The land use data needs to again be adjusted for the retail jobs. This is overall more straightforward than adjusting the population, as ActivitySim models don't typically have a set of synthetic set of establishments. As this particular scenario add 1000 additional retail jobs to the TOD development, the values of the retail and total employment fields simply need to be updated for the zones within the study area:
+3. **Update the land use data needs to reflect the change in retail jobs:** This is overall more straightforward than adjusting the population, as ActivitySim models don't typically have a set of synthetic set of establishments. As this particular scenario add 1000 additional retail jobs to the TOD development, the values of the retail and total employment fields simply need to be updated for the zones within the study area:
 ```
 # Adjust employment
 land_use = land_use.set_index("MAZ")
@@ -210,7 +214,7 @@ auto_modes = ["DRIVEALONE", "SHARED2", "SHARED3", "TNC_SINGLE", "TNC_SHARED", "T
 auto_trips = trips[["trip_mode", "distance", "weightTrip"]].query("trip_mode in @auto_modes")
 vmt = (auto_trips["distance"] * auto_trips["weightTrip"]()).sum()
 ```
-Now, not every ActivitySim implementation will have such a field in their outputs, so the calculation may not be as simple. If the distance field isn't added to the outputs, one will need to read in the skims in order to perform the calculation. One will also need to remember to factor in the occupancy, as an individual who is carpooling has less of an impact on VMT than a person who is driving alone.
+Not every ActivitySim implementation will have such a field in their outputs, so the calculation may not be as simple. If the distance field isn't added to the outputs, one will need to read in the skims in order to perform the calculation. One will also need to remember to factor in the occupancy, as an individual who is carpooling has less of an impact on VMT than a person who is driving alone.
 
 Further, if one wants to normalize the VMT by capita, they simply need to divide the VMT value by the number of persons:
 ```

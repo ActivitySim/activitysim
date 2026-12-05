@@ -10,33 +10,40 @@ Many contemporary urban planners are encouraging developers to build denser hous
 
 Three input files need to be changed in order to run this test: the files defining the synthetic population (households.csv and persons.csv) and the land use file (land_use.csv). Because Activity-based models use synthetic populations, those input files will need to be updated to reflect the increase in the number of households within the study area. There are multiple ways that this could be done. The ActivitySim consortium maintains the PopulationSim population synthesis software, which includes a `repop` mode that can be used to add households to an existing synthetic population. This demonstration will show how to do this, though there are many ways one could add the additional households. In addition to PopulationSim's `repop` mode, one could shift existing population from elsewhere, or even generating a wholly new synthetic population.
 
-While updating the land use file may seem very straightforward, it is very easy to overlook some necessary changes that could result in the model understating the impact of the change. A modeler doesn't need to just edit the household and employment fields in the study area--they also need to edit any field derived from those fields. The following fields land use fields in the SANDAG ABM3 example reflect the increase in the number of multi-family households (descriptions of the fields can be found at SANDAG's [ABM3 Documentation](https://sandag.github.io/ABM/inputs.html#land-use)):
-- pop
-- hhp
-- hs
-- hs_mf
-- hh
-- hh_mf
-- i1
-- i2
-- i3
-- i4
-- i5
-- i6
-- i7
-- i8
-- i9
-- i10
-- duden
-- popden
-- dudenbin
-- PopEmpDenPerMi
+While updating the land use file may seem very straightforward, it is very easy to overlook some necessary changes that could result in the model understating the impact of the change. A modeler doesn't need to just edit the household and employment fields in the study area--they also need to edit any field derived from those fields. The following fields land use fields in the SANDAG ABM3 example reflect the increase in the number of multi-family households (descriptions of the fields can be found at SANDAG's [ABM3 Documentation](https://sandag.github.io/ABM/latest/inputs.html#mgra_based_input_scenario_yearcsv)):
+
+| Field | Definition |
+| --- | --- |
+| pop | Total population |
+| hhp | Total household population (excludes group quarters population) |
+| hs | Housing structures |
+| hs_mf | Multi-family structures |
+| hh | Total number of households |
+| hh_mf | Number of households - multi-family |
+| i1 | Number of households with income less than $15,000 ($2010) |
+| i2 | Number of households with income $15,000-$29,999 ($2010) |
+| i3 | Number of households with income $30,000-$44,999 ($2010) |
+| i4 | Number of households with income $45,000-$59,999 ($2010) |
+| i5 | Number of households with income $60,000-$74,999 ($2010) |
+| i6 | Number of households with income $75,000-$99,999 ($2010) |
+| i7 | Number of households with income $100,000-$124,999 ($2010) |
+| i8 | Number of households with income $125,000-$149,999 ($2010) |
+| i9 | Number of households with income $150,000-$199,999 ($2010) |
+| i10 | Number of households with income $200,000 or more ($2010) |
+| duden | Dwelling units per acre within 0.65 miles of the MGRA |
+| popden | Population per acre within 0.65 miles of the MGRA |
+| dudenbin | Dwelling unit density bin |
+| PopEmpDenPerMi | Population and employment density per mile within 0.65 miles of the MGRA |
 
 Further, the following fields would need to be updated to reflect the increase in retail employment:
-- emp_ret
-- emp_total
-- empden
-- PopEmpDenPerMi
+
+| Field | Definition |
+| --- | --- |
+| emp_ret | Retail services employment (NAICS: 44, 45) |
+| emp_total | Total employment |
+| empden | Jobs per acre within 0.65 miles of the MGRA |
+| empdenbin | Employment density bin |
+| PopEmpDenPerMi | Population and employment density per mile within 0.65 miles of the MGRA |
 
 ### Instructions
 

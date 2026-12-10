@@ -4,9 +4,27 @@
 
 Many contemporary urban planners are encouraging developers to build denser housing, particularly around transit stops. Planners often want to gauge what the impact of such a development would be on the transportation system, particularly regarding metrics such as VMT (vehicle miles traveled) and subsequently greenhouse gas emissions, transit boardings, and subsequently farebox revenue. To demonstrate this, this document describes the analysis of a hypothetical development in the San Diego Region that will adds 2000 new households and 1000 new retail jobs near a light rail station. The guide shows how to make changes to the ActivitySim inputs, how to run the test, and how to calculate some of the key metrics such as VMT and changes in mode share.
 
+The following input files are changed in the scenario setup portion of this guide:
+
+| File           | Description                                                 | Changes                                                                                                                          |
+|----------------|-------------------------------------------------------------|----------------------------------------------------------------------------------------------------------------------------------|
+| households.csv | Synthetic population household records                      | 2000 new households added to the study area zones using PopulationSim's repop mode                                              |
+| persons.csv    | Synthetic population person records                         | Persons belonging to the new households added using PopulationSim's repop mode                                                  |
+| land_use.csv   | Zonal land use data                                         | Household, population, housing unit, income, density, and derived fields updated; retail and total employment increased by 1000 |
+
+The following metrics are calculated in the analysis portion of this guide:
+
+| Metric                   | Output Table | Field(s)                            | Description                                                                                     |
+|--------------------------|--------------|-------------------------------------|-------------------------------------------------------------------------------------------------|
+| Auto Ownership           | households   | `auto_ownership`                    | Share of households owning each number of autos, regionwide and within the station area        |
+| Transit Pass Ownership   | persons      | `transit_pass_ownership`            | Share of persons owning a transit pass, regionwide and within the station area                 |
+| Average Distance to Work | persons      | `distance_to_work`                  | Mean work distance for workers with an out-of-home work location, and distribution by distance bin |
+| Mode Share               | trips, tours | `trip_mode`, `tour_mode`            | Regional trip mode share and work tour mode share for workers living in the station area       |
+| Vehicle Miles Traveled   | trips        | `trip_mode`, `distance`, `weightTrip` | Occupancy-weighted auto trip distance summed over all auto trips, total and per capita        |
+
 ## Setting Up the Scenario
 
-Three input files need to be changed in order to run this test: the two files defining the synthetic population (households.csv and persons.csv) and the land use file (land_use.csv).
+Three input files need to be changed in order to run this test: the two files defining the synthetic population (households.csv and persons.csv) and the land use file (land_use.csv). It is recommended that one make backups of the files first in case one needs to redo the input preparation.
 
 ### Updating the Synthetic Population
 
@@ -124,7 +142,7 @@ persons["home_zone_id"] = persons["household_id"].map(households.set_index("hous
 land_use["pop"] = persons.groupby("home_zone_id").count()["person_id"]
 del persons["home_zone_id"]
 ```
-Further variables will need to be edited as well (a full list of all variables is shown at the beginning of the section on setting up the scenario). For example, the SANDAG example contains variables on the number of housing units in each MAZ, including those that are vacant (so this will be higher than the number of households). There are also variables for population density. It may initially seem that one could just calculate them by dividing the updated population by the total area. While some models may use population density calculated in that way, the population density variables in the SANDAG model are actually the population within a buffer and are calculated via a preprocessing step that's external to ActivitySim (which should be rerun in this particular scenario). One should pay close attention to how each of the variables are defined to reduce the risk of a misunderstanding causing incorrect model results.
+Further variables will need to be edited as well (a full list of all variables is shown at the beginning of the section on setting up the scenario). For example, the SANDAG example contains variables on the number of housing units in each MAZ that should be updated as well, including those that are vacant (so this will be higher than the number of households). There are also variables for population density. It may initially seem that one could just calculate them by dividing the updated population by the total area. While some models may use population density calculated in that way, the population density variables in the SANDAG model are actually the population within a buffer and are calculated via a preprocessing step that's external to ActivitySim (which should be rerun in this particular scenario). One should pay close attention to how each of the variables [are defined](https://sandag.github.io/ABM/latest/inputs.html#mgra_based_input_scenario_yearcsv) to reduce the risk of a misunderstanding causing incorrect model results.
 
 3. **Update the land use data needs to reflect the change in retail jobs:** This is overall more straightforward than adjusting the population, as ActivitySim models don't typically have a set of synthetic set of establishments. As this particular scenario add 1000 additional retail jobs to the TOD development, the values of the retail and total employment fields simply need to be updated for the zones within the study area:
 ```
@@ -136,7 +154,7 @@ land_use.loc[4502, "emp_ret"] += 500
 land_use.loc[4502, "emp_total"] += 500
 land_use = land_use.reset_index() # Not necessary, but helpful if further operations use the MAZ field this could prevent an error
 ```
-It should be noted that the same caveat applies to fields derived from employment data, such as employment density or any aggregated fields that may be present. One should be careful to update all fields that are relevant to the total employment.
+It should be noted that the same caveat applies to fields derived from employment data, such as employment density or any aggregated fields that may be present. One should be careful to update all fields that are relevant to the total employment. Checks that the fields were updated correctly can be added via ActivitySim’s built-in [input checker](https://activitysim.github.io/activitysim/v1.5.1/dev-guide/components/input_checker.html).
 
 The following lines of code then write the updated ActivitySim inputs to file (the `index = False` keyword argument prevents a superfluous index column from being written):
 ```
@@ -145,16 +163,9 @@ persons.to_csv(r"data-full\persons.csv", index = False)
 land_use.to_csv(r"data-full\land_use.csv", index = False)
 ```
 
-## Running the Test
-
-To run the test, run the following command line argument:
-```
-uv run activitysim run -c configs\common -c configs\resident -d data_full -o output --ext extensions
-```
-
 ## Analyzing the Results
 
-The following code blocks demonstrate how to calculate key metrics from the model outputs. They all assume that the ActivitySim output files will be read in as a data frame where the name will be the same as the file name but without the prefix or the file extension (e.g. final_trips.csv will be read as trips).
+The following code blocks demonstrate how to calculate key metrics from the model outputs. They all assume that the ActivitySim output files will be read in as a data frame where the name will be the same as the file name but without the prefix or the file extension (e.g. final_trips.csv will be read as trips). Each of these metrics could be compared between baseline and test runs to estimate the impact of the change.
 
 ### Auto Ownership
 The outputs of most ActivitySim model components are stored as a single field in that component's choosers table. This means that when the table is read in as a Pandas DataFrame, the share of choosers choosing each alternative can be calculated via the `pandas.Series.value_counts()` function by setting the `normalize` argument to `True` (it is `False` by default). For the auto ownership model, the choosers are the households, and thus the number of autos is an attribute on the households table.
@@ -163,7 +174,8 @@ The calculation of the reigional auto ownership rates is very straightforward:
 ```
 auto_ownership = households["auto_ownership"].value_counts(normalize = True)
 ```
-However, when comparing to a baseline run, there won't be much change to these values when looking at the whole region as the development in question is very localized. For that reason, analysts may want to consider looking at just the area around the station, which should show a more pronounced change than just looking at the regionwide numbers:
+However, when comparing to a baseline run, there won't be much change to these values when looking at the whole region as the development in question is very localized. For that reason, analysts may want to consider looking at just the area around the station, which should show a more pronounced change than just looking at the regionwide numbers (a map is shown below):
+![Station Area](studyArea.png)
 ```
 station_area = [579, 4502, 8524, 7714, 12170, 12171, 5455, 8457, 846, 8232, 7831, 12172, 12173, 12174, 12175, 12176, 12177, 12178]
 station_area_households = households.query("home_zone_id in @station_area")
@@ -222,4 +234,26 @@ vmt_per_capita = vmt / len(persons)
 ```
 
 ## Summary
-This guide demonstrated how to set up, run, and analyze a TOD scenario in ActivitySim. Users were shown how to configure PopulationSim in repop mode, perform QA on the updated synthetic population, run the scenario, and analyze some key metrics. Some alternate ways that scenarios could be set up were mentioned, such as adding the population through a script or changing utility coefficients to better reflect different behavior when living in such a development. Nuances on the metrics were described, such has how impacts from localized projects may not be as noticable in metrics that describe network performance at a regional level.
+This guide demonstrated how to set up, run, and analyze a TOD scenario in ActivitySim. Users were shown how to configure PopulationSim in repop mode, update the land use file (including the fields derived from household and employment totals), perform QA on the updated inputs, run the scenario, and calculate key metrics such as auto ownership, transit pass ownership, distance to work, mode share, and VMT. The remainder of this section compares the different approaches for adjusting the synthetic population and lists some caveats to keep in mind when interpreting the results.
+
+### Approaches for Adjusting the Population
+The guide used PopulationSim's repop mode, but several approaches were mentioned. Each has trade-offs, and the right choice depends on the question being asked and the tools and data available.
+
+| Approach | Pros | Cons |
+|----------|------|------|
+| **PopulationSim repop mode** (used in this guide) | Adds households that match marginal controls on size, income, workers, and age, so the new population can be tailored to the expected characteristics of a TOD. Leaves the rest of the synthetic population untouched, so differences from the baseline outside the study area are limited to behavioral responses. Repeatable and documented. | Requires a PopulationSim setup with the pipeline from the original synthesis run. Control totals must be developed and defended. Adds population to the region rather than relocating it, so regional totals (e.g., total trips, total VMT) will rise simply because there are more people. Any post-processing step between PopulationSim and ActivitySim (such as SANDAG's Land Use Prep Tool) must be rerun. |
+| **Shifting existing households from elsewhere in the region** | Holds the regional population constant, so regionwide metrics isolate the effect of *where* people live rather than *how many* people there are. Does not require population synthesis software. | Requires choosing which households to move and from where, which can be arbitrary and strongly influences the results. The relocated households may not resemble the households that would actually choose to live in a TOD unless they are selected carefully. The donor zones also change, so the land use file must be updated in two places and the baseline comparison becomes a comparison of two changes rather than one. |
+| **Adding households through a script** (e.g., sampling and duplicating existing households with similar characteristics) | Quick to implement with a few lines of Pandas and fully transparent. Easy to iterate on if the assumed household mix changes. | Duplicated households inherit the attributes of their source records, so the new population is only as representative as the sampling rule. Household and person IDs must be regenerated carefully to avoid collisions, and any attributes that depend on location (e.g., school or work segments assigned during synthesis) may need to be revisited. No formal controls, so the characteristics of the added population are harder to document and reproduce. |
+| **Generating a wholly new synthetic population** | The most internally consistent option: all households, including the new ones, are synthesized together against updated controls, and derived fields are produced by the same process as the baseline. Appropriate when the scenario is one of many changes to a forecast-year land use. | The most effort by far. Because synthesis is stochastic, households throughout the region will differ from the baseline, which introduces noise into a comparison meant to isolate a small, localized change. Usually overkill for a single development. |
+
+Regardless of approach, two things apply. First, the land use file must be made consistent with the final synthetic population, including every derived field (densities, housing units, income bins, buffered measures) and any preprocessing step that produces them. Second, the choice of approach should be made with the metrics in mind: if the analysis compares regional totals, an approach that holds regional population constant may be preferable; if the analysis compares rates or focuses on the station area, adding population is usually adequate.
+
+### Caveats in Interpreting the Metrics
+- **Localized changes are diluted at the regional scale.** Adding 2000 households to a region of over a million will produce changes in regionwide auto ownership, mode share, or VMT that are small and may be hard to distinguish from noise. The station-area summaries described in this guide are generally more informative for a project of this size.
+- **Compare like with like.** If population was added rather than shifted, regional totals such as trips or VMT will increase simply because there are more people. Rates and per-capita measures (auto ownership share, VMT per capita, mode share) are more meaningful comparisons than totals in that case. Conversely, if the comparison is of the station area only, the baseline station area has fewer residents, so differences reflect both the new households and any changes in behavior among existing residents.
+- **Simulation noise.** ActivitySim is a microsimulation, and small differences between two runs can arise from random draws alone, even with the same random seed, because adding households changes the sequence of draws for other households. Where feasible, run the baseline and scenario with multiple random seeds, or at least confirm that the differences being reported are larger than the run-to-run variation.
+- **The results reflect the assumed population, not just the development.** Many of the differences observed, particularly in auto ownership and transit pass ownership, are driven by the characteristics of the households added (smaller, more workers, younger) as much as by the location. If the controls were set differently, the results would change. It is worth being explicit about these assumptions when reporting results, and possibly testing sensitivity to them.
+- **The VMT estimate is not assigned VMT.** The VMT calculation uses skim distances from the baseline network and does not account for route choice, congestion, or any feedback between demand and travel times. It also excludes external, commercial vehicle, and other non-resident travel. It is a reasonable estimate of the change in resident auto travel demand, not a replacement for a full model run with assignment.
+- **Mode share depends on the definition.** Trip mode share, tour mode share, work tour mode share, and station-area versus regional mode share can all tell different stories. State clearly which is being reported, and be aware that the modes used in the trips table (e.g., `DRIVEALONE`, `SHARED2`) are model-specific and may need to be aggregated for reporting.
+- **Distance to work only covers some workers.** The average distance to work excludes people who work from home and non-workers. Changes in the average can reflect a change in who is working as much as a change in where they work, so the distribution by distance bin and the number of workers should be reported alongside the mean.
+- **Behavioral response is limited to what the model is sensitive to.** ActivitySim responds to the change through variables such as density, accessibility, and the characteristics of the new households. Effects not represented in the model's utility expressions, such as self-selection of transit-oriented residents beyond what the demographic controls capture, will not appear in the results unless the model is adjusted (for example, by modifying utility coefficients or adding a TOD-specific variable), which should be done with care and documented.

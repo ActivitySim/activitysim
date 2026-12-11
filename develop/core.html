@@ -42,7 +42,7 @@
   <link rel="preload" as="script" href="_static/scripts/bootstrap.js?digest=64cc4de3f052d77215f0" />
 <link rel="preload" as="script" href="_static/scripts/pydata-sphinx-theme.js?digest=64cc4de3f052d77215f0" />
 
-    <script src="_static/documentation_options.js?v=3a0b5226"></script>
+    <script src="_static/documentation_options.js?v=52a24d29"></script>
     <script src="_static/doctools.js?v=9bcbadda"></script>
     <script src="_static/sphinx_highlight.js?v=dc90522c"></script>
     <script src="_static/clipboard.min.js?v=a7894cd8"></script>
@@ -1022,7 +1022,7 @@ checkpoint_name is not required, and thus omitted.</p>
 
 <dl class="py function">
 <dt class="sig sig-object py" id="activitysim.core.mp_tasks.run_multiprocess">
-<span class="sig-prename descclassname"><span class="pre">activitysim.core.mp_tasks.</span></span><span class="sig-name descname"><span class="pre">run_multiprocess</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">state</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference internal" href="dev-guide/_generated/activitysim.core.workflow.State.html#activitysim.core.workflow.State" title="activitysim.core.workflow.state.State"><span class="pre">State</span></a></span></em>, <em class="sig-param"><span class="n"><span class="pre">injectables</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#activitysim.core.mp_tasks.run_multiprocess" title="Link to this definition">#</a></dt>
+<span class="sig-prename descclassname"><span class="pre">activitysim.core.mp_tasks.</span></span><span class="sig-name descname"><span class="pre">run_multiprocess</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">state</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference internal" href="dev-guide/_generated/activitysim.core.workflow.State.html#activitysim.core.workflow.State" title="activitysim.core.workflow.state.State"><span class="pre">State</span></a></span></em>, <em class="sig-param"><span class="n"><span class="pre">injectables</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">shared_data_buffers</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">skip_final_checkpoint</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">force_resume</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#activitysim.core.mp_tasks.run_multiprocess" title="Link to this definition">#</a></dt>
 <dd><p>run the steps in run_list, possibly resuming after checkpoint specified by resume_after</p>
 <p>we never open the pipeline since that is all done within multi-processing steps -
 mp_apportion_pipeline, run_sub_simulations, mp_coalesce_pipelines -
@@ -1045,6 +1045,17 @@ and coalesce them afterwards</p>
 <dt><strong>run_list</strong><span class="classifier">dict</span></dt><dd><p>annotated run_list  (including prior run breadcrumbs if resuming)</p>
 </dd>
 <dt><strong>injectables</strong><span class="classifier">dict</span></dt><dd><p>dict of values to inject in sub-processes</p>
+</dd>
+<dt><strong>shared_data_buffers</strong><span class="classifier">dict, optional</span></dt><dd><p>Pre-allocated shared data buffers (skims, shadow pricing). If provided,
+allocation and skim loading are skipped (useful for calibration loops
+that call run_multiprocess repeatedly).</p>
+</dd>
+<dt><strong>skip_final_checkpoint</strong><span class="classifier">bool, default False</span></dt><dd><p>If True, skip writing the final checkpoint at the end of the run.
+Useful when the caller manages checkpoints externally.</p>
+</dd>
+<dt><strong>force_resume</strong><span class="classifier">bool, default False</span></dt><dd><p>If True, all subprocess steps resume from LAST_CHECKPOINT regardless
+of step_num. Use when the pipeline already has data that must be
+preserved (e.g. calibration sub-runs).</p>
 </dd>
 </dl>
 </dd>
@@ -6010,7 +6021,7 @@ if no output_tables list is specified, then all checkpointed tables will be writ
       
         <div class="footer-item"><!-- This will display the version of the docs -->
 <p class="last-updated">
-ActivitySim 1.6.1.dev9+g5df99349d, documentation last updated Dec 11, 2026.<br/>
+ActivitySim 1.6.1.dev10+gf1c9c9002, documentation last updated Dec 11, 2026.<br/>
 </p></div>
       
         <div class="footer-item">

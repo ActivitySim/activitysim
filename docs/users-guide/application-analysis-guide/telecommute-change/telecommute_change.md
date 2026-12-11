@@ -42,7 +42,7 @@ Because how often a person telecommutes is an output of the telecommute frequenc
 | Telecommuting 2-3 Days/Week |            11.8% |
 | Telecommuting 4 Days/Week   |             7.4% |
 
-The guide will calibrate the telecommute frequencies to the following shares:
+The guide will calibrate the telecommute frequencies to the following shares, which represent a decreased telecommuting scenario:
 | Alternative                 | Share of Workers |
 | --------------------------- | ---------------- |
 | No Telecommuting            |            90.0% |
@@ -71,9 +71,9 @@ The user would then need to run ActivitySim with the following values set in con
 | asc_23day        | -3.309 | F         |
 | asc_4day         | -3.949 | F         |
 
-As the telecommute frequency model is relatively early in the model stream, one can save time while calibrating by skipping the remaining model steps. This can be done by commenting out all everything from `cdap_simulate` to `parking_location` along with `write_trip_matrices` in the `models` list in configs\resident\settings_mp.yaml along with commenting out the blocks defining the output `tours` and `trips` tables in the `output_tables` section of configs\resident\settings.yaml. To speed up each calibration even further, one can set `resume_after: free_parking` in settings_mp.yaml to skip all of the prior steps and read them in from the saved pipeline (assuming `cleanup_pipeline_after_run` is set to be `False`).
+As the telecommute frequency model is relatively early in the model stream, one can save time while calibrating by skipping the remaining model steps. This can be done by commenting out the model steps from `cdap_simulate` to `parking_location`, `write_trip_matrices` in the `models` list in configs\resident\settings_mp.yaml, and the blocks defining the output `tours` and `trips` tables in the `output_tables` section of configs\resident\settings.yaml. To speed up each calibration even further, one can set `resume_after: free_parking` in settings_mp.yaml to skip all of the prior steps and read them in from the saved pipeline (assuming `cleanup_pipeline_after_run` is set to be `False`).
 
-With each successive iteration the modeled share should get closer and closer to the target share. The convergence criteria can be determined based on the difference between the modeled share and the target share or the change in the coefficient value from one iteration to theOnce the coefficient has converged, the user can run the full model to estimate the impact of increased returning to the office on the transportation system and people's overall travel behavior.
+With each successive iteration the modeled share should get closer and closer to the target share. The convergence criteria can be determined based on the difference between the modeled share and the target share or the change in the coefficient value from one iteration to the next. For example, if the coefficient change from one iteration to the next is less than 0.05, then that would likely indicate sufficient convergence. Once the coefficient has converged, the user can run the full model to estimate the impact of increased returning to the office on the transportation system and people's overall travel behavior.
 
 ## Analyzing the Results
 

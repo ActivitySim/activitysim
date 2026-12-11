@@ -2,7 +2,7 @@
 
 ## Introduction
 
-Many contemporary urban planners are encouraging developers to build denser housing, particularly around transit stops. Planners often want to gauge what the impact of such a development would be on the transportation system, particularly regarding metrics such as VMT (vehicle miles traveled) and subsequently greenhouse gas emissions, transit boardings, and subsequently farebox revenue. To demonstrate this, this document describes the analysis of a hypothetical development in the San Diego Region that will adds 2000 new households and 1000 new retail jobs near a light rail station. The guide shows how to make changes to the ActivitySim inputs, how to run the test, and how to calculate some of the key metrics such as VMT and changes in mode share.
+Many contemporary urban planners are encouraging developers to build denser housing, particularly around transit stops. Planners often want to gauge what the impact of such a development would be on the transportation system, particularly regarding metrics such as VMT (vehicle miles traveled) and greenhouse gas emissions, transit boardings, and farebox revenue. To demonstrate this, this document describes the analysis of a hypothetical development in the San Diego Region that adds 2000 new households and 1000 new retail jobs near a light rail station. The guide shows how to make changes to the ActivitySim inputs, how to run the test, and how to calculate some of the key metrics such as VMT and changes in mode share.
 
 The following input files are changed in the scenario setup portion of this guide:
 
@@ -32,7 +32,7 @@ Because Activity-based models use synthetic populations, those input files will 
 
 ### Updating the Land Use File
 
-While updating the land use file may seem very straightforward, it is very easy to overlook some necessary changes that could result in the model understating the impact of the change. A modeler doesn't need to just edit the household and employment fields in the study area--they also need to edit any field derived from those fields. The following fields land use fields in the SANDAG ABM3 example need to be updated to reflect the increase in the number of multi-family households (descriptions of the fields can be found at SANDAG's [ABM3 Documentation](https://sandag.github.io/ABM/inputs.html#land-use)):
+While updating the land use file may seem very straightforward, it is very easy to overlook some necessary changes that could result in the model understating the impact of the change. It is not enough to edit just the household and employment fields in the study area. Any fields derived from those household and employment fields (e.g., population or employment density) should also be updated. The following fields land use fields in the SANDAG ABM3 example need to be updated to reflect the increase in the number of multi-family households (descriptions of the fields can be found at SANDAG's [ABM3 Documentation](https://sandag.github.io/ABM/inputs.html#land-use)):
 - pop
 - hhp
 - hs
@@ -62,7 +62,7 @@ Further, the following fields would need to be updated to reflect the increase i
 
 ### Instructions
 
-1. **Update the new synthetic population:** This can be done using PopulationSim's repop mode, which adds additional population on top of existing PopulationSim outputs (a pipeline file is needed). A more detailed explanation of PopulationSim's repop mode can be found in [PopulationSim's documentation](https://activitysim.github.io/populationsim/application_configuration.html#configuring-settings-file-for-repop-mode), but this guide will briefly provide some examples of how PopulationSim can be configured for this particular scenario.
+1. **Update the new synthetic population:** This can be done using PopulationSim's repop mode, which adds additional population on top of existing PopulationSim outputs (a pipeline file that stores the intermediate results of an existing PopulationSim run is needed). A more detailed explanation of PopulationSim's repop mode can be found in [PopulationSim's documentation](https://activitysim.github.io/populationsim/application_configuration.html#configuring-settings-file-for-repop-mode), but this guide will provide some examples of how PopulationSim can be configured for this particular scenario.
 
 First, the `run_list` in the settings file (settings.yaml) needs to be adjusted to have PopulationSim run the repop steps:
 ```
@@ -80,7 +80,7 @@ run_list:
     - write_tables.repop
 ```
 
-Next, `repop_control_file_name: repop_controls.csv` should be added to the settings file. This tells PopulationSim which file configures what the control totals will be within the configs directory (configs\repop_controls.csv). The following configuration will help control for characteristics of the population within a TOD (transit-oriented development) area. For example, TOD is more likely to attract smaller households who are more likely to be workers, more likely to be headed by younger adults, and less likely to have children than the general population.
+Next, `repop_control_file_name: repop_controls.csv` should be added to the settings file. This tells PopulationSim which file sets the updated control totals within the configs directory (configs\repop_controls.csv). Setting this file to match the following table will help control for characteristics of the population within a TOD (transit-oriented development) area. For example, TOD is more likely to attract smaller households who are more likely to be workers, more likely to be headed by younger adults, and less likely to have children than the general population.
 | target                | geography | seed_table | importance | control_field        | expression                                                        |
 |-----------------------|-----------|------------|------------|----------------------|-------------------------------------------------------------------|
 | num_hh                | mgra      | households | 1000000000 | Total_HH             | (households.WGTP > 0) & (households.WGTP < np.inf)                |
@@ -119,7 +119,7 @@ input_table_list:
     tablename: mgra_control_data
 ```
 
-These values can be set to add a population to the study area that is characteristic of a typical transit-oriented development in the San Diego area.
+Setting repop_control_totals.csv to match this table can be set to add a population to the study area that is characteristic of a typical transit-oriented development in the San Diego area.
 | mgra                 | num_hh               | HHSize_1             | HHSize_2             | HHSize_3             | HHSize_4Plus         | HHInc_0to14999       | HHInc_15000to29999   | HHInc_30000to59999   | HHInc_60000to99999   | HHInc_100000to149999 | HHInc_150000to199999 | HHInc_200000Plus     | HHWork_0             | HHWork_1             | HHWork_2             | HHWork_3Plus         | Age_LT5              | Age_5to9             | Age_10to14           | Age_15to17           | Age_18to24           | Age_25to34           | Age_35to44           | Age_45to54           | Age_55to64           | Age_65to74           | Age_75to84           | Age_85Plus           |
 |----------------------|----------------------|----------------------|----------------------|----------------------|----------------------|----------------------|----------------------|----------------------|----------------------|----------------------|----------------------|----------------------|----------------------|----------------------|----------------------|----------------------|----------------------|----------------------|----------------------|----------------------|----------------------|----------------------|----------------------|----------------------|----------------------|----------------------|----------------------|----------------------|
 | 579                | 1000                 | 383                  | 388                  | 134                  | 95                   | 67                   | 127                  | 298                  | 227                  | 150                  | 70                   | 61                   | 606                  | 114                  | 199                  | 81                   | 93                   | 121                  | 100                  | 55                   | 250                  | 481                  | 289                  | 208                  | 203                  | 205                  | 124                  | 44                   |
@@ -142,7 +142,7 @@ persons["home_zone_id"] = persons["household_id"].map(households.set_index("hous
 land_use["pop"] = persons.groupby("home_zone_id").count()["person_id"]
 del persons["home_zone_id"]
 ```
-Further variables will need to be edited as well (a full list of all variables is shown at the beginning of the section on setting up the scenario). For example, the SANDAG example contains variables on the number of housing units in each MAZ that should be updated as well, including those that are vacant (so this will be higher than the number of households). There are also variables for population density. It may initially seem that one could just calculate them by dividing the updated population by the total area. While some models may use population density calculated in that way, the population density variables in the SANDAG model are actually the population within a buffer and are calculated via a preprocessing step that's external to ActivitySim (which should be rerun in this particular scenario). One should pay close attention to how each of the variables [are defined](https://sandag.github.io/ABM/latest/inputs.html#mgra_based_input_scenario_yearcsv) to reduce the risk of a misunderstanding causing incorrect model results.
+Other variables will need to be edited as well (a full list of all variables is shown at the beginning of the section on setting up the scenario). For example, the SANDAG example contains variables on the number of housing units in each MAZ that should be updated as well, including those that are vacant (so this will be higher than the number of households). There are also variables for population density. It may initially seem that one could just calculate them by dividing the updated population by the total area. While some models may use population density calculated in that way, the population density variables in the SANDAG model are actually the population within a buffer and are calculated via a preprocessing step that's external to ActivitySim (which should be rerun in this particular scenario). One should pay close attention to how each of the variables [are defined](https://sandag.github.io/ABM/latest/inputs.html#mgra_based_input_scenario_yearcsv) to reduce the risk of a misunderstanding causing incorrect model results.
 
 3. **Update the land use data needs to reflect the change in retail jobs:** This is overall more straightforward than adjusting the population, as ActivitySim models don't typically have a set of synthetic set of establishments. As this particular scenario add 1000 additional retail jobs to the TOD development, the values of the retail and total employment fields simply need to be updated for the zones within the study area:
 ```
@@ -170,7 +170,7 @@ The following code blocks demonstrate how to calculate key metrics from the mode
 ### Auto Ownership
 The outputs of most ActivitySim model components are stored as a single field in that component's choosers table. This means that when the table is read in as a Pandas DataFrame, the share of choosers choosing each alternative can be calculated via the `pandas.Series.value_counts()` function by setting the `normalize` argument to `True` (it is `False` by default). For the auto ownership model, the choosers are the households, and thus the number of autos is an attribute on the households table.
 
-The calculation of the reigional auto ownership rates is very straightforward:
+The calculation of the regional auto ownership rates is very straightforward:
 ```
 auto_ownership = households["auto_ownership"].value_counts(normalize = True)
 ```
@@ -220,7 +220,7 @@ tour_mode_share_to_work = station_area_tours["tour_mode"].value_counts(normalize
 ```
 
 ### Vehicle Miles Traveled
-While the true modeled VMT requires assignment to be run, one can get a reasonable estimate via the ActivitySim outputs. The output trips table in the SANDAG ABM3 example actually includes fields called `distance` and `weightTrip`, which are created in the preprocessor for writing the outputs (write_trip_matrices_annotate_trips_preprocessor.csv). The `distance` field is created by [reading in the distance skim value](https://github.com/ActivitySim/sandag-abm3-example/blob/main/configs/resident/write_trip_matrices_annotate_trips_preprocessor.csv#L5) and the `weightTrip` field is a weight that [factors in the occupancy](https://github.com/ActivitySim/sandag-abm3-example/blob/main/configs/resident/write_trip_matrices_annotate_trips_preprocessor.csv#L7). The following lines of code compute the VMT using those particular fields:
+While the true modeled VMT requires highway assignment to be run, one can get a reasonable estimate via the ActivitySim outputs. The output trips table in the SANDAG ABM3 example actually includes fields called `distance` and `weightTrip`, which are created in the preprocessor for writing the outputs (write_trip_matrices_annotate_trips_preprocessor.csv). The `distance` field is created by [reading in the distance skim value](https://github.com/ActivitySim/sandag-abm3-example/blob/main/configs/resident/write_trip_matrices_annotate_trips_preprocessor.csv#L5) and the `weightTrip` field is a weight that [factors in the occupancy](https://github.com/ActivitySim/sandag-abm3-example/blob/main/configs/resident/write_trip_matrices_annotate_trips_preprocessor.csv#L7). The following lines of code compute the VMT using those particular fields:
 ```
 auto_modes = ["DRIVEALONE", "SHARED2", "SHARED3", "TNC_SINGLE", "TNC_SHARED", "TAXI"]
 auto_trips = trips[["trip_mode", "distance", "weightTrip"]].query("trip_mode in @auto_modes")

@@ -113,7 +113,7 @@ dev = [
     "altair",
     "autodoc_pydantic",
     "asv",  # for benchmarking
-    "black==22.12.0",
+    "black==26.10.1",
     "coveralls>=3.3.1",
     "dask",
     "descartes",
@@ -167,3 +167,6 @@ default-groups = ["dev"]
 # Added virtualenv 21.14.12 because it embeds pip 26.2.2, which pre-commit uses to install hooks.
 required-version = ">=0.13.4"
 constraint-dependencies = ["certifi>=2026.10.19", "virtualenv>=21.14.12"]
+# Security: fixed soupsieve releases (CVE-2026-126190/126191/126193) need Python >= 3.11.5.
+# Locking only for supported-and-fixable interpreters keeps requires-python unchanged.
+environments = ["python_full_version >= '3.11.5'"]

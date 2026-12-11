@@ -20,6 +20,11 @@ The following metrics are calculated in the analysis portion of this guide:
 | Congestion Impact             | —            | —                                     | Discussed only; network-level congestion metrics require highway assignment and cannot be calculated from ActivitySim outputs |
 | Vehicle Miles Traveled        | trips        | `trip_mode`, `distance`, `weightTrip` | Occupancy-weighted auto trip distance summed over all auto trips, total and per capita                                  |
 
+The following model steps should be most impacted by this change:
+- Work and School Location Choice
+- Nonmandatory Destination Choice
+- Tour and Trip Mode Choice
+
 ## Setting up the Scenario
 
 1. In the software system that manages the model networks, add the BRT line to the transit network.

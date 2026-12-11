@@ -21,6 +21,12 @@ The following metrics are calculated in the analysis portion of this guide:
 | Vehicle Miles Traveled       | trips          | `trip_mode`, `distance`, `weightTrip` | Occupancy-weighted auto trip distance summed over all auto trips                                         |
 | Number of Transit Trips      | trips          | `trip_mode`                           | Count of trips using any transit mode                                                                    |
 
+The following model steps should be most impacted by this change:
+- Telecommute Frequency
+- Coordinated Daily Activity Pattern
+- Mandatory and Nonmandatory Tour Frequency
+- Mandatory and Nonmandatory Tour Scheduling
+
 ## Setting up the Scenario
 
 ActivitySim has a telecommute frequency model, which is run early on in the model stream to estimate workers’ telecommute patterns that condition subsequent travel behavior choices (5 days/week is not an option as full-time telecommuters are determined in the work from home model). If one were to look at the telecommute frequency results for the SANDAG ABM3 Example model (which was estimated and calibrated using a combination of 2016 and 2022 data), they would see a share along the lines of this:

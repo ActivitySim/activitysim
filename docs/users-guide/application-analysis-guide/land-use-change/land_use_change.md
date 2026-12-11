@@ -22,6 +22,14 @@ The following metrics are calculated in the analysis portion of this guide:
 | Mode Share               | trips, tours | `trip_mode`, `tour_mode`            | Regional trip mode share and work tour mode share for workers living in the station area       |
 | Vehicle Miles Traveled   | trips        | `trip_mode`, `distance`, `weightTrip` | Occupancy-weighted auto trip distance summed over all auto trips, total and per capita        |
 
+The following model steps should be most impacted by this change:
+- Auto Ownership
+- Work and School Location Choice
+- Coordinated Daily Activity Pattern
+- Nonmandatory Destination Choice
+- Trip and Tour Mode Choice
+- Stop Frequency
+
 ## Setting Up the Scenario
 
 Three input files need to be changed in order to run this test: the two files defining the synthetic population (households.csv and persons.csv) and the land use file (land_use.csv). It is recommended that one make backups of the files first in case one needs to redo the input preparation.

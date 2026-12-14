@@ -8,8 +8,8 @@
 The telework arrangement model predicts whether a worker has any in-home work
 activity **on the simulated day**. Its binary alternatives are **has in-home work
 activity** and **no in-home work activity**. The first alternative includes both
-hybrid workers, who also work outside the home, and workers who work only at
-home; it does not mean that the person works at home for the entire day.
+hybrid workers, who also work outside the home on the simulation day, and workers who work only at
+home on the simulation day; it does not mean that the person works at home for the entire day.
 
 The SANDAG ABM3 implementation estimates a binary multinomial logit (MNL) model
 using the 2022 SANDAG Household Travel Survey. In that model sequence,
@@ -31,15 +31,16 @@ workflow step.
 
 ## Estimation data preparation and analysis
 
-The SANDAG estimation used person-day observations from the post-COVID 2022
-Household Travel Survey. The observed outcome is derived from reported
+The SANDAG estimation used person-day observations from the processed survey data from SANDAG's post-COVID 2022
+Household Travel Survey, which was consistent with SANDAG's historical survey analyses 
+and model estimation work. The observed has in-home work and telework arrangement outcome is derived from reported
 telecommute time on the travel day, combined with work and tour information.
 The modeling threshold is **at least three hours** of reported telecommute
 time to be considered as having in-home work activity. This Phase 9-consistent 
 threshold is intended to exclude short episodes such as answering email at home 
 after an otherwise out-of-home workday.
 
-The underlying analysis distinguishes four worker-day classifications:
+The underlying survey data analysis distinguishes four worker-day classifications:
 
 | Classification | In-home work activity? | Interpretation |
 | --- | --- | --- |
@@ -48,12 +49,13 @@ The underlying analysis distinguishes four worker-day classifications:
 | Teleworking | Yes | Qualifying in-home work without an out-of-home work tour |
 | Not working | No | No work activity on the modeled day |
 
-The model collapses these four observed classes into the two alternatives in
+The telework arrangement model specification collapses these four observed classes into the two alternatives in
 the binary choice specification: hybrid working and teleworking map to **has
 in-home work activity**; commuting and not working map to **no in-home work
 activity**. Thus, the binary choice alone does not distinguish a hybrid day
 from a day spent working entirely at home.
 
+6,260 worker-day records were available from SANDAG's processed survey data. 
 In the final survey review, 249 records with over seven hours of reported
 telecommute time and an out-of-home work tour were recategorized as commuting.
 The review concluded the reported telecommute time could represent work from
@@ -65,14 +67,21 @@ the underlying unweighted estimation sample used for estimation.
 
 The estimation data also contain inconsistencies that should be preserved and
 documented when replicating the model. Roughly 10% of workers (unweighted) reported never
-telecommuting in a typical week while reporting at least three hours on the
-survey day. This may be due to misreporting or misunderstanding of the survey question. 
-The weekly frequency was left unchanged for consistency with other
-SANDAG estimation work. Separately, early data checks found that around
-11-12% of non-home-based workers (unweighted) had no workplace location. A missing-workplace location
+telecommuting in a typical week, i.e., "telecommute_frequency" that is derived from "telework_freq" 
+from the SANDAG survey, while reporting at least three hours on the
+survey day, i.e., "telecommute_time" from the SANDAG survey. This may be due to misreporting or misunderstanding of the survey question. 
+Building upon SANDAG's processed surveys as well as the existing telecommute frequency model,
+the weekly frequency, “telecommute_frequency”, was left unchanged for consistency with historical SANDAG estimation work. 
+
+Separately, early data checks found that around 11-12% (727) non-home-based workers (unweighted) had no workplace location. 
+Among the 727 records, 615 records were logical skips for workers with varying work locations or workers who drive/travel for work,
+while the remaining 112 records had genuinely missing workplace locations. Since ActivitySim currently assumes that
+all workers can have maximum one usual out-of-home workplace, for all 727 records, a missing-workplace location
 term was included in the estimation as a dummy variable to isolate the effect of missing workplace location, 
 and the corresponding term is commented out in the final
-arrangement specification for production runs. The workplace logsum is set to zero when no valid
+arrangement specification for production runs. If a future ActivitySim version supports workers with varying work locations or
+workers who drive/travel for work, a new class of worker can be created to explicitly analyze their in-home work pattern. 
+The workplace logsum is set to zero when no valid
 workplace zone is available, which happens in the model for workers who exclusively work from home, 
 i.e., work_from_home == True.
 
@@ -88,27 +97,34 @@ consistent bases.
 The dependent variable was constructed from reported worker-day telecommute
 time using a **3-hour threshold** for in-home work activity. The threshold,
 consistent with the earlier Phase 9 methodology, was intended to exclude short
-spillover episodes such as answering emails after returning home. The
-arrangement choice is binary, but the result distinguishes
+spillover episodes such as answering emails after returning home. The telework
+arrangement model choice is binary, but the result, when combined with CDAP and mandatory tour frequency, distinguishes
 four worker-day outcomes: commuting, hybrid working, teleworking, and not
 working. Hybrid working and teleworking are the two outcomes with in-home work.
-Because the source question asked about telecommute time rather than strictly
+
+The 3-hour threshold was applied to convert the reported "telecommute_time" into
+the binary in-home-work attribute—"has_in_home_work_activity"—for survey records.
+The reported "telecommute_time" was self-recorded in 15-minute bins as a response 
+to survey question "How much time did you spend at home or teleworking (from any where) for pay on survey day?" 
+Because the survey question asked about telecommute time rather than strictly
 work performed at home, the survey-based in-home-work outcome requires careful
-interpretation.
+interpretation. A recommendation on potential future survey wording and data collection 
+is made in the Data for future model improvements section below.
 
 Several survey issues affected estimation and should be considered when
 interpreting the coefficients and shares:
 
 - **Missing workplace locations:** Early estimation found that roughly 11-12%
-  of non-home-based workers had no reported workplace location. A
+  of non-home-based workers had no reported workplace location, including
+  both logical skips (10%) and true miss-reporting (1%). A
   missing-workplace indicator was considered to avoid treating a missing
   workplace as a substantive attribute. Although a corresponding coefficient
   remains in the SANDAG coefficient file, its term is commented out in the
   active arrangement specification and is not used by the model.
 - **Reported frequency versus day-level time:** About 10% of workers reported
   that they never telecommute in a typical week but also reported at least
-  three hours of telecommute time on the survey day. The reported weekly
-  frequency was retained rather than recoded, to remain consistent with other
+  three hours of telecommute time on the survey day. As previously explained, the reported weekly
+  frequency, "telecommute_frequency", was retained rather than recoded, to remain consistent with historical
   SANDAG estimation work. As a result, frequency-by-CDAP interactions should
   not be interpreted as perfectly consistent observed measures for every
   survey record.
@@ -118,20 +134,22 @@ interpreting the coefficients and shares:
   time and also make an out-of-home work tour without having worked at home.
   The final data review reclassified 249 workers with over seven hours of
   reported telecommuting and an out-of-home work tour as commuting rather than
-  hybrid workers. Meeting notes first raised this as an unresolved source of
-  possible overcounting, then documented this recategorization in the later
-  update.
+  hybrid workers. Notes from the [2026-06-30 meeting](https://github.com/ActivitySim/meeting-notes/issues/115) first raised this as an unresolved source of
+  possible overcounting. This recategorization was later implemented and documented in the [2026-08-11 meeting](https://github.com/ActivitySim/meeting-notes/issues/128).
 - **Intrazonal workplaces and logsums:** The home-equals-workplace-zone
   indicator was added during estimation. Meeting notes report that it improved
   the significance/scale of the workplace mode-choice logsum estimate relative
   to the earlier specification. The final logsum coefficient is negative
   (`-0.0349`), but that direction and estimate are specific to this
-  specification and data; the meeting notes do not establish that the final
-  estimate is statistically significant.
+  specification and data. As reported and documented in the [2026-08-11 meeting](https://github.com/ActivitySim/meeting-notes/issues/128) notes,
+  the final logsum estimate in not particularly statistically significant (with a 80% confidence level).
 - **Industry terms:** Business services is the reference category. Industry
   terms were added because they were mostly intuitive in the final model, but
-  some findings (including military) were noted as unexplained. These terms
-  should be treated as empirical controls rather than causal effects.
+  some findings (including military) were noted as unexplained. Compared to industry, 
+  occupation type and employer policy, i.e., telework flexibility, 
+  would have a more direct causality on in-home work. Therefore, the estimated industry terms
+  should be treated as empirical effects rather than causal effects. Future survey and 
+  data collection could consider asking occupation type and employer policy, in addition to industry.
 
 The reported hybrid share changed from roughly 7-8% to about 2% in the final
 estimated survey classification after reviewing work-location reporting.
@@ -146,7 +164,8 @@ estimated survey shares will carry through unchanged. Person-type calibration
 may be considered if needed, but is beyond the scope of this document.
 
 The estimates use the post-COVID 2022 SANDAG Household Travel Survey. The
-observed prevalence and relationships may reflect that survey period and
+observed prevalence of in-home work activity and relationships between in-home work activity
+and travel patterns may reflect that survey period and
 should not automatically be assumed to represent other years or regions.
 
 For discussion of these data and estimation issues, see the
@@ -162,7 +181,7 @@ mode-choice logsum, industry, free parking, and disaggregate accessibility),
 household characteristics (size, income, children, household type, urban
 location, and aggregate accessibility), and day-level context (CDAP pattern
 and children at home). These are candidate variables considered in the
-estimation work, not all terms retained in the final model.
+estimation work, not all terms were retained in the final model.
 
 The final SANDAG specification encodes the following behavioral hypotheses:
 
@@ -177,17 +196,11 @@ The final SANDAG specification encodes the following behavioral hypotheses:
   accessibility term has the hypothesized positive sign.
 - Income, age, person type, preschool children at home, and industry can
   capture differences in work flexibility and household constraints.
-- The home-equals-workplace-zone indicator was added during model development.
-  In a re-estimation of the telecommute frequency effort, 
-  the home-equals-workplace-zone indicator was tested and proven significant. 
-  It improved the significance/scale of the workplace-logsum estimate 
-  compared with the earlier specification.
+- Having the out-of-home usual workplace being in the same zone as the home zone can lead to a higher chance of in-home work.
 
-Sex, parking, and several household and accessibility candidates do not appear
-in the final active arrangement utility. Treat the final specification and its
-coefficient file as the authoritative list of included terms; the considered
-variables are not evidence that each was retained or independently
-significant.
+Gender, parking, and several household and accessibility candidates do not appear
+in the final telework arrangement utility specification. Treat the final specification and its
+coefficient file as the authoritative list of included terms since not all variables considered turned out to be statistically significant.
 
 ## Binary arrangement specification
 
@@ -199,8 +212,7 @@ V(has in-home work activity) = ASC + sum(beta_k * x_k)
 ```
 
 Each coefficient below contributes to the utility of the has-in-home-work
-alternative. The MNL converts the utility difference to a choice probability;
-coefficients are not direct percentage-point changes in probability.
+alternative. The MNL converts the utility difference to a final choice.
 
 | Term | Estimate | Interpretation |
 | --- | ---: | --- |
@@ -273,24 +285,30 @@ components.
 
 ## Regional calibration guidance and data requirements
 
-Treat the SANDAG estimates as a starting specification, not universal regional
-parameters. First validate the regional model against a representative
+The estimated SANDAG specification can serve as a donor for other regions 
+who want to implement the telework arrangement model. However, since it was 
+estimated with SANDAG local data, it may not always provide a good representation 
+for other regions. Calibration or re-estimation are likely required when 
+transferring the SANDAG specification to other regions. 
+First validate the regional model against a representative
 person-day survey using the same worker definition and at-home-work outcome
 definition, including the three-hour threshold. Compare both the overall
 in-home-work share and the commuting/hybrid/teleworking/not-working split share. 
-Review results by person type and day pattern; meeting notes report
+Review results by person type and day pattern; Notes from the [2026-08-11 meeting](https://github.com/ActivitySim/meeting-notes/issues/128) report
 that full- and part-time shares transferred more closely than student shares,
 and that the hybrid share in the full SANDAG application differed from the
 re-estimated survey share.
 
 If the regional overall in-home-work rate needs adjustment while preserving
-the estimated relative effects, calibrate the alternative-specific constant
+the estimated relative effects, calibrate the alternative-specific constant,
+keep the other coefficients fixed, 
 and re-run the model iteratively against the region's weighted target. 
-Keep the other coefficients fixed unless regional evidence supports re-estimation. 
+If the explanatory variables or the relative effects between them need a localized fit 
+when transferring this model to another region, re-estimation would be more preferable. 
 The current specification has interactions that may support further subgroup
-investigation, but does not provide a separate constant for every segment;
-do not claim subgroup calibration without validating the resulting choice
-probabilities and model behavior.
+investigation, but does not provide a separate constant for every segment due to 
+limited survey observations, e.g., for agriculture industry. Users could add additional 
+calibration constants but should ensure they do not undermine the estimated relative effects.
 
 At minimum, calibration and validation require regional person-day data with:
 
@@ -301,16 +319,20 @@ At minimum, calibration and validation require regional person-day data with:
 - day-level CDAP/activity pattern and out-of-home work-tour status;
 
 Calibration of this component does not by itself ensure that the full model 
-reproduces observed shares, because CDAP and downstream tour-making 
-also affect applied results.
+reproduces observed commuting/hybrid/teleworking/not-working shares. Due to the cascading 
+effects of ActivitySim components, calibration of this model component requires 
+iterating through the entire model system.
 
 ## Data for future model improvements
 
 The existing specification cannot distinguish genuine at-home work from
 remote work performed at another site when the survey records both only as
-telecommuting. Future surveys could improve outcome classification by recording
+telecommuting. The current survey asked “How much time did you spend at 
+home or teleworking (from any where) for pay on survey day?”, resulting in
+that teleworking time at home and non-home places were grouped together. 
+Future surveys could improve outcome classification by recording
 the work location for each reported work period (home, regular workplace,
-client/field site, coworking/other), hours at each location, and whether
+client/field site, coworking/other), start/end time and hours at each location, and whether
 out-of-home work tours were part of the same workday. Capturing the usual
 weekly pattern and the specific survey-day arrangement as separate questions
 would also help resolve conflicts between reported weekly frequency and

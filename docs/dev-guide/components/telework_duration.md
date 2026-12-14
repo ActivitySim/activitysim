@@ -121,7 +121,7 @@ using those columns; otherwise the probability file must contain exactly one
 row. Probabilities are normalized by row before sampling. The SANDAG example
 includes a `ptype`-specific probability table as an alternative to MNL, but its
 active `CHOICE_MODEL` is `MNL`. If switching to probabilistic mode, ensure that
-the table provides positive probability mass for every eligible chooser group.
+probabilities across all duration classes sum up to one for every eligible chooser segment.
 
 ## Duration behavioral hypotheses and specification exploration
 
@@ -150,8 +150,10 @@ The final specification represents these hypotheses:
 - Exclusively working from home may distinguish very long in-home days; in the
   active specification this term appears only for the 9+ hour alternative.
 
-The specification is sparse, with no 7-9-hour alternative-specific constant;
-that alternative provides the utility reference. The active SANDAG YAML selects
+The specification is sparse (in the sense that we couldn’t estimate statistically 
+significant coefficients for all explanatory variable-alternative interactions), 
+with no 7-9-hour alternative-specific constant.
+That alternative provides the utility reference. The active SANDAG YAML selects
 MNL, although the implementation and config also support empirical
 probabilities. The included person-type probability table was an alternative
 distribution approach, not the choice method used to produce the reported MNL
@@ -185,8 +187,7 @@ and are not active model terms.
 Positive part-time and university-student estimates increase the utility of
 the shorter duration alternatives shown. The strongly negative hybrid estimate
 for 7+ hours reduces the utility of those long-duration alternatives for
-full-time and part-time workers with a mandatory day pattern. Interpret these
-as relative utilities within the choice model, not as direct changes in hours.
+full-time and part-time workers with a mandatory day pattern.
 
 ## Duration configuration reference
 
@@ -228,18 +229,16 @@ overall and by person type. Also validate the arrangement rate and the
 hybrid/teleworking split, since the duration sample is selected by that model.
 Compare estimation-sample shares, weighted survey shares, and full-model
 shares separately; differences in full-model person-type patterns may arise
-from upstream CDAP/tour-making as well as the duration model.
+from upstream CDAP as well as the duration model.
 
 If regional conditional duration shares require calibration while retaining
 the estimated relative effects, adjust the category-specific constants in the
 MNL specification and iteratively compare weighted predicted shares with
 regional targets. The 7-9-hour alternative has no explicit constant and is
 the reference alternative; calibrating its share therefore requires
-coordinated adjustments to the other alternatives' constants. Since
-multinomial probabilities are coupled, do not adjust each share independently
-or assume the change in a constant equals a percentage-point change. Re-run
+coordinated adjustments to the other alternatives' constants. Re-run
 the simulation after each adjustment and verify all category shares and
-subgroup patterns. The component has no built-in duration calibration loop.
+subgroup patterns.
 
 The current specification requires regional person-day records for eligible
 workers with:
@@ -256,7 +255,7 @@ workers with:
 For MNL calibration and validation, these items are needed alongside the
 arrangement inputs and an observed conditional duration category. For
 probabilistic mode instead, the immediate requirements are duration category
-counts/probabilities for each join group (for example, person type), with
+shares for each join group (for example, person type), with
 positive probability mass for every eligible group. If a region lacks enough
 observations to estimate a detailed MNL, the empirical probability method can
 be a transparent baseline.
@@ -274,14 +273,14 @@ transferred behavioral specification.
 
 The current specification cannot identify whether reported telecommute hours
 were worked at home or at another remote location, nor can it represent exact
-hours within a category. Future data collection could record work location
-and duration for each work period, usual and survey-day schedules separately,
+hours within a category. Future data collection could record work location, 
+start/end times, and duration for each work period
 and whether reported remote work overlaps with client, field, or other
 out-of-home work tours. More precise start/end times and repeated observations
 across days would support continuous or finer-grained duration models and
 separation of usual arrangements from day-to-day choices.
 
-Occupation, employer telework policy, schedule flexibility, expected in-office
+Occupation, employer telework policy such as schedule flexibility, expected in-office
 days, and day-of-week context could help explain duration differences not
 represented by the current person-type and hybrid indicators. These items
 could support future model refinements; they are not required by the active

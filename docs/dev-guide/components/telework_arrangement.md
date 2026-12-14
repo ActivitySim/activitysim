@@ -177,9 +177,9 @@ and the [August 11, 2026 update](https://github.com/ActivitySim/meeting-notes/is
 The specification development considered worker and person attributes
 (including age, sex, person type, usual telecommute frequency, and usual
 work-from-home status), workplace and job characteristics (workplace
-mode-choice logsum, industry, free parking, and disaggregate accessibility),
+mode-choice logsum, industry, free parking, and [disaggregate accessibility](https://activitysim.github.io/activitysim/v1.6.0/dev-guide/components/disaggregate_accessibility.html)),
 household characteristics (size, income, children, household type, urban
-location, and aggregate accessibility), and day-level context (CDAP pattern
+location, and [aggregate accessibility](https://activitysim.github.io/activitysim/v1.6.0/dev-guide/components/accessibility.html)), and day-level context (CDAP pattern
 and children at home). These are candidate variables considered in the
 estimation work, not all terms were retained in the final model.
 

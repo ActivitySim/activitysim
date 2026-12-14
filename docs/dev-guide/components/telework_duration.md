@@ -128,8 +128,8 @@ probabilities across all duration classes sum up to one for every eligible choos
 The estimation work considered person characteristics (age, sex, person type,
 usual telecommute frequency, and work-from-home status), workplace and job
 attributes (workplace mode-choice logsum, industry, free parking, and
-disaggregate accessibility), household characteristics (size, income,
-children, household type, home urbanicity, and aggregate accessibility), and
+[disaggregate accessibility](https://activitysim.github.io/activitysim/v1.6.0/dev-guide/components/disaggregate_accessibility.html)), household characteristics (size, income,
+children, household type, home urbanicity, and [aggregate accessibility](https://activitysim.github.io/activitysim/v1.6.0/dev-guide/components/accessibility.html)), and
 day-level CDAP and children-at-home indicators. The final duration utility
 retains a more limited set: person type, work-from-home status, CDAP status,
 income, workplace mode-choice logsum, and the home/workplace intrazonal

@@ -18,6 +18,7 @@ dependencies = [
     "pandas >= 2, <3",
     "pandera >=0.30",
     "platformdirs",
+    "plotly",
     "psutil >= 4.1",
     "pyarrow >= 2.0",
     "pydantic >= 2.6",

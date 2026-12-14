@@ -9,7 +9,6 @@ from typing import Literal
 from activitysim.core import workflow
 
 from .component import _calibrate_component, _preflight_validate_component
-from .component import _calibrate_component
 from .execution import (
     _prep_model_data,
     _run_in_configured_mode,

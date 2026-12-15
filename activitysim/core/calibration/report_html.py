@@ -83,7 +83,10 @@ def _table(df: pd.DataFrame, left_cols: tuple[str, ...] = ()) -> str:
             if c == "converged":
                 continue
             v = row[c]
-            text = f"{v:.4g}" if isinstance(v, float) else html.escape(str(v))
+            if c == "tolerance" and pd.isna(v):
+                text = "unavailable"
+            else:
+                text = f"{v:.4g}" if isinstance(v, float) else html.escape(str(v))
             cells.append(f'<td class="{"l" if c in left_cols else ""}">{text}</td>')
         rows.append(f'<tr class="{cls}">{"".join(cells)}</tr>')
     return (
@@ -129,21 +132,39 @@ def _overview(summary: pd.DataFrame | None, latest: pd.DataFrame, figs: _Figures
         f"<span><b>{n_bad}</b> not converged</span></div>",
         "<h3>Components</h3>",
         _table(per_comp.drop(columns="converged"), left_cols=("component",)),
-        "<h3>Worst targets (all components, latest iteration)</h3>",
+        "<h3>Worst targets (all components, latest iteration; up to 50)</h3>",
     ]
     scored = latest.copy()
     if "tolerance" in scored and scored["tolerance"].notna().all():
         scored["x_tolerance"] = (scored["difference"] / scored["tolerance"]).abs()
+        scored.loc[
+            (scored["tolerance"] == 0) & (scored["difference"] == 0),
+            "x_tolerance",
+        ] = 0
+        out.append(
+            "<p>Ranked by descending absolute difference / tolerance. "
+            "With zero tolerance, an exact match scores 0; "
+            "any other difference scores infinity.</p>"
+        )
+        score_column = "x_tolerance"
     else:
-        scored["x_tolerance"] = scored["difference"].abs()
-    worst = scored.sort_values("x_tolerance", ascending=False).head(50)[
+        scored["absolute_difference"] = scored["difference"].abs()
+        out.append(
+            "<p>Ranked by descending absolute difference because tolerance "
+            "is unavailable for one or more targets.</p>"
+        )
+        score_column = "absolute_difference"
+    if "tolerance" not in scored:
+        scored["tolerance"] = pd.NA
+    worst = scored.sort_values(score_column, ascending=False).head(50)[
         [
             "component",
             "description",
             "target_value",
             "model_value",
             "difference",
-            "x_tolerance",
+            "tolerance",
+            score_column,
             "coefficient",
             "next_coefficient",
             "converged",
@@ -241,6 +262,8 @@ def _component_section(
     )
     out += [figs.html(fig)]
 
+    if "tolerance" not in last:
+        last["tolerance"] = pd.NA
     out += [
         "<h3>Latest iteration</h3>",
         _table(
@@ -251,6 +274,7 @@ def _component_section(
                     "target_value",
                     "model_value",
                     "difference",
+                    "tolerance",
                     "pct_difference",
                     "prev_coefficient",
                     "next_coefficient",

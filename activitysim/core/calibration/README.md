@@ -33,13 +33,18 @@ After each calibrated component and at the end of a run, calibration writes
 `output/calibration/calibration_report.html`. It is a self-contained file (plotly.js
 is embedded, so it opens offline in any browser) containing:
 
-- an **Overview** tab with per-component convergence status, the worst targets
-  across all components, and max difference per calibration update;
+- an **Overview** tab with per-component convergence status, up to 50 worst
+  targets ranked by absolute difference divided by tolerance, and max
+  difference per calibration update. Zero-tolerance exact matches score 0;
+  other zero-tolerance targets score infinity. When tolerance is unavailable
+  for any latest target, ranking uses absolute difference instead. The worst
+  targets table includes each target's tolerance;
 - one tab per component with a sorted bar chart of `difference / tolerance`
   (within ±1 means converged), a coefficient-path chart (click the legend to
-  toggle coefficients), the latest-iteration table, and any extra PNGs the
-  component's helper module wrote to its output folder (embedded under
-  "Component diagnostics").
+  toggle coefficients), the latest-iteration table including tolerance, and
+  any extra PNGs the component's helper module wrote to its output folder
+  (embedded under "Component diagnostics"). Missing tolerances in older
+  records are shown as unavailable.
 
 The report requires the `plotly` package (`pip install plotly`). If it is
 not installed the report is skipped with a log message and calibration is

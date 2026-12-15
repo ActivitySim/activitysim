@@ -220,8 +220,11 @@ def trim_unused_columns(
     """
     expressions_df = spec[["Expression"]].dropna().astype(str)
     if model_settings.preprocessor is not None:
+        preprocessor_spec_name = model_settings.preprocessor.SPEC
+        if not preprocessor_spec_name.endswith(".csv"):
+            preprocessor_spec_name = f"{preprocessor_spec_name}.csv"
         preprocessor_spec = pd.read_csv(
-            state.filesystem.get_config_file_path(model_settings.preprocessor.SPEC),
+            state.filesystem.get_config_file_path(preprocessor_spec_name),
             comment="#",
         )
         expressions_df = pd.concat(

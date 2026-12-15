@@ -207,3 +207,48 @@ def test_summarize_drop_unused_columns(
             pd.read_csv(output_dirs[True] / name),
             obj=name,
         )
+
+
+def test_trim_unused_columns_extensionless_preprocessor_spec(
+    initialize_pipeline: workflow.State,
+):
+    from activitysim.abm.models.summarize import SummarizeSettings, trim_unused_columns
+
+    state = initialize_pipeline
+    model_settings = SummarizeSettings.read_settings_file(
+        state.filesystem,
+        "summarize.yaml",
+    )
+    model_settings.preprocessor.SPEC = "summarize_preprocessor"
+
+    spec = pd.read_csv(
+        state.filesystem.get_config_file_path(model_settings.SPECIFICATION),
+        comment="#",
+    )
+    trips = pd.DataFrame(
+        {
+            "trip_mode": ["BIKE", "WALK"],
+            "unused_trip_column": [1, 2],
+        }
+    )
+    tours = pd.DataFrame(
+        {
+            "tour_id": [1, 2],
+            "tour_type": ["work", "school"],
+            "unused_tour_column": [3, 4],
+        }
+    )
+
+    trimmed_trips, trimmed_tours = trim_unused_columns(
+        state,
+        model_settings,
+        spec,
+        trips,
+        tours,
+    )
+
+    assert "trip_mode" in trimmed_trips.columns
+    assert "unused_trip_column" not in trimmed_trips.columns
+    assert "tour_id" in trimmed_tours.columns
+    assert "tour_type" in trimmed_tours.columns
+    assert "unused_tour_column" not in trimmed_tours.columns

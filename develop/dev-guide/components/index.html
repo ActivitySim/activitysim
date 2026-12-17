@@ -42,7 +42,7 @@
   <link rel="preload" as="script" href="../../_static/scripts/bootstrap.js?digest=64cc4de3f052d77215f0" />
 <link rel="preload" as="script" href="../../_static/scripts/pydata-sphinx-theme.js?digest=64cc4de3f052d77215f0" />
 
-    <script src="../../_static/documentation_options.js?v=52a24d29"></script>
+    <script src="../../_static/documentation_options.js?v=133d1c40"></script>
     <script src="../../_static/doctools.js?v=9bcbadda"></script>
     <script src="../../_static/sphinx_highlight.js?v=dc90522c"></script>
     <script src="../../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -64,7 +64,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="docsearch:language" content="en"/>
   <meta name="docsearch:version" content="1.6.1" />
-    <meta name="docbuild:last-update" content="Dec 11, 2026"/>
+    <meta name="docbuild:last-update" content="Dec 17, 2026"/>
   
     
     <script src="../../_static/searchtools.js"></script>
@@ -350,6 +350,8 @@
 <li class="toctree-l2"><a class="reference internal" href="auto_ownership.html">Auto Ownership</a></li>
 <li class="toctree-l2"><a class="reference internal" href="vehicle_type_choice.html">Vehicle Type Choice</a></li>
 <li class="toctree-l2"><a class="reference internal" href="telecommute_frequency.html">Telecommute Frequency</a></li>
+<li class="toctree-l2"><a class="reference internal" href="telework_arrangement.html">Telework Arrangement</a></li>
+<li class="toctree-l2"><a class="reference internal" href="telework_duration.html">Telework Duration</a></li>
 <li class="toctree-l2"><a class="reference internal" href="cdap.html">Coordinated Daily Activity Pattern</a></li>
 <li class="toctree-l2"><a class="reference internal" href="mandatory_tour_frequency.html">Mandatory Tour Frequency</a></li>
 <li class="toctree-l2"><a class="reference internal" href="school_escorting.html">School Escorting</a></li>
@@ -609,6 +611,89 @@
 </li>
 <li class="toctree-l2"><a class="reference internal" href="telecommute_frequency.html#implementation">Implementation</a><ul>
 <li class="toctree-l3"><a class="reference internal" href="telecommute_frequency.html#activitysim.abm.models.telecommute_frequency.telecommute_frequency"><code class="docutils literal notranslate"><span class="pre">telecommute_frequency()</span></code></a></li>
+</ul>
+</li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="telework_arrangement.html">Telework Arrangement</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="telework_arrangement.html#arrangement-component-structure">Arrangement component structure</a></li>
+<li class="toctree-l2"><a class="reference internal" href="telework_arrangement.html#estimation-data-preparation-and-analysis">Estimation data preparation and analysis</a></li>
+<li class="toctree-l2"><a class="reference internal" href="telework_arrangement.html#estimation-and-validation-considerations">Estimation and validation considerations</a></li>
+<li class="toctree-l2"><a class="reference internal" href="telework_arrangement.html#behavioral-hypotheses-and-specification-exploration">Behavioral hypotheses and specification exploration</a></li>
+<li class="toctree-l2"><a class="reference internal" href="telework_arrangement.html#binary-arrangement-specification">Binary arrangement specification</a></li>
+<li class="toctree-l2"><a class="reference internal" href="telework_arrangement.html#arrangement-configuration-reference">Arrangement configuration reference</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="telework_arrangement.html#activitysim.abm.models.telework_arrangement.TeleworkArrangementSettings"><code class="docutils literal notranslate"><span class="pre">TeleworkArrangementSettings</span></code></a><ul>
+<li class="toctree-l4"><a class="reference internal" href="telework_arrangement.html#activitysim.abm.models.telework_arrangement.TeleworkArrangementSettings.CHOOSER_FILTER_COLUMN_NAME"><code class="docutils literal notranslate"><span class="pre">TeleworkArrangementSettings.CHOOSER_FILTER_COLUMN_NAME</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="telework_arrangement.html#activitysim.abm.models.telework_arrangement.TeleworkArrangementSettings.COEFFICIENTS"><code class="docutils literal notranslate"><span class="pre">TeleworkArrangementSettings.COEFFICIENTS</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="telework_arrangement.html#activitysim.abm.models.telework_arrangement.TeleworkArrangementSettings.CONSTANTS"><code class="docutils literal notranslate"><span class="pre">TeleworkArrangementSettings.CONSTANTS</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="telework_arrangement.html#activitysim.abm.models.telework_arrangement.TeleworkArrangementSettings.HAS_IN_HOME_WORK_ACTIVITY_ALT"><code class="docutils literal notranslate"><span class="pre">TeleworkArrangementSettings.HAS_IN_HOME_WORK_ACTIVITY_ALT</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="telework_arrangement.html#activitysim.abm.models.telework_arrangement.TeleworkArrangementSettings.LOGIT_TYPE"><code class="docutils literal notranslate"><span class="pre">TeleworkArrangementSettings.LOGIT_TYPE</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="telework_arrangement.html#activitysim.abm.models.telework_arrangement.TeleworkArrangementSettings.NESTS"><code class="docutils literal notranslate"><span class="pre">TeleworkArrangementSettings.NESTS</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="telework_arrangement.html#activitysim.abm.models.telework_arrangement.TeleworkArrangementSettings.SPEC"><code class="docutils literal notranslate"><span class="pre">TeleworkArrangementSettings.SPEC</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="telework_arrangement.html#activitysim.abm.models.telework_arrangement.TeleworkArrangementSettings.annotate_households"><code class="docutils literal notranslate"><span class="pre">TeleworkArrangementSettings.annotate_households</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="telework_arrangement.html#activitysim.abm.models.telework_arrangement.TeleworkArrangementSettings.annotate_persons"><code class="docutils literal notranslate"><span class="pre">TeleworkArrangementSettings.annotate_persons</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="telework_arrangement.html#activitysim.abm.models.telework_arrangement.TeleworkArrangementSettings.annotate_tours"><code class="docutils literal notranslate"><span class="pre">TeleworkArrangementSettings.annotate_tours</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="telework_arrangement.html#activitysim.abm.models.telework_arrangement.TeleworkArrangementSettings.annotate_trips"><code class="docutils literal notranslate"><span class="pre">TeleworkArrangementSettings.annotate_trips</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="telework_arrangement.html#activitysim.abm.models.telework_arrangement.TeleworkArrangementSettings.annotate_vehicles"><code class="docutils literal notranslate"><span class="pre">TeleworkArrangementSettings.annotate_vehicles</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="telework_arrangement.html#activitysim.abm.models.telework_arrangement.TeleworkArrangementSettings.compute_settings"><code class="docutils literal notranslate"><span class="pre">TeleworkArrangementSettings.compute_settings</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="telework_arrangement.html#activitysim.abm.models.telework_arrangement.TeleworkArrangementSettings.preprocessor"><code class="docutils literal notranslate"><span class="pre">TeleworkArrangementSettings.preprocessor</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="telework_arrangement.html#activitysim.abm.models.telework_arrangement.TeleworkArrangementSettings.source_file_paths"><code class="docutils literal notranslate"><span class="pre">TeleworkArrangementSettings.source_file_paths</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="telework_arrangement.html#activitysim.abm.models.telework_arrangement.TeleworkArrangementSettings.nests_are_for_nl"><code class="docutils literal notranslate"><span class="pre">TeleworkArrangementSettings.nests_are_for_nl()</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="telework_arrangement.html#activitysim.abm.models.telework_arrangement.TeleworkArrangementSettings.update_sharrow_skip"><code class="docutils literal notranslate"><span class="pre">TeleworkArrangementSettings.update_sharrow_skip</span></code></a></li>
+</ul>
+</li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="telework_arrangement.html#software-implementation-and-model-sequence">Software implementation and model sequence</a></li>
+<li class="toctree-l2"><a class="reference internal" href="telework_arrangement.html#regional-calibration-guidance-and-data-requirements">Regional calibration guidance and data requirements</a></li>
+<li class="toctree-l2"><a class="reference internal" href="telework_arrangement.html#data-for-future-model-improvements">Data for future model improvements</a></li>
+<li class="toctree-l2"><a class="reference internal" href="telework_arrangement.html#arrangement-api">Arrangement API</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="telework_arrangement.html#activitysim.abm.models.telework_arrangement.telework_arrangement"><code class="docutils literal notranslate"><span class="pre">telework_arrangement()</span></code></a></li>
+</ul>
+</li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="telework_duration.html">Telework Duration</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="telework_duration.html#duration-component-structure">Duration component structure</a></li>
+<li class="toctree-l2"><a class="reference internal" href="telework_duration.html#estimation-data-preparation-and-analysis">Estimation data preparation and analysis</a></li>
+<li class="toctree-l2"><a class="reference internal" href="telework_duration.html#duration-estimation-and-validation-considerations">Duration estimation and validation considerations</a></li>
+<li class="toctree-l2"><a class="reference internal" href="telework_duration.html#probabilistic-duration-choice">Probabilistic duration choice</a></li>
+<li class="toctree-l2"><a class="reference internal" href="telework_duration.html#duration-behavioral-hypotheses-and-specification-exploration">Duration behavioral hypotheses and specification exploration</a></li>
+<li class="toctree-l2"><a class="reference internal" href="telework_duration.html#mnl-duration-specification">MNL duration specification</a></li>
+<li class="toctree-l2"><a class="reference internal" href="telework_duration.html#duration-configuration-reference">Duration configuration reference</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="telework_duration.html#activitysim.abm.models.telework_duration.TeleworkDurationSettings"><code class="docutils literal notranslate"><span class="pre">TeleworkDurationSettings</span></code></a><ul>
+<li class="toctree-l4"><a class="reference internal" href="telework_duration.html#activitysim.abm.models.telework_duration.TeleworkDurationSettings.ALTS"><code class="docutils literal notranslate"><span class="pre">TeleworkDurationSettings.ALTS</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="telework_duration.html#activitysim.abm.models.telework_duration.TeleworkDurationSettings.ALT_DURATION_COLUMN"><code class="docutils literal notranslate"><span class="pre">TeleworkDurationSettings.ALT_DURATION_COLUMN</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="telework_duration.html#activitysim.abm.models.telework_duration.TeleworkDurationSettings.ALT_NAME_COLUMN"><code class="docutils literal notranslate"><span class="pre">TeleworkDurationSettings.ALT_NAME_COLUMN</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="telework_duration.html#activitysim.abm.models.telework_duration.TeleworkDurationSettings.CHOICE_MODEL"><code class="docutils literal notranslate"><span class="pre">TeleworkDurationSettings.CHOICE_MODEL</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="telework_duration.html#activitysim.abm.models.telework_duration.TeleworkDurationSettings.CHOOSER_FILTER_COLUMN_NAME"><code class="docutils literal notranslate"><span class="pre">TeleworkDurationSettings.CHOOSER_FILTER_COLUMN_NAME</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="telework_duration.html#activitysim.abm.models.telework_duration.TeleworkDurationSettings.COEFFICIENTS"><code class="docutils literal notranslate"><span class="pre">TeleworkDurationSettings.COEFFICIENTS</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="telework_duration.html#activitysim.abm.models.telework_duration.TeleworkDurationSettings.CONSTANTS"><code class="docutils literal notranslate"><span class="pre">TeleworkDurationSettings.CONSTANTS</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="telework_duration.html#activitysim.abm.models.telework_duration.TeleworkDurationSettings.LOGIT_TYPE"><code class="docutils literal notranslate"><span class="pre">TeleworkDurationSettings.LOGIT_TYPE</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="telework_duration.html#activitysim.abm.models.telework_duration.TeleworkDurationSettings.NESTS"><code class="docutils literal notranslate"><span class="pre">TeleworkDurationSettings.NESTS</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="telework_duration.html#activitysim.abm.models.telework_duration.TeleworkDurationSettings.PROBS_JOIN_COLS"><code class="docutils literal notranslate"><span class="pre">TeleworkDurationSettings.PROBS_JOIN_COLS</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="telework_duration.html#activitysim.abm.models.telework_duration.TeleworkDurationSettings.PROBS_SPEC"><code class="docutils literal notranslate"><span class="pre">TeleworkDurationSettings.PROBS_SPEC</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="telework_duration.html#activitysim.abm.models.telework_duration.TeleworkDurationSettings.SPEC"><code class="docutils literal notranslate"><span class="pre">TeleworkDurationSettings.SPEC</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="telework_duration.html#activitysim.abm.models.telework_duration.TeleworkDurationSettings.annotate_households"><code class="docutils literal notranslate"><span class="pre">TeleworkDurationSettings.annotate_households</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="telework_duration.html#activitysim.abm.models.telework_duration.TeleworkDurationSettings.annotate_persons"><code class="docutils literal notranslate"><span class="pre">TeleworkDurationSettings.annotate_persons</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="telework_duration.html#activitysim.abm.models.telework_duration.TeleworkDurationSettings.annotate_tours"><code class="docutils literal notranslate"><span class="pre">TeleworkDurationSettings.annotate_tours</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="telework_duration.html#activitysim.abm.models.telework_duration.TeleworkDurationSettings.annotate_trips"><code class="docutils literal notranslate"><span class="pre">TeleworkDurationSettings.annotate_trips</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="telework_duration.html#activitysim.abm.models.telework_duration.TeleworkDurationSettings.annotate_vehicles"><code class="docutils literal notranslate"><span class="pre">TeleworkDurationSettings.annotate_vehicles</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="telework_duration.html#activitysim.abm.models.telework_duration.TeleworkDurationSettings.compute_settings"><code class="docutils literal notranslate"><span class="pre">TeleworkDurationSettings.compute_settings</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="telework_duration.html#activitysim.abm.models.telework_duration.TeleworkDurationSettings.preprocessor"><code class="docutils literal notranslate"><span class="pre">TeleworkDurationSettings.preprocessor</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="telework_duration.html#activitysim.abm.models.telework_duration.TeleworkDurationSettings.source_file_paths"><code class="docutils literal notranslate"><span class="pre">TeleworkDurationSettings.source_file_paths</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="telework_duration.html#activitysim.abm.models.telework_duration.TeleworkDurationSettings.nests_are_for_nl"><code class="docutils literal notranslate"><span class="pre">TeleworkDurationSettings.nests_are_for_nl()</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="telework_duration.html#activitysim.abm.models.telework_duration.TeleworkDurationSettings.update_sharrow_skip"><code class="docutils literal notranslate"><span class="pre">TeleworkDurationSettings.update_sharrow_skip</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="telework_duration.html#activitysim.abm.models.telework_duration.TeleworkDurationSettings.validate_choice_specific_files"><code class="docutils literal notranslate"><span class="pre">TeleworkDurationSettings.validate_choice_specific_files</span></code></a></li>
+</ul>
+</li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="telework_duration.html#duration-software-implementation-and-model-sequence">Duration software implementation and model sequence</a></li>
+<li class="toctree-l2"><a class="reference internal" href="telework_duration.html#duration-regional-calibration-guidance-and-data-requirements">Duration regional calibration guidance and data requirements</a></li>
+<li class="toctree-l2"><a class="reference internal" href="telework_duration.html#duration-data-for-future-model-improvements">Duration data for future model improvements</a></li>
+<li class="toctree-l2"><a class="reference internal" href="telework_duration.html#duration-api">Duration API</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="telework_duration.html#activitysim.abm.models.telework_duration.telework_duration"><code class="docutils literal notranslate"><span class="pre">telework_duration()</span></code></a></li>
 </ul>
 </li>
 </ul>
@@ -1907,7 +1992,7 @@ section. See <a class="reference internal" href="../../development.html#models">
       
         <div class="footer-item"><!-- This will display the version of the docs -->
 <p class="last-updated">
-ActivitySim 1.6.1.dev10+gf1c9c9002, documentation last updated Dec 11, 2026.<br/>
+ActivitySim 1.6.1.dev25+g0b70830af, documentation last updated Dec 17, 2026.<br/>
 </p></div>
       
         <div class="footer-item">

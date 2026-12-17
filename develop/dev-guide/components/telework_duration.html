@@ -1,0 +1,1284 @@
+<!DOCTYPE html>
+
+
+<html lang="en" data-content_root="../../" >
+
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+    <title>Telework Duration &#8212; ActivitySim</title>
+  
+  
+  
+  <script data-cfasync="false">
+    document.documentElement.dataset.mode = localStorage.getItem("mode") || "";
+    document.documentElement.dataset.theme = localStorage.getItem("theme") || "";
+  </script>
+  <!--
+    this give us a css class that will be invisible only if js is disabled
+  -->
+  <noscript>
+    <style>
+      .pst-js-only { display: none !important; }
+
+    </style>
+  </noscript>
+  
+  <!-- Loaded before other Sphinx assets -->
+  <link href="../../_static/styles/theme.css?digest=64cc4de3f052d77215f0" rel="stylesheet" />
+<link href="../../_static/styles/pydata-sphinx-theme.css?digest=64cc4de3f052d77215f0" rel="stylesheet" />
+
+    <link rel="stylesheet" type="text/css" href="../../_static/pygments.css?v=03e43079" />
+    <link rel="stylesheet" type="text/css" href="../../_static/mystnb.11b39860a7a0cbfd473a3ad8a317855267ff0bd372690045ca344a6b62be495e.css" />
+    <link rel="stylesheet" type="text/css" href="../../_static/autodoc_pydantic.css" />
+    <link rel="stylesheet" type="text/css" href="../../_static/copybutton.css?v=76b2166b" />
+    <link rel="stylesheet" type="text/css" href="../../_static/sphinx-design.min.css?v=95c83b7e" />
+    <link rel="stylesheet" type="text/css" href="../../_static/theme_overrides.css?v=a9acb3ca" />
+  
+  <!-- So that users can add custom icons -->
+  <script defer src="../../_static/scripts/fontawesome.js?digest=64cc4de3f052d77215f0"></script>
+  <!-- Pre-loaded scripts that we'll load fully later -->
+  <link rel="preload" as="script" href="../../_static/scripts/bootstrap.js?digest=64cc4de3f052d77215f0" />
+<link rel="preload" as="script" href="../../_static/scripts/pydata-sphinx-theme.js?digest=64cc4de3f052d77215f0" />
+
+    <script src="../../_static/documentation_options.js?v=133d1c40"></script>
+    <script src="../../_static/doctools.js?v=9bcbadda"></script>
+    <script src="../../_static/sphinx_highlight.js?v=dc90522c"></script>
+    <script src="../../_static/clipboard.min.js?v=a7894cd8"></script>
+    <script src="../../_static/copybutton.js?v=f281be69"></script>
+    <script src="../../_static/design-tabs.js?v=f930bc37"></script>
+    <script>DOCUMENTATION_OPTIONS.pagename = 'dev-guide/components/telework_duration';</script>
+    <script>
+        DOCUMENTATION_OPTIONS.theme_version = '0.22.0';
+        DOCUMENTATION_OPTIONS.theme_switcher_json_url = 'https://activitysim.github.io/activitysim/switcher.json';
+        DOCUMENTATION_OPTIONS.theme_switcher_version_match = '1.6.1';
+        DOCUMENTATION_OPTIONS.show_version_warning_banner =
+            false;
+        </script>
+    <script>DOCUMENTATION_OPTIONS.search_as_you_type = false;</script>
+    <link rel="index" title="Index" href="../../genindex.html" />
+    <link rel="search" title="Search" href="../../search.html" />
+    <link rel="next" title="Coordinated Daily Activity Pattern" href="cdap.html" />
+    <link rel="prev" title="Telework Arrangement" href="telework_arrangement.html" />
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <meta name="docsearch:language" content="en"/>
+  <meta name="docsearch:version" content="1.6.1" />
+    <meta name="docbuild:last-update" content="Dec 17, 2026"/>
+  
+    
+    <script src="../../_static/searchtools.js"></script>
+    <script src="../../_static/language_data.js"></script>
+    <script src="../../searchindex.js"></script>
+  
+  </head>
+  <body data-default-mode="">
+  
+  
+  <div id="pst-skip-link" class="skip-link d-print-none"><a href="#main-content">Skip to main content</a></div>
+
+  
+  <div id="pst-scroll-pixel-helper"></div>
+  
+  <button type="button" class="btn rounded-pill" id="pst-back-to-top">
+    <i class="fa-solid fa-arrow-up"></i>Back to top</button>
+  
+  
+  
+  
+  <dialog id="pst-search-dialog">
+    
+<form class="bd-search d-flex align-items-center"
+      action="../../search.html"
+      method="get">
+  <i class="fa-solid fa-magnifying-glass"></i>
+  <input type="search"
+         class="form-control"
+         name="q"
+         placeholder="Search the docs ..."
+         aria-label="Search the docs ..."
+         autocomplete="off"
+         autocorrect="off"
+         autocapitalize="off"
+         spellcheck="false"/>
+  <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd>K</kbd></span>
+</form>
+  </dialog>
+
+  <div class="pst-async-banner-revealer d-none">
+  <aside id="bd-header-version-warning" class="d-none d-print-none" aria-label="Version warning"></aside>
+</div>
+
+  
+    <header id="pst-header" class="bd-header navbar navbar-expand-lg bd-navbar d-print-none">
+<div class="bd-header__inner bd-page-width">
+  <button type="button" class="pst-navbar-icon sidebar-toggle primary-toggle" aria-label="Site navigation">
+    <span class="fa-solid fa-bars"></span>
+  </button>
+  
+  
+  <div class="col-lg-3 navbar-header-items__start">
+    
+      <div class="navbar-item">
+
+  
+    
+  
+
+<a class="navbar-brand logo" href="../../index.html">
+  
+  
+  
+  
+  
+  
+    <p class="title logo__title">ActivitySim</p>
+  
+</a></div>
+    
+  </div>
+  
+  <div class="col-lg-9 navbar-header-items">
+    
+    <div class="me-auto navbar-header-items__center">
+      
+        <div class="navbar-item">
+<nav>
+  <ul class="bd-navbar-elements navbar-nav">
+    
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../users-guide/index.html">
+    Users Guide
+  </a>
+</li>
+
+
+<li class="nav-item current active">
+  <a class="nav-link nav-internal" href="../index.html">
+    Developers
+  </a>
+</li>
+
+  </ul>
+</nav></div>
+      
+    </div>
+    
+    
+    <div class="navbar-header-items__end">
+      
+        <div class="navbar-item navbar-persistent--container">
+          
+
+<button type="button" class="btn search-button-field search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+ <i class="fa-solid fa-magnifying-glass"></i>
+ <span class="search-button__default-text">Search</span>
+ <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd class="kbd-shortcut__modifier">K</kbd></span>
+</button>
+        </div>
+      
+      
+        <div class="navbar-item">
+<div class="version-switcher__container dropdown pst-js-only">
+  <button id="pst-version-switcher-button-2"
+    type="button"
+    class="version-switcher__button btn btn-sm dropdown-toggle"
+    data-bs-toggle="dropdown"
+    aria-haspopup="listbox"
+    aria-controls="pst-version-switcher-list-2"
+    aria-label="Version switcher list"
+  >
+    Choose version  <!-- this text may get changed later by javascript -->
+    <span class="caret"></span>
+  </button>
+  <div id="pst-version-switcher-list-2"
+    class="version-switcher__menu dropdown-menu list-group-flush py-0"
+    role="listbox" aria-labelledby="pst-version-switcher-button-2">
+    <!-- dropdown will be populated by javascript on page load -->
+  </div>
+</div></div>
+      
+    </div>
+    
+  </div>
+  
+  
+    <div class="navbar-persistent--mobile">
+
+<button type="button" class="btn search-button-field search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+ <i class="fa-solid fa-magnifying-glass"></i>
+ <span class="search-button__default-text">Search</span>
+ <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd class="kbd-shortcut__modifier">K</kbd></span>
+</button>
+    </div>
+  
+
+  
+    <button type="button" class="pst-navbar-icon sidebar-toggle secondary-toggle" aria-label="On this page">
+      <span class="fa-solid fa-outdent"></span>
+    </button>
+  
+</div>
+
+    </header>
+  
+
+  <div class="bd-container">
+    <div class="bd-container__inner bd-page-width">
+      
+      
+      
+      <dialog id="pst-primary-sidebar-modal"></dialog>
+      <div id="pst-primary-sidebar" class="bd-sidebar-primary bd-sidebar">
+        
+
+  
+  <div class="sidebar-header-items sidebar-primary__section">
+    
+    
+      <div class="sidebar-header-items__center">
+        
+          
+          
+            <div class="navbar-item">
+<nav>
+  <ul class="bd-navbar-elements navbar-nav">
+    
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../users-guide/index.html">
+    Users Guide
+  </a>
+</li>
+
+
+<li class="nav-item current active">
+  <a class="nav-link nav-internal" href="../index.html">
+    Developers
+  </a>
+</li>
+
+  </ul>
+</nav></div>
+          
+        
+      </div>
+    
+    
+    
+      <div class="sidebar-header-items__end">
+        
+          <div class="navbar-item">
+<div class="version-switcher__container dropdown pst-js-only">
+  <button id="pst-version-switcher-button-3"
+    type="button"
+    class="version-switcher__button btn btn-sm dropdown-toggle"
+    data-bs-toggle="dropdown"
+    aria-haspopup="listbox"
+    aria-controls="pst-version-switcher-list-3"
+    aria-label="Version switcher list"
+  >
+    Choose version  <!-- this text may get changed later by javascript -->
+    <span class="caret"></span>
+  </button>
+  <div id="pst-version-switcher-list-3"
+    class="version-switcher__menu dropdown-menu list-group-flush py-0"
+    role="listbox" aria-labelledby="pst-version-switcher-button-3">
+    <!-- dropdown will be populated by javascript on page load -->
+  </div>
+</div></div>
+        
+      </div>
+    
+  </div>
+  
+    <div class="sidebar-primary-items__start sidebar-primary__section">
+        <div class="sidebar-primary-item pst-sidebar-collapse"><button type="button" id="pst-collapse-sidebar-button" aria-expanded="true" aria-controls="pst-primary-sidebar">
+  <svg class="pst-icon" role="img" aria-hidden="true" focusable="false" viewBox="0 0 16 16" xmlns="http://www.w3.org/2000/svg">
+    <path fill="currentColor" d="M3 15.5C2.36232 15.5 1.74874 15.2564 1.28478 14.8189C0.820828 14.3815 0.541576 13.7832 0.504167 13.1467L0.5 13L0.5 3C0.499965 2.36232 0.743605 1.74874 1.18107 1.28478C1.61854 0.820828 2.21676 0.541576 2.85333 0.504167L3 0.5L13 0.5C13.6377 0.499965 14.2513 0.743605 14.7152 1.18107C15.1792 1.61854 15.4584 2.21676 15.4958 2.85333L15.5 3L15.5 13C15.5 13.6377 15.2564 14.2513 14.8189 14.7152C14.3815 15.1792 13.7832 15.4584 13.1467 15.4958L13 15.5L3 15.5ZM3 13.8333L10.5 13.8333L10.5 2.16667L3 2.16667C2.79589 2.16669 2.59889 2.24163 2.44636 2.37726C2.29383 2.5129 2.19638 2.69979 2.1725 2.9025L2.16667 3L2.16667 13C2.16669 13.2041 2.24163 13.4011 2.37726 13.5536C2.5129 13.7062 2.69979 13.8036 2.9025 13.8275L3 13.8333ZM6.65583 10.325L6.5775 10.2558L4.91083 8.58917C4.76735 8.44567 4.68116 8.25476 4.66843 8.05223C4.65569 7.84971 4.71729 7.6495 4.84167 7.48917L4.91083 7.41083L6.5775 5.74417C6.72747 5.59471 6.9287 5.50794 7.14032 5.50148C7.35194 5.49502 7.55809 5.56935 7.7169 5.70937C7.8757 5.8494 7.97525 6.04463 7.99533 6.25539C8.01541 6.46616 7.95451 6.67667 7.825 6.84417L7.75583 6.9225L6.67917 8L7.75583 9.0775C7.89931 9.22099 7.98551 9.41191 7.99824 9.61443C8.01097 9.81695 7.94938 10.0172 7.825 10.1775L7.75583 10.2558C7.61234 10.3993 7.42142 10.4855 7.2189 10.4982C7.01638 10.511 6.81617 10.4494 6.65583 10.325Z"/>
+  </svg>
+  <span class="pst-collapse-sidebar-label">Collapse Sidebar</span>
+  <span class="pst-expand-sidebar-label">Expand Sidebar</span>
+</button></div>
+        <div class="sidebar-primary-item">
+
+<nav class="bd-docs-nav bd-links"
+     aria-label="Section Navigation">
+  <p class="bd-links__title" role="heading" aria-level="1">Section Navigation</p>
+  <div class="bd-toc-item navbar-nav"><ul class="current nav bd-sidenav">
+<li class="toctree-l1"><a class="reference internal" href="../install.html">Developer Installation</a></li>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../core-workflow.html">Workflow State</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2 has-children"><a class="reference internal" href="../core-workflow-api.html">State API</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l3"><a class="reference internal" href="../_generated/activitysim.core.workflow.State.__init__.html">State.__init__</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../_generated/activitysim.core.workflow.State.make_default.html">State.make_default</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../_generated/activitysim.core.workflow.State.make_temp.html">State.make_temp</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../_generated/activitysim.core.workflow.create_example.html">create_example</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../_generated/activitysim.core.workflow.State.run.heading_level.html">State.run.heading_level</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../_generated/activitysim.core.workflow.State.checkpoint.last_checkpoint.html">State.checkpoint.last_checkpoint</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../_generated/activitysim.core.workflow.State.checkpoint.checkpoints.html">State.checkpoint.checkpoints</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../_generated/activitysim.core.workflow.State.checkpoint.store.html">State.checkpoint.store</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../_generated/activitysim.core.workflow.State.tracing.initialize.html">State.tracing.initialize</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../_generated/activitysim.core.workflow.State.tracing.register_traceable_table.html">State.tracing.register_traceable_table</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../_generated/activitysim.core.workflow.State.tracing.deregister_traceable_table.html">State.tracing.deregister_traceable_table</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../_generated/activitysim.core.workflow.State.tracing.write_csv.html">State.tracing.write_csv</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../_generated/activitysim.core.workflow.State.tracing.trace_df.html">State.tracing.trace_df</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../_generated/activitysim.core.workflow.State.tracing.trace_interaction_eval_results.html">State.tracing.trace_interaction_eval_results</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../_generated/activitysim.core.workflow.State.tracing.get_trace_target.html">State.tracing.get_trace_target</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../_generated/activitysim.core.workflow.State.tracing.trace_targets.html">State.tracing.trace_targets</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../_generated/activitysim.core.workflow.State.tracing.has_trace_targets.html">State.tracing.has_trace_targets</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../_generated/activitysim.core.workflow.State.tracing.dump_df.html">State.tracing.dump_df</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../_generated/activitysim.core.workflow.State.tracing.delete_output_files.html">State.tracing.delete_output_files</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../_generated/activitysim.core.workflow.State.tracing.delete_trace_files.html">State.tracing.delete_trace_files</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../_generated/activitysim.core.workflow.State.extend.declare_table.html">State.extend.declare_table</a></li>
+</ul>
+</details></li>
+<li class="toctree-l2"><a class="reference internal" href="../core-workflow-steps.html">Workflow Steps</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../core-workflow-table.html">Workflow Tables</a></li>
+</ul>
+</details></li>
+<li class="toctree-l1"><a class="reference internal" href="../using-sharrow.html">Using Sharrow</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../skim-dataset.html">Using Skim Dataset</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../checkpointing.html">Checkpointing</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../workflows.html">Workflows</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../logging.html">Logging</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../development.html">Software Development</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../component-configs.html">Component Configuration</a></li>
+<li class="toctree-l1 current active has-children"><a class="reference internal" href="index.html">Components</a><details open="open"><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul class="current">
+<li class="toctree-l2"><a class="reference internal" href="input_checker.html">Input Checker</a></li>
+<li class="toctree-l2"><a class="reference internal" href="initialize.html">Initialize</a></li>
+<li class="toctree-l2"><a class="reference internal" href="initialize_tours.html">Initialize Tours</a></li>
+<li class="toctree-l2"><a class="reference internal" href="accessibility.html">Accessibility</a></li>
+<li class="toctree-l2"><a class="reference internal" href="auto_ownership.html">Auto Ownership</a></li>
+<li class="toctree-l2"><a class="reference internal" href="vehicle_type_choice.html">Vehicle Type Choice</a></li>
+<li class="toctree-l2"><a class="reference internal" href="telecommute_frequency.html">Telecommute Frequency</a></li>
+<li class="toctree-l2"><a class="reference internal" href="telework_arrangement.html">Telework Arrangement</a></li>
+<li class="toctree-l2 current active"><a aria-current="page" class="current reference internal" href="#">Telework Duration</a></li>
+<li class="toctree-l2"><a class="reference internal" href="cdap.html">Coordinated Daily Activity Pattern</a></li>
+<li class="toctree-l2"><a class="reference internal" href="mandatory_tour_frequency.html">Mandatory Tour Frequency</a></li>
+<li class="toctree-l2"><a class="reference internal" href="school_escorting.html">School Escorting</a></li>
+<li class="toctree-l2"><a class="reference internal" href="joint_tour_composition.html">Joint Tour Composition</a></li>
+<li class="toctree-l2"><a class="reference internal" href="joint_tour_participation.html">Joint Tour Participation</a></li>
+<li class="toctree-l2"><a class="reference internal" href="joint_tour_destination.html">Joint Tour Destination</a></li>
+<li class="toctree-l2"><a class="reference internal" href="joint_tour_scheduling.html">Joint Tour Scheduling</a></li>
+<li class="toctree-l2"><a class="reference internal" href="non_mandatory_tour_frequency.html">Non-Mandatory Tour Frequency</a></li>
+<li class="toctree-l2"><a class="reference internal" href="non_mandatory_destination.html">Non-Mandatory Destination Choice</a></li>
+<li class="toctree-l2"><a class="reference internal" href="non_mandatory_scheduling.html">Non-Mandatory Tour Scheduling</a></li>
+<li class="toctree-l2"><a class="reference internal" href="mandatory_scheduling.html">Mandatory Tour Scheduling</a></li>
+<li class="toctree-l2"><a class="reference internal" href="disaggregate_accessibility.html">Disaggregate Accessibility</a></li>
+<li class="toctree-l2"><a class="reference internal" href="free_parking.html">Free Parking Eligibility</a></li>
+<li class="toctree-l2"><a class="reference internal" href="school_location_choice.html">School Location</a></li>
+<li class="toctree-l2"><a class="reference internal" href="transit_pass_ownership.html">Transit Pass Ownership</a></li>
+<li class="toctree-l2"><a class="reference internal" href="transit_pass_subsidy.html">Transit Pass Subsidy</a></li>
+<li class="toctree-l2"><a class="reference internal" href="trip_destination.html">Trip Destination</a></li>
+<li class="toctree-l2"><a class="reference internal" href="work_from_home.html">Work from Home</a></li>
+<li class="toctree-l2"><a class="reference internal" href="work_location_choice.html">Work Location</a></li>
+<li class="toctree-l2"><a class="reference internal" href="park_and_ride_lot_choice.html">Park-and-Ride Lot Choice</a></li>
+<li class="toctree-l2"><a class="reference internal" href="tour_mode_choice.html">Tour Mode Choice</a></li>
+<li class="toctree-l2"><a class="reference internal" href="atwork_subtour_frequency.html">At-work Subtours Frequency</a></li>
+<li class="toctree-l2"><a class="reference internal" href="atwork_subtour_destination.html">At-work Subtours Destination Choice</a></li>
+<li class="toctree-l2"><a class="reference internal" href="atwork_subtour_scheduling.html">At-work Subtour Scheduling</a></li>
+<li class="toctree-l2"><a class="reference internal" href="atwork_subtour_mode_choice.html">At-work Subtour Mode</a></li>
+<li class="toctree-l2"><a class="reference internal" href="stop_frequency.html">Stop Frequency</a></li>
+<li class="toctree-l2"><a class="reference internal" href="trip_purpose.html">Trip Purpose</a></li>
+<li class="toctree-l2"><a class="reference internal" href="trip_destination.html">Trip Destination</a></li>
+<li class="toctree-l2"><a class="reference internal" href="trip_purpose_and_destination.html">Trip Purpose and Destination</a></li>
+<li class="toctree-l2"><a class="reference internal" href="trip_scheduling_choice.html">Trip Scheduling Choice</a></li>
+<li class="toctree-l2"><a class="reference internal" href="trip_departure_choice.html">Trip Departure Choice</a></li>
+<li class="toctree-l2"><a class="reference internal" href="trip_mode_choice.html">Trip Mode Choice</a></li>
+<li class="toctree-l2"><a class="reference internal" href="parking_location_choice.html">Parking Location Choice</a></li>
+<li class="toctree-l2"><a class="reference internal" href="write_trip_matrices.html">Write Trip Matrices</a></li>
+</ul>
+</details></li>
+<li class="toctree-l1"><a class="reference internal" href="../../core.html">Core Components</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../explicit-error-terms.html">Explicit Error Terms</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../sampling-methods.html">Sampling Methods for Interaction Sample</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../benchmarking.html">Benchmarking</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../build-docs.html">Documentation</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../changes.html">Change Log</a></li>
+</ul>
+</div>
+</nav></div>
+    </div>
+  
+  
+  <div class="sidebar-primary-items__end sidebar-primary__section">
+      <div class="sidebar-primary-item">
+<div id="ethical-ad-placement"
+      class="flat"
+      data-ea-publisher="readthedocs"
+      data-ea-type="readthedocs-sidebar"
+      data-ea-manual="true">
+</div></div>
+  </div>
+
+
+      </div>
+      
+      <main id="main-content" class="bd-main" role="main">
+        
+        
+          <div class="bd-content">
+            <div class="bd-article-container">
+              
+              <div class="bd-header-article d-print-none">
+<div class="header-article-items header-article__inner">
+  
+    <div class="header-article-items__start">
+      
+        <div class="header-article-item">
+
+<nav aria-label="Breadcrumb" class="d-print-none">
+  <ul class="bd-breadcrumbs">
+    
+    <li class="breadcrumb-item breadcrumb-home">
+      <a href="../../index.html" class="nav-link" aria-label="Home">
+        <i class="fa-solid fa-home"></i>
+      </a>
+    </li>
+    
+    <li class="breadcrumb-item"><a href="../index.html" class="nav-link">Developers</a></li>
+    
+    
+    <li class="breadcrumb-item"><a href="index.html" class="nav-link">Components</a></li>
+    
+    <li class="breadcrumb-item active" aria-current="page"><span class="ellipsis">Telework Duration</span></li>
+  </ul>
+</nav>
+</div>
+      
+    </div>
+  
+  
+</div>
+</div>
+              
+              
+              
+                
+<div id="searchbox"></div>
+                <article class="bd-article">
+                  
+  <section class="tex2jax_ignore mathjax_ignore" id="telework-duration">
+<span id="component-telework-duration"></span><h1>Telework Duration<a class="headerlink" href="#telework-duration" title="Link to this heading">#</a></h1>
+<p>The telework duration model predicts the number of hours of in-home work on the
+simulation day for people selected by
+<a class="reference internal" href="telework_arrangement.html"><span class="doc">Telework Arrangement</span></a>. This includes both hybrid
+workers and workers who work only at home on the simulation day. It predicts a duration category,
+not a continuous number of hours.</p>
+<p>The component supports two choice methods:</p>
+<ul class="simple">
+<li><p><strong>MNL</strong>: choose a duration category from a utility specification and
+coefficients.</p></li>
+<li><p><strong>PROBABILISTIC</strong>: draw a category directly from a configured probability
+distribution, optionally joined to choosers by one or more columns.</p></li>
+</ul>
+<p>The SANDAG ABM3 example uses MNL with estimates from the 2022 SANDAG Household
+Travel Survey. In that model sequence, <code class="docutils literal notranslate"><span class="pre">telework_duration</span></code> follows
+<code class="docutils literal notranslate"><span class="pre">telework_arrangement</span></code> and precedes mandatory tour and trip models.</p>
+<p>The main interface is the
+<a class="reference internal" href="#activitysim.abm.models.telework_duration.telework_duration" title="activitysim.abm.models.telework_duration.telework_duration"><code class="xref py py-func docutils literal notranslate"><span class="pre">activitysim.abm.models.telework_duration.telework_duration()</span></code></a> workflow
+step.</p>
+<section id="duration-component-structure">
+<h2>Duration component structure<a class="headerlink" href="#duration-component-structure" title="Link to this heading">#</a></h2>
+<ul class="simple">
+<li><p><em>Configuration File</em>: <code class="docutils literal notranslate"><span class="pre">telework_duration.yaml</span></code></p></li>
+<li><p><em>MNL Specification</em>: <code class="docutils literal notranslate"><span class="pre">telework_duration.csv</span></code></p></li>
+<li><p><em>MNL Coefficients</em>: <code class="docutils literal notranslate"><span class="pre">telework_duration_coeffs.csv</span></code></p></li>
+<li><p><em>Alternative-to-hours mapping</em>: <code class="docutils literal notranslate"><span class="pre">telework_duration_alts.csv</span></code></p></li>
+<li><p><em>Probability table</em>: <code class="docutils literal notranslate"><span class="pre">telework_duration_probs.csv</span></code></p></li>
+<li><p><em>Chooser Table</em>: merged <code class="docutils literal notranslate"><span class="pre">persons</span></code> rows where <code class="docutils literal notranslate"><span class="pre">has_in_home_work_activity</span></code> is true</p></li>
+<li><p><em>Result Fields</em>: <code class="docutils literal notranslate"><span class="pre">persons.telework_duration_category</span></code> and
+<code class="docutils literal notranslate"><span class="pre">persons.telework_duration_hours</span></code></p></li>
+</ul>
+<p>The SANDAG example’s <code class="docutils literal notranslate"><span class="pre">ALTS</span></code> file maps the four categories to representative
+durations: 3-5 hours to 4, 5-7 hours to 6, 7-9 hours to 8, and 9+ hours to 10.
+The open-ended 9+ category is therefore represented as 10 hours in the numeric
+output. People who are not selected into this model receive an empty category
+and zero hours.</p>
+</section>
+<section id="estimation-data-preparation-and-analysis">
+<h2>Estimation data preparation and analysis<a class="headerlink" href="#estimation-data-preparation-and-analysis" title="Link to this heading">#</a></h2>
+<p>Telework duration is estimated conditional on the telework arrangement choice: its sample
+consists of workers with qualifying in-home work activity on the survey day.
+As in the arrangement model, the observed outcome uses a <strong>three-hour
+telecommute-time threshold</strong>, intended to exclude short spillover activity.
+The response is grouped into four hour ranges: 3-5, 5-7, 7-9, and 9+ hours.
+The implementation treats these as named choice alternatives; it does not
+estimate a continuous duration or a distribution within a range.</p>
+<p>The survey question measured telecommute time that could include work
+performed away from home. In the final data review, 249 reports of more than
+seven hours alongside an out-of-home work tour were recategorized as commuting
+rather than hybrid working. This resolved part of the earlier concern that
+such records could incorrectly enter the in-home-work sample.</p>
+<p>For interpretation, distinguish the sample distribution used to estimate
+the conditional duration model from the distribution in all workers: the
+latter also depends on the arrangement model’s prediction of who has in-home
+work. The final weighted SANDAG survey duration shares were 17%, 14%, 59%, and 10%
+across the four categories, while the uncalibrated example MNL run
+produced 23%, 20%, 48%, and 9%. Both distributions are conditional on in-home
+work; the modeled shares are not calibration targets and do not measure the
+population-wide telework rate.</p>
+</section>
+<section id="duration-estimation-and-validation-considerations">
+<h2>Duration estimation and validation considerations<a class="headerlink" href="#duration-estimation-and-validation-considerations" title="Link to this heading">#</a></h2>
+<p>As with arrangement, the duration estimation sample is based on worker-day
+reports of at least three hours of telecommute time. The threshold, consistent
+with the earlier Phase 9 methodology, was intended to omit short spillover
+episodes such as checking email at home. Duration is therefore conditional on
+crossing that threshold; it does not model the full range of work-at-home
+episodes, including those shorter than three hours.</p>
+<p>The survey duration question covered work performed from any location, not
+only at home. In the final data review, 249 workers reporting over seven hours
+of telecommuting while also making out-of-home work tours were recategorized as
+commuting rather than hybrid working. These records are likely workers
+who may telework from alternative locations such as coffee
+shops, coworking spaces, field sites, or client locations. They represented
+about 4% of unweighted workers and 6% of weighted workers in the review.</p>
+<p>The MNL estimates indicate that duration varies by person type, income, and
+whether the worker exclusively works from home. The workplace
+mode-choice logsum is positive in the shorter-duration alternatives in the
+final specification. Early estimation discussion described the duration
+logsum as positive but insignificant for shorter-duration alternatives. The
+arrangement model later added the intrazonal indicator, which improved the
+logsum’s significance/scale.</p>
+<p>The initial empirical probability approach was intended to support an overall
+duration distribution or distributions segmented by characteristics such as
+person type. The SANDAG example contains a person-type probability table, but
+the active configuration uses MNL. As a result, the SANDAG run shares reported
+above are MNL simulation outputs, not draws from the configured probability
+table and not calibration targets.</p>
+<p>The duration model was estimated from the post-COVID 2022 SANDAG Household
+Travel Survey. Validate duration shares by person type and against the
+full-scale application; the meeting notes flag that full-model person-type
+patterns can differ from estimation results, potentially because CDAP does not
+control by person type and work status. The duration results should also be interpreted
+alongside arrangement: duration is conditional on being assigned in-home work,
+so its distribution alone does not indicate the prevalence of telework.</p>
+<p>See the <a class="reference external" href="https://github.com/ActivitySim/meeting-notes/issues/115">June 30, 2026 meeting notes</a>
+for the initial estimation discussion and the
+<a class="reference external" href="https://github.com/ActivitySim/meeting-notes/issues/128">August 11, 2026 update</a>
+for the later survey recoding and full-model validation considerations.</p>
+</section>
+<section id="probabilistic-duration-choice">
+<h2>Probabilistic duration choice<a class="headerlink" href="#probabilistic-duration-choice" title="Link to this heading">#</a></h2>
+<p>In probabilistic mode, <code class="docutils literal notranslate"><span class="pre">PROBS_SPEC</span></code> supplies one probability per duration
+category. If <code class="docutils literal notranslate"><span class="pre">PROBS_JOIN_COLS</span></code> is configured, the table is joined to choosers
+using those columns; otherwise the probability file must contain exactly one
+row. Probabilities are normalized by row before sampling. The SANDAG example
+includes a <code class="docutils literal notranslate"><span class="pre">ptype</span></code>-specific probability table as an alternative to MNL, but its
+active <code class="docutils literal notranslate"><span class="pre">CHOICE_MODEL</span></code> is <code class="docutils literal notranslate"><span class="pre">MNL</span></code>. If switching to probabilistic mode, ensure that
+probabilities across all duration classes sum up to one for every eligible chooser segment.</p>
+</section>
+<section id="duration-behavioral-hypotheses-and-specification-exploration">
+<h2>Duration behavioral hypotheses and specification exploration<a class="headerlink" href="#duration-behavioral-hypotheses-and-specification-exploration" title="Link to this heading">#</a></h2>
+<p>The estimation work considered person characteristics (age, sex, person type,
+usual telecommute frequency, and work-from-home status), workplace and job
+attributes (workplace mode-choice logsum, industry, free parking, and
+<a class="reference external" href="https://activitysim.github.io/activitysim/v1.6.0/dev-guide/components/disaggregate_accessibility.html">disaggregate accessibility</a>), household characteristics (size, income,
+children, household type, home urbanicity, and <a class="reference external" href="https://activitysim.github.io/activitysim/v1.6.0/dev-guide/components/accessibility.html">aggregate accessibility</a>), and
+day-level CDAP and children-at-home indicators. The final duration utility
+retains a more limited set: person type, work-from-home status, CDAP status,
+income, workplace mode-choice logsum, and the home/workplace intrazonal
+indicator.</p>
+<p>The final specification represents these hypotheses:</p>
+<ul class="simple">
+<li><p>Person type differentiates duration patterns: part-time workers and
+university students have higher utility for the shorter categories shown in
+the coefficient table.</p></li>
+<li><p>Mandatory day pattern workers may have shorter in-home work periods than people who work
+at home without an out-of-home work activity. In the final specification,
+the CDAP indicator is applied to the 7-9 and 9+ hour alternatives for
+full- and part-time workers.</p></li>
+<li><p>Household income and workplace mode-choice logsum may be associated with
+duration. The final logsum estimate is positive for the 3-5 and 5-7 hour
+alternatives.</p></li>
+<li><p>Exclusively working from home may distinguish very long in-home days; in the
+active specification this term appears only for the 9+ hour alternative.</p></li>
+</ul>
+<p>The specification is sparse (in the sense that we couldn’t estimate statistically
+significant coefficients for all explanatory variable-alternative interactions),
+with no 7-9-hour alternative-specific constant.
+That alternative provides the utility reference. The active SANDAG YAML selects
+MNL, although the implementation and config also support empirical
+probabilities. The included person-type probability table was an alternative
+distribution approach, not the choice method used to produce the reported MNL
+example.</p>
+</section>
+<section id="mnl-duration-specification">
+<h2>MNL duration specification<a class="headerlink" href="#mnl-duration-specification" title="Link to this heading">#</a></h2>
+<p>The four alternatives are <strong>3-5 hours</strong>, <strong>5-7 hours</strong>, <strong>7-9 hours</strong>, and
+<strong>9+ hours</strong>. The utility specification is sparse: an empty cell in the spec
+means that term is not included for that alternative. Estimates below are from
+the active SANDAG MNL coefficient file; the <strong>7-9 hours</strong> alternative is
+the reference alternative and has no alternative-specific constant.</p>
+<div class="pst-scrollable-table-container"><table class="table">
+<thead>
+<tr class="row-odd"><th class="head"><p>Term</p></th>
+<th class="head text-right"><p>3-5 hours</p></th>
+<th class="head text-right"><p>5-7 hours</p></th>
+<th class="head text-right"><p>7-9 hours</p></th>
+<th class="head text-right"><p>9+ hours</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>Alternative-specific constant</p></td>
+<td class="text-right"><p>-1.710</p></td>
+<td class="text-right"><p>-1.800</p></td>
+<td class="text-right"><p>—</p></td>
+<td class="text-right"><p>-1.530</p></td>
+</tr>
+<tr class="row-odd"><td><p>Part-time worker</p></td>
+<td class="text-right"><p>2.000</p></td>
+<td class="text-right"><p>1.850</p></td>
+<td class="text-right"><p>—</p></td>
+<td class="text-right"><p>-1.640</p></td>
+</tr>
+<tr class="row-even"><td><p>University student</p></td>
+<td class="text-right"><p>2.160</p></td>
+<td class="text-right"><p>1.850</p></td>
+<td class="text-right"><p>—</p></td>
+<td class="text-right"><p>—</p></td>
+</tr>
+<tr class="row-odd"><td><p>Hybrid worker</p></td>
+<td class="text-right"><p>—</p></td>
+<td class="text-right"><p>—</p></td>
+<td class="text-right"><p>-6.700</p></td>
+<td class="text-right"><p>-6.700</p></td>
+</tr>
+<tr class="row-even"><td><p>Usually works from home</p></td>
+<td class="text-right"><p>—</p></td>
+<td class="text-right"><p>—</p></td>
+<td class="text-right"><p>—</p></td>
+<td class="text-right"><p>-0.264</p></td>
+</tr>
+<tr class="row-odd"><td><p>Household income $150k or more</p></td>
+<td class="text-right"><p>-0.194</p></td>
+<td class="text-right"><p>-0.194</p></td>
+<td class="text-right"><p>—</p></td>
+<td class="text-right"><p>—</p></td>
+</tr>
+<tr class="row-even"><td><p>Workplace mode-choice logsum</p></td>
+<td class="text-right"><p>0.0624</p></td>
+<td class="text-right"><p>0.0624</p></td>
+<td class="text-right"><p>—</p></td>
+<td class="text-right"><p>—</p></td>
+</tr>
+<tr class="row-odd"><td><p>Home and workplace in same zone</p></td>
+<td class="text-right"><p>0.495</p></td>
+<td class="text-right"><p>—</p></td>
+<td class="text-right"><p>—</p></td>
+<td class="text-right"><p>—</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>The hybrid indicator is true when CDAP is <code class="docutils literal notranslate"><span class="pre">M</span></code> and <code class="docutils literal notranslate"><span class="pre">ptype</span> <span class="pre">&lt;</span> <span class="pre">3</span></code>. The workplace
+mode-choice logsum is set to zero if the chooser has no valid workplace zone.
+The missing-workplace coefficients was used in the estimation and present
+in the coefficient file but are commented out in the MNL specification
+and are not active model terms.</p>
+<p>Positive part-time and university-student estimates increase the utility of
+the shorter duration alternatives shown. The strongly negative hybrid estimate
+for 7+ hours reduces the utility of those long-duration alternatives for
+full-time and part-time workers with a mandatory day pattern.</p>
+</section>
+<section id="duration-configuration-reference">
+<h2>Duration configuration reference<a class="headerlink" href="#duration-configuration-reference" title="Link to this heading">#</a></h2>
+<dl class="py class pydantic_model">
+<dt class="sig sig-object py" id="activitysim.abm.models.telework_duration.TeleworkDurationSettings">
+<em class="property"><span class="pre">settings</span><span class="w"> </span></em><span class="sig-prename descclassname"><span class="pre">activitysim.abm.models.telework_duration.</span></span><span class="sig-name descname"><span class="pre">TeleworkDurationSettings</span></span><a class="headerlink" href="#activitysim.abm.models.telework_duration.TeleworkDurationSettings" title="Link to this definition">#</a></dt>
+<dd><p>Bases: <a class="reference internal" href="../_generated/activitysim.core.configuration.logit.LogitComponentSettings.html#activitysim.core.configuration.logit.LogitComponentSettings" title="activitysim.core.configuration.logit.LogitComponentSettings"><code class="xref py py-class docutils literal notranslate"><span class="pre">LogitComponentSettings</span></code></a></p>
+<p>Settings for the <cite>telework_duration</cite> component.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Config<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>extra</strong>: <em>str = forbid</em></p></li>
+</ul>
+</dd>
+<dt class="field-even">Fields<span class="colon">:</span></dt>
+<dd class="field-even"><ul class="simple">
+<li><p><a class="reference internal" href="#activitysim.abm.models.telework_duration.TeleworkDurationSettings.ALTS" title="activitysim.abm.models.telework_duration.TeleworkDurationSettings.ALTS"><code class="xref py py-obj docutils literal notranslate"><span class="pre">ALTS</span> <span class="pre">(str)</span></code></a></p></li>
+<li><p><a class="reference internal" href="#activitysim.abm.models.telework_duration.TeleworkDurationSettings.ALT_DURATION_COLUMN" title="activitysim.abm.models.telework_duration.TeleworkDurationSettings.ALT_DURATION_COLUMN"><code class="xref py py-obj docutils literal notranslate"><span class="pre">ALT_DURATION_COLUMN</span> <span class="pre">(str)</span></code></a></p></li>
+<li><p><a class="reference internal" href="#activitysim.abm.models.telework_duration.TeleworkDurationSettings.ALT_NAME_COLUMN" title="activitysim.abm.models.telework_duration.TeleworkDurationSettings.ALT_NAME_COLUMN"><code class="xref py py-obj docutils literal notranslate"><span class="pre">ALT_NAME_COLUMN</span> <span class="pre">(str)</span></code></a></p></li>
+<li><p><a class="reference internal" href="#activitysim.abm.models.telework_duration.TeleworkDurationSettings.CHOICE_MODEL" title="activitysim.abm.models.telework_duration.TeleworkDurationSettings.CHOICE_MODEL"><code class="xref py py-obj docutils literal notranslate"><span class="pre">CHOICE_MODEL</span> <span class="pre">(Literal['PROBABILISTIC',</span> <span class="pre">'LOGIT'])</span></code></a></p></li>
+<li><p><a class="reference internal" href="#activitysim.abm.models.telework_duration.TeleworkDurationSettings.CHOOSER_FILTER_COLUMN_NAME" title="activitysim.abm.models.telework_duration.TeleworkDurationSettings.CHOOSER_FILTER_COLUMN_NAME"><code class="xref py py-obj docutils literal notranslate"><span class="pre">CHOOSER_FILTER_COLUMN_NAME</span> <span class="pre">(str)</span></code></a></p></li>
+<li><p><a class="reference internal" href="#activitysim.abm.models.telework_duration.TeleworkDurationSettings.COEFFICIENTS" title="activitysim.abm.models.telework_duration.TeleworkDurationSettings.COEFFICIENTS"><code class="xref py py-obj docutils literal notranslate"><span class="pre">COEFFICIENTS</span> <span class="pre">(str</span> <span class="pre">|</span> <span class="pre">None)</span></code></a></p></li>
+<li><p><a class="reference internal" href="#activitysim.abm.models.telework_duration.TeleworkDurationSettings.CONSTANTS" title="activitysim.abm.models.telework_duration.TeleworkDurationSettings.CONSTANTS"><code class="xref py py-obj docutils literal notranslate"><span class="pre">CONSTANTS</span> <span class="pre">(dict)</span></code></a></p></li>
+<li><p><a class="reference internal" href="#activitysim.abm.models.telework_duration.TeleworkDurationSettings.LOGIT_TYPE" title="activitysim.abm.models.telework_duration.TeleworkDurationSettings.LOGIT_TYPE"><code class="xref py py-obj docutils literal notranslate"><span class="pre">LOGIT_TYPE</span> <span class="pre">(Literal['MNL',</span> <span class="pre">'NL'])</span></code></a></p></li>
+<li><p><a class="reference internal" href="#activitysim.abm.models.telework_duration.TeleworkDurationSettings.NESTS" title="activitysim.abm.models.telework_duration.TeleworkDurationSettings.NESTS"><code class="xref py py-obj docutils literal notranslate"><span class="pre">NESTS</span> <span class="pre">(dict</span> <span class="pre">|</span> <span class="pre">None)</span></code></a></p></li>
+<li><p><a class="reference internal" href="#activitysim.abm.models.telework_duration.TeleworkDurationSettings.PROBS_JOIN_COLS" title="activitysim.abm.models.telework_duration.TeleworkDurationSettings.PROBS_JOIN_COLS"><code class="xref py py-obj docutils literal notranslate"><span class="pre">PROBS_JOIN_COLS</span> <span class="pre">(list[str]</span> <span class="pre">|</span> <span class="pre">None)</span></code></a></p></li>
+<li><p><a class="reference internal" href="#activitysim.abm.models.telework_duration.TeleworkDurationSettings.PROBS_SPEC" title="activitysim.abm.models.telework_duration.TeleworkDurationSettings.PROBS_SPEC"><code class="xref py py-obj docutils literal notranslate"><span class="pre">PROBS_SPEC</span> <span class="pre">(str</span> <span class="pre">|</span> <span class="pre">None)</span></code></a></p></li>
+<li><p><a class="reference internal" href="#activitysim.abm.models.telework_duration.TeleworkDurationSettings.SPEC" title="activitysim.abm.models.telework_duration.TeleworkDurationSettings.SPEC"><code class="xref py py-obj docutils literal notranslate"><span class="pre">SPEC</span> <span class="pre">(str</span> <span class="pre">|</span> <span class="pre">None)</span></code></a></p></li>
+<li><p><a class="reference internal" href="#activitysim.abm.models.telework_duration.TeleworkDurationSettings.annotate_households" title="activitysim.abm.models.telework_duration.TeleworkDurationSettings.annotate_households"><code class="xref py py-obj docutils literal notranslate"><span class="pre">annotate_households</span> <span class="pre">()</span></code></a></p></li>
+<li><p><a class="reference internal" href="#activitysim.abm.models.telework_duration.TeleworkDurationSettings.annotate_persons" title="activitysim.abm.models.telework_duration.TeleworkDurationSettings.annotate_persons"><code class="xref py py-obj docutils literal notranslate"><span class="pre">annotate_persons</span> <span class="pre">()</span></code></a></p></li>
+<li><p><a class="reference internal" href="#activitysim.abm.models.telework_duration.TeleworkDurationSettings.annotate_tours" title="activitysim.abm.models.telework_duration.TeleworkDurationSettings.annotate_tours"><code class="xref py py-obj docutils literal notranslate"><span class="pre">annotate_tours</span> <span class="pre">()</span></code></a></p></li>
+<li><p><a class="reference internal" href="#activitysim.abm.models.telework_duration.TeleworkDurationSettings.annotate_trips" title="activitysim.abm.models.telework_duration.TeleworkDurationSettings.annotate_trips"><code class="xref py py-obj docutils literal notranslate"><span class="pre">annotate_trips</span> <span class="pre">()</span></code></a></p></li>
+<li><p><a class="reference internal" href="#activitysim.abm.models.telework_duration.TeleworkDurationSettings.annotate_vehicles" title="activitysim.abm.models.telework_duration.TeleworkDurationSettings.annotate_vehicles"><code class="xref py py-obj docutils literal notranslate"><span class="pre">annotate_vehicles</span> <span class="pre">()</span></code></a></p></li>
+<li><p><a class="reference internal" href="#activitysim.abm.models.telework_duration.TeleworkDurationSettings.compute_settings" title="activitysim.abm.models.telework_duration.TeleworkDurationSettings.compute_settings"><code class="xref py py-obj docutils literal notranslate"><span class="pre">compute_settings</span> <span class="pre">()</span></code></a></p></li>
+<li><p><a class="reference internal" href="#activitysim.abm.models.telework_duration.TeleworkDurationSettings.preprocessor" title="activitysim.abm.models.telework_duration.TeleworkDurationSettings.preprocessor"><code class="xref py py-obj docutils literal notranslate"><span class="pre">preprocessor</span> <span class="pre">(dict</span> <span class="pre">|</span> <span class="pre">list[dict]</span> <span class="pre">|</span> <span class="pre">None)</span></code></a></p></li>
+<li><p><a class="reference internal" href="#activitysim.abm.models.telework_duration.TeleworkDurationSettings.source_file_paths" title="activitysim.abm.models.telework_duration.TeleworkDurationSettings.source_file_paths"><code class="xref py py-obj docutils literal notranslate"><span class="pre">source_file_paths</span> <span class="pre">()</span></code></a></p></li>
+</ul>
+</dd>
+<dt class="field-odd">Validators<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><code class="xref py py-obj docutils literal notranslate"><span class="pre">update_sharrow_skip</span></code> » <code class="xref py py-obj docutils literal notranslate"><span class="pre">all</span> <span class="pre">fields</span></code></p></li>
+<li><p><a class="reference internal" href="#activitysim.abm.models.telework_duration.TeleworkDurationSettings.validate_choice_specific_files" title="activitysim.abm.models.telework_duration.TeleworkDurationSettings.validate_choice_specific_files"><code class="xref py py-obj docutils literal notranslate"><span class="pre">validate_choice_specific_files</span></code></a> » <code class="xref py py-obj docutils literal notranslate"><span class="pre">all</span> <span class="pre">fields</span></code></p></li>
+</ul>
+</dd>
+</dl>
+<dl class="py attribute pydantic_field">
+<dt class="sig sig-object py" id="activitysim.abm.models.telework_duration.TeleworkDurationSettings.ALTS">
+<em class="property"><span class="pre">field</span><span class="w"> </span></em><span class="sig-name descname"><span class="pre">ALTS</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a></em><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">'telework_duration_alts.csv'</span></em><a class="headerlink" href="#activitysim.abm.models.telework_duration.TeleworkDurationSettings.ALTS" title="Link to this definition">#</a></dt>
+<dd><p>Alternatives file with duration category to hour mapping.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Validated by<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><code class="xref py py-obj docutils literal notranslate"><span class="pre">update_sharrow_skip</span></code></p></li>
+<li><p><a class="reference internal" href="#activitysim.abm.models.telework_duration.TeleworkDurationSettings.validate_choice_specific_files" title="activitysim.abm.models.telework_duration.TeleworkDurationSettings.validate_choice_specific_files"><code class="xref py py-obj docutils literal notranslate"><span class="pre">validate_choice_specific_files</span></code></a></p></li>
+</ul>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py attribute pydantic_field">
+<dt class="sig sig-object py" id="activitysim.abm.models.telework_duration.TeleworkDurationSettings.ALT_DURATION_COLUMN">
+<em class="property"><span class="pre">field</span><span class="w"> </span></em><span class="sig-name descname"><span class="pre">ALT_DURATION_COLUMN</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a></em><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">'duration_hours'</span></em><a class="headerlink" href="#activitysim.abm.models.telework_duration.TeleworkDurationSettings.ALT_DURATION_COLUMN" title="Link to this definition">#</a></dt>
+<dd><p>Alternatives file column containing duration values in hours.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Validated by<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><code class="xref py py-obj docutils literal notranslate"><span class="pre">update_sharrow_skip</span></code></p></li>
+<li><p><a class="reference internal" href="#activitysim.abm.models.telework_duration.TeleworkDurationSettings.validate_choice_specific_files" title="activitysim.abm.models.telework_duration.TeleworkDurationSettings.validate_choice_specific_files"><code class="xref py py-obj docutils literal notranslate"><span class="pre">validate_choice_specific_files</span></code></a></p></li>
+</ul>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py attribute pydantic_field">
+<dt class="sig sig-object py" id="activitysim.abm.models.telework_duration.TeleworkDurationSettings.ALT_NAME_COLUMN">
+<em class="property"><span class="pre">field</span><span class="w"> </span></em><span class="sig-name descname"><span class="pre">ALT_NAME_COLUMN</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a></em><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">'alt'</span></em><a class="headerlink" href="#activitysim.abm.models.telework_duration.TeleworkDurationSettings.ALT_NAME_COLUMN" title="Link to this definition">#</a></dt>
+<dd><p>Alternatives file column containing category names.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Validated by<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><code class="xref py py-obj docutils literal notranslate"><span class="pre">update_sharrow_skip</span></code></p></li>
+<li><p><a class="reference internal" href="#activitysim.abm.models.telework_duration.TeleworkDurationSettings.validate_choice_specific_files" title="activitysim.abm.models.telework_duration.TeleworkDurationSettings.validate_choice_specific_files"><code class="xref py py-obj docutils literal notranslate"><span class="pre">validate_choice_specific_files</span></code></a></p></li>
+</ul>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py attribute pydantic_field">
+<dt class="sig sig-object py" id="activitysim.abm.models.telework_duration.TeleworkDurationSettings.CHOICE_MODEL">
+<em class="property"><span class="pre">field</span><span class="w"> </span></em><span class="sig-name descname"><span class="pre">CHOICE_MODEL</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">Literal</span><span class="p"><span class="pre">[</span></span><span class="s"><span class="pre">'PROBABILISTIC'</span></span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="s"><span class="pre">'LOGIT'</span></span><span class="p"><span class="pre">]</span></span></em><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">'PROBABILISTIC'</span></em><a class="headerlink" href="#activitysim.abm.models.telework_duration.TeleworkDurationSettings.CHOICE_MODEL" title="Link to this definition">#</a></dt>
+<dd><p>Choice model type to use for telework duration.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Validated by<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><code class="xref py py-obj docutils literal notranslate"><span class="pre">update_sharrow_skip</span></code></p></li>
+<li><p><a class="reference internal" href="#activitysim.abm.models.telework_duration.TeleworkDurationSettings.validate_choice_specific_files" title="activitysim.abm.models.telework_duration.TeleworkDurationSettings.validate_choice_specific_files"><code class="xref py py-obj docutils literal notranslate"><span class="pre">validate_choice_specific_files</span></code></a></p></li>
+</ul>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py attribute pydantic_field">
+<dt class="sig sig-object py" id="activitysim.abm.models.telework_duration.TeleworkDurationSettings.CHOOSER_FILTER_COLUMN_NAME">
+<em class="property"><span class="pre">field</span><span class="w"> </span></em><span class="sig-name descname"><span class="pre">CHOOSER_FILTER_COLUMN_NAME</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a></em><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">'has_in_home_work_activity'</span></em><a class="headerlink" href="#activitysim.abm.models.telework_duration.TeleworkDurationSettings.CHOOSER_FILTER_COLUMN_NAME" title="Link to this definition">#</a></dt>
+<dd><p>Column name in chooser table to represent workers with in-home work activity on the simulation day.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Validated by<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><code class="xref py py-obj docutils literal notranslate"><span class="pre">update_sharrow_skip</span></code></p></li>
+<li><p><a class="reference internal" href="#activitysim.abm.models.telework_duration.TeleworkDurationSettings.validate_choice_specific_files" title="activitysim.abm.models.telework_duration.TeleworkDurationSettings.validate_choice_specific_files"><code class="xref py py-obj docutils literal notranslate"><span class="pre">validate_choice_specific_files</span></code></a></p></li>
+</ul>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py attribute pydantic_field">
+<dt class="sig sig-object py" id="activitysim.abm.models.telework_duration.TeleworkDurationSettings.COEFFICIENTS">
+<em class="property"><span class="pre">field</span><span class="w"> </span></em><span class="sig-name descname"><span class="pre">COEFFICIENTS</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><span class="pre">None</span></a></em><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">None</span></em><a class="headerlink" href="#activitysim.abm.models.telework_duration.TeleworkDurationSettings.COEFFICIENTS" title="Link to this definition">#</a></dt>
+<dd><p>Logit coefficients file. Required only when CHOICE_MODEL is LOGIT.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Validated by<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><code class="xref py py-obj docutils literal notranslate"><span class="pre">update_sharrow_skip</span></code></p></li>
+<li><p><a class="reference internal" href="#activitysim.abm.models.telework_duration.TeleworkDurationSettings.validate_choice_specific_files" title="activitysim.abm.models.telework_duration.TeleworkDurationSettings.validate_choice_specific_files"><code class="xref py py-obj docutils literal notranslate"><span class="pre">validate_choice_specific_files</span></code></a></p></li>
+</ul>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py attribute pydantic_field">
+<dt class="sig sig-object py" id="activitysim.abm.models.telework_duration.TeleworkDurationSettings.CONSTANTS">
+<em class="property"><span class="pre">field</span><span class="w"> </span></em><span class="sig-name descname"><span class="pre">CONSTANTS</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)"><span class="pre">dict</span></a></em><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">{}</span></em><a class="headerlink" href="#activitysim.abm.models.telework_duration.TeleworkDurationSettings.CONSTANTS" title="Link to this definition">#</a></dt>
+<dd><p>Named constants usable in preprocessors and expressions.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Validated by<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><code class="xref py py-obj docutils literal notranslate"><span class="pre">update_sharrow_skip</span></code></p></li>
+<li><p><a class="reference internal" href="#activitysim.abm.models.telework_duration.TeleworkDurationSettings.validate_choice_specific_files" title="activitysim.abm.models.telework_duration.TeleworkDurationSettings.validate_choice_specific_files"><code class="xref py py-obj docutils literal notranslate"><span class="pre">validate_choice_specific_files</span></code></a></p></li>
+</ul>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py attribute pydantic_field">
+<dt class="sig sig-object py" id="activitysim.abm.models.telework_duration.TeleworkDurationSettings.LOGIT_TYPE">
+<em class="property"><span class="pre">field</span><span class="w"> </span></em><span class="sig-name descname"><span class="pre">LOGIT_TYPE</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">Literal</span><span class="p"><span class="pre">[</span></span><span class="s"><span class="pre">'MNL'</span></span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="s"><span class="pre">'NL'</span></span><span class="p"><span class="pre">]</span></span></em><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">'MNL'</span></em><a class="headerlink" href="#activitysim.abm.models.telework_duration.TeleworkDurationSettings.LOGIT_TYPE" title="Link to this definition">#</a></dt>
+<dd><p>Logit type when running LOGIT mode.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Validated by<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><code class="xref py py-obj docutils literal notranslate"><span class="pre">update_sharrow_skip</span></code></p></li>
+<li><p><a class="reference internal" href="#activitysim.abm.models.telework_duration.TeleworkDurationSettings.validate_choice_specific_files" title="activitysim.abm.models.telework_duration.TeleworkDurationSettings.validate_choice_specific_files"><code class="xref py py-obj docutils literal notranslate"><span class="pre">validate_choice_specific_files</span></code></a></p></li>
+</ul>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py attribute pydantic_field">
+<dt class="sig sig-object py" id="activitysim.abm.models.telework_duration.TeleworkDurationSettings.NESTS">
+<em class="property"><span class="pre">field</span><span class="w"> </span></em><span class="sig-name descname"><span class="pre">NESTS</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)"><span class="pre">dict</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><span class="pre">None</span></a></em><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">None</span></em><a class="headerlink" href="#activitysim.abm.models.telework_duration.TeleworkDurationSettings.NESTS" title="Link to this definition">#</a></dt>
+<dd><p>Nest settings for NL mode, if ever used.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Validated by<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><code class="xref py py-obj docutils literal notranslate"><span class="pre">update_sharrow_skip</span></code></p></li>
+<li><p><a class="reference internal" href="#activitysim.abm.models.telework_duration.TeleworkDurationSettings.validate_choice_specific_files" title="activitysim.abm.models.telework_duration.TeleworkDurationSettings.validate_choice_specific_files"><code class="xref py py-obj docutils literal notranslate"><span class="pre">validate_choice_specific_files</span></code></a></p></li>
+</ul>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py attribute pydantic_field">
+<dt class="sig sig-object py" id="activitysim.abm.models.telework_duration.TeleworkDurationSettings.PROBS_JOIN_COLS">
+<em class="property"><span class="pre">field</span><span class="w"> </span></em><span class="sig-name descname"><span class="pre">PROBS_JOIN_COLS</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><span class="pre">list</span></a><span class="p"><span class="pre">[</span></span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a><span class="p"><span class="pre">]</span></span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><span class="pre">None</span></a></em><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">None</span></em><a class="headerlink" href="#activitysim.abm.models.telework_duration.TeleworkDurationSettings.PROBS_JOIN_COLS" title="Link to this definition">#</a></dt>
+<dd><p>Columns to join choosers to probability table.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Validated by<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><code class="xref py py-obj docutils literal notranslate"><span class="pre">update_sharrow_skip</span></code></p></li>
+<li><p><a class="reference internal" href="#activitysim.abm.models.telework_duration.TeleworkDurationSettings.validate_choice_specific_files" title="activitysim.abm.models.telework_duration.TeleworkDurationSettings.validate_choice_specific_files"><code class="xref py py-obj docutils literal notranslate"><span class="pre">validate_choice_specific_files</span></code></a></p></li>
+</ul>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py attribute pydantic_field">
+<dt class="sig sig-object py" id="activitysim.abm.models.telework_duration.TeleworkDurationSettings.PROBS_SPEC">
+<em class="property"><span class="pre">field</span><span class="w"> </span></em><span class="sig-name descname"><span class="pre">PROBS_SPEC</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><span class="pre">None</span></a></em><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">None</span></em><a class="headerlink" href="#activitysim.abm.models.telework_duration.TeleworkDurationSettings.PROBS_SPEC" title="Link to this definition">#</a></dt>
+<dd><p>Probabilistic choice lookup table. Required only when CHOICE_MODEL is PROBABILISTIC.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Validated by<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><code class="xref py py-obj docutils literal notranslate"><span class="pre">update_sharrow_skip</span></code></p></li>
+<li><p><a class="reference internal" href="#activitysim.abm.models.telework_duration.TeleworkDurationSettings.validate_choice_specific_files" title="activitysim.abm.models.telework_duration.TeleworkDurationSettings.validate_choice_specific_files"><code class="xref py py-obj docutils literal notranslate"><span class="pre">validate_choice_specific_files</span></code></a></p></li>
+</ul>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py attribute pydantic_field">
+<dt class="sig sig-object py" id="activitysim.abm.models.telework_duration.TeleworkDurationSettings.SPEC">
+<em class="property"><span class="pre">field</span><span class="w"> </span></em><span class="sig-name descname"><span class="pre">SPEC</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><span class="pre">None</span></a></em><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">None</span></em><a class="headerlink" href="#activitysim.abm.models.telework_duration.TeleworkDurationSettings.SPEC" title="Link to this definition">#</a></dt>
+<dd><p>Logit utility specification file. Required only when CHOICE_MODEL is LOGIT.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Validated by<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><code class="xref py py-obj docutils literal notranslate"><span class="pre">update_sharrow_skip</span></code></p></li>
+<li><p><a class="reference internal" href="#activitysim.abm.models.telework_duration.TeleworkDurationSettings.validate_choice_specific_files" title="activitysim.abm.models.telework_duration.TeleworkDurationSettings.validate_choice_specific_files"><code class="xref py py-obj docutils literal notranslate"><span class="pre">validate_choice_specific_files</span></code></a></p></li>
+</ul>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py attribute pydantic_field">
+<dt class="sig sig-object py" id="activitysim.abm.models.telework_duration.TeleworkDurationSettings.annotate_households">
+<em class="property"><span class="pre">field</span><span class="w"> </span></em><span class="sig-name descname"><span class="pre">annotate_households</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference internal" href="../_generated/activitysim.core.configuration.base.PreprocessorSettings.html#activitysim.core.configuration.base.PreprocessorSettings" title="activitysim.core.configuration.base.PreprocessorSettings"><span class="pre">PreprocessorSettings</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><span class="pre">None</span></a></em><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">None</span></em><a class="headerlink" href="#activitysim.abm.models.telework_duration.TeleworkDurationSettings.annotate_households" title="Link to this definition">#</a></dt>
+<dd><p>Annotate households output tables with additional columns.</p>
+<p>These settings are used to add additional columns to the output tables
+after the logit model is run. They are typically used to add
+additional attributes that are derived from the model results.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Validated by<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><code class="xref py py-obj docutils literal notranslate"><span class="pre">update_sharrow_skip</span></code></p></li>
+<li><p><a class="reference internal" href="#activitysim.abm.models.telework_duration.TeleworkDurationSettings.validate_choice_specific_files" title="activitysim.abm.models.telework_duration.TeleworkDurationSettings.validate_choice_specific_files"><code class="xref py py-obj docutils literal notranslate"><span class="pre">validate_choice_specific_files</span></code></a></p></li>
+</ul>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py attribute pydantic_field">
+<dt class="sig sig-object py" id="activitysim.abm.models.telework_duration.TeleworkDurationSettings.annotate_persons">
+<em class="property"><span class="pre">field</span><span class="w"> </span></em><span class="sig-name descname"><span class="pre">annotate_persons</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference internal" href="../_generated/activitysim.core.configuration.base.PreprocessorSettings.html#activitysim.core.configuration.base.PreprocessorSettings" title="activitysim.core.configuration.base.PreprocessorSettings"><span class="pre">PreprocessorSettings</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><span class="pre">None</span></a></em><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">None</span></em><a class="headerlink" href="#activitysim.abm.models.telework_duration.TeleworkDurationSettings.annotate_persons" title="Link to this definition">#</a></dt>
+<dd><p>Annotate persons output tables with additional columns.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Validated by<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><code class="xref py py-obj docutils literal notranslate"><span class="pre">update_sharrow_skip</span></code></p></li>
+<li><p><a class="reference internal" href="#activitysim.abm.models.telework_duration.TeleworkDurationSettings.validate_choice_specific_files" title="activitysim.abm.models.telework_duration.TeleworkDurationSettings.validate_choice_specific_files"><code class="xref py py-obj docutils literal notranslate"><span class="pre">validate_choice_specific_files</span></code></a></p></li>
+</ul>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py attribute pydantic_field">
+<dt class="sig sig-object py" id="activitysim.abm.models.telework_duration.TeleworkDurationSettings.annotate_tours">
+<em class="property"><span class="pre">field</span><span class="w"> </span></em><span class="sig-name descname"><span class="pre">annotate_tours</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference internal" href="../_generated/activitysim.core.configuration.base.PreprocessorSettings.html#activitysim.core.configuration.base.PreprocessorSettings" title="activitysim.core.configuration.base.PreprocessorSettings"><span class="pre">PreprocessorSettings</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><span class="pre">None</span></a></em><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">None</span></em><a class="headerlink" href="#activitysim.abm.models.telework_duration.TeleworkDurationSettings.annotate_tours" title="Link to this definition">#</a></dt>
+<dd><p>Annotate tours output tables with additional columns.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Validated by<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><code class="xref py py-obj docutils literal notranslate"><span class="pre">update_sharrow_skip</span></code></p></li>
+<li><p><a class="reference internal" href="#activitysim.abm.models.telework_duration.TeleworkDurationSettings.validate_choice_specific_files" title="activitysim.abm.models.telework_duration.TeleworkDurationSettings.validate_choice_specific_files"><code class="xref py py-obj docutils literal notranslate"><span class="pre">validate_choice_specific_files</span></code></a></p></li>
+</ul>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py attribute pydantic_field">
+<dt class="sig sig-object py" id="activitysim.abm.models.telework_duration.TeleworkDurationSettings.annotate_trips">
+<em class="property"><span class="pre">field</span><span class="w"> </span></em><span class="sig-name descname"><span class="pre">annotate_trips</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference internal" href="../_generated/activitysim.core.configuration.base.PreprocessorSettings.html#activitysim.core.configuration.base.PreprocessorSettings" title="activitysim.core.configuration.base.PreprocessorSettings"><span class="pre">PreprocessorSettings</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><span class="pre">None</span></a></em><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">None</span></em><a class="headerlink" href="#activitysim.abm.models.telework_duration.TeleworkDurationSettings.annotate_trips" title="Link to this definition">#</a></dt>
+<dd><p>Annotate trips output tables with additional columns.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Validated by<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><code class="xref py py-obj docutils literal notranslate"><span class="pre">update_sharrow_skip</span></code></p></li>
+<li><p><a class="reference internal" href="#activitysim.abm.models.telework_duration.TeleworkDurationSettings.validate_choice_specific_files" title="activitysim.abm.models.telework_duration.TeleworkDurationSettings.validate_choice_specific_files"><code class="xref py py-obj docutils literal notranslate"><span class="pre">validate_choice_specific_files</span></code></a></p></li>
+</ul>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py attribute pydantic_field">
+<dt class="sig sig-object py" id="activitysim.abm.models.telework_duration.TeleworkDurationSettings.annotate_vehicles">
+<em class="property"><span class="pre">field</span><span class="w"> </span></em><span class="sig-name descname"><span class="pre">annotate_vehicles</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference internal" href="../_generated/activitysim.core.configuration.base.PreprocessorSettings.html#activitysim.core.configuration.base.PreprocessorSettings" title="activitysim.core.configuration.base.PreprocessorSettings"><span class="pre">PreprocessorSettings</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><span class="pre">None</span></a></em><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">None</span></em><a class="headerlink" href="#activitysim.abm.models.telework_duration.TeleworkDurationSettings.annotate_vehicles" title="Link to this definition">#</a></dt>
+<dd><p>Annotate vehicles output tables with additional columns.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Validated by<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><code class="xref py py-obj docutils literal notranslate"><span class="pre">update_sharrow_skip</span></code></p></li>
+<li><p><a class="reference internal" href="#activitysim.abm.models.telework_duration.TeleworkDurationSettings.validate_choice_specific_files" title="activitysim.abm.models.telework_duration.TeleworkDurationSettings.validate_choice_specific_files"><code class="xref py py-obj docutils literal notranslate"><span class="pre">validate_choice_specific_files</span></code></a></p></li>
+</ul>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py attribute pydantic_field">
+<dt class="sig sig-object py" id="activitysim.abm.models.telework_duration.TeleworkDurationSettings.compute_settings">
+<em class="property"><span class="pre">field</span><span class="w"> </span></em><span class="sig-name descname"><span class="pre">compute_settings</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">ComputeSettings</span></em><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">ComputeSettings(sample_method=None,</span> <span class="pre">sharrow_skip=False,</span> <span class="pre">fastmath=False,</span> <span class="pre">use_bottleneck=None,</span> <span class="pre">use_numexpr=None,</span> <span class="pre">use_numba=None,</span> <span class="pre">drop_unused_columns=True,</span> <span class="pre">protect_columns=[],</span> <span class="pre">performance_log=None)</span></em><a class="headerlink" href="#activitysim.abm.models.telework_duration.TeleworkDurationSettings.compute_settings" title="Link to this definition">#</a></dt>
+<dd><p>Sharrow settings for this component.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Validated by<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><code class="xref py py-obj docutils literal notranslate"><span class="pre">update_sharrow_skip</span></code></p></li>
+<li><p><a class="reference internal" href="#activitysim.abm.models.telework_duration.TeleworkDurationSettings.validate_choice_specific_files" title="activitysim.abm.models.telework_duration.TeleworkDurationSettings.validate_choice_specific_files"><code class="xref py py-obj docutils literal notranslate"><span class="pre">validate_choice_specific_files</span></code></a></p></li>
+</ul>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py attribute pydantic_field">
+<dt class="sig sig-object py" id="activitysim.abm.models.telework_duration.TeleworkDurationSettings.preprocessor">
+<em class="property"><span class="pre">field</span><span class="w"> </span></em><span class="sig-name descname"><span class="pre">preprocessor</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)"><span class="pre">dict</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><span class="pre">list</span></a><span class="p"><span class="pre">[</span></span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)"><span class="pre">dict</span></a><span class="p"><span class="pre">]</span></span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><span class="pre">None</span></a></em><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">None</span></em><a class="headerlink" href="#activitysim.abm.models.telework_duration.TeleworkDurationSettings.preprocessor" title="Link to this definition">#</a></dt>
+<dd><p>Chooser preprocessor settings.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Validated by<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><code class="xref py py-obj docutils literal notranslate"><span class="pre">update_sharrow_skip</span></code></p></li>
+<li><p><a class="reference internal" href="#activitysim.abm.models.telework_duration.TeleworkDurationSettings.validate_choice_specific_files" title="activitysim.abm.models.telework_duration.TeleworkDurationSettings.validate_choice_specific_files"><code class="xref py py-obj docutils literal notranslate"><span class="pre">validate_choice_specific_files</span></code></a></p></li>
+</ul>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py attribute pydantic_field">
+<dt class="sig sig-object py" id="activitysim.abm.models.telework_duration.TeleworkDurationSettings.source_file_paths">
+<em class="property"><span class="pre">field</span><span class="w"> </span></em><span class="sig-name descname"><span class="pre">source_file_paths</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><span class="pre">list</span></a><span class="p"><span class="pre">[</span></span><span class="pre">Path</span><span class="p"><span class="pre">]</span></span></em><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">None</span></em><a class="headerlink" href="#activitysim.abm.models.telework_duration.TeleworkDurationSettings.source_file_paths" title="Link to this definition">#</a></dt>
+<dd><p>A list of source files from which these settings were loaded.</p>
+<p>This value should not be set by the user within the YAML settings files,
+instead it is populated as those files are loaded.  It is primarily
+provided for debugging purposes, and does not actually affect the operation
+of any model.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Validated by<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><code class="xref py py-obj docutils literal notranslate"><span class="pre">update_sharrow_skip</span></code></p></li>
+<li><p><a class="reference internal" href="#activitysim.abm.models.telework_duration.TeleworkDurationSettings.validate_choice_specific_files" title="activitysim.abm.models.telework_duration.TeleworkDurationSettings.validate_choice_specific_files"><code class="xref py py-obj docutils literal notranslate"><span class="pre">validate_choice_specific_files</span></code></a></p></li>
+</ul>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="activitysim.abm.models.telework_duration.TeleworkDurationSettings.nests_are_for_nl">
+<em class="property"><span class="k"><span class="pre">classmethod</span></span><span class="w"> </span></em><span class="sig-name descname"><span class="pre">nests_are_for_nl</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">nests</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">values</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#activitysim.abm.models.telework_duration.TeleworkDurationSettings.nests_are_for_nl" title="Link to this definition">#</a></dt>
+<dd><p>Checks that nests are provided if (and only if) <cite>LOGIT_TYPE</cite> is NL.</p>
+</dd></dl>
+
+<dl class="py method pydantic_validator">
+<dt class="sig sig-object py" id="activitysim.abm.models.telework_duration.TeleworkDurationSettings.update_sharrow_skip">
+<em class="property"><span class="pre">validator</span><span class="w"> </span></em><span class="sig-name descname"><span class="pre">update_sharrow_skip</span></span><em class="autodoc_pydantic_validator_arrow property">&#160; <span class="pre">»</span>&#160; </em><em class="xref py py-obj"><span class="pre">all</span> <span class="pre">fields</span></em><a class="headerlink" href="#activitysim.abm.models.telework_duration.TeleworkDurationSettings.update_sharrow_skip" title="Link to this definition">#</a></dt>
+<dd></dd></dl>
+
+<dl class="py method pydantic_validator">
+<dt class="sig sig-object py" id="activitysim.abm.models.telework_duration.TeleworkDurationSettings.validate_choice_specific_files">
+<em class="property"><span class="pre">validator</span><span class="w"> </span></em><span class="sig-name descname"><span class="pre">validate_choice_specific_files</span></span><em class="autodoc_pydantic_validator_arrow property">&#160; <span class="pre">»</span>&#160; </em><em class="xref py py-obj"><span class="pre">all</span> <span class="pre">fields</span></em><a class="headerlink" href="#activitysim.abm.models.telework_duration.TeleworkDurationSettings.validate_choice_specific_files" title="Link to this definition">#</a></dt>
+<dd></dd></dl>
+
+</dd></dl>
+
+<p>For <code class="docutils literal notranslate"><span class="pre">CHOICE_MODEL:</span> <span class="pre">MNL</span></code>, both <code class="docutils literal notranslate"><span class="pre">SPEC</span></code> and <code class="docutils literal notranslate"><span class="pre">COEFFICIENTS</span></code> are required. For
+<code class="docutils literal notranslate"><span class="pre">CHOICE_MODEL:</span> <span class="pre">PROBABILISTIC</span></code>, <code class="docutils literal notranslate"><span class="pre">PROBS_SPEC</span></code> is required. In either mode, <code class="docutils literal notranslate"><span class="pre">ALTS</span></code>
+provides the output category names and their numeric duration mapping.</p>
+</section>
+<section id="duration-software-implementation-and-model-sequence">
+<h2>Duration software implementation and model sequence<a class="headerlink" href="#duration-software-implementation-and-model-sequence" title="Link to this heading">#</a></h2>
+<p>The component selects merged persons rows where
+<code class="docutils literal notranslate"><span class="pre">has_in_home_work_activity</span></code> is true. In MNL mode it evaluates the configured
+utility specification and maps each chosen alternative to the configured
+category name. In probabilistic mode it joins the configured probability table
+to choosers, and draws a category. In both modes it maps
+the selected category to the numeric representative value in <code class="docutils literal notranslate"><span class="pre">ALTS</span></code>, writes
+the category and hours to <code class="docutils literal notranslate"><span class="pre">persons</span></code>, and sets non-choosers to an empty category
+and zero hours. In estimation mode, the ActivitySim estimator can replace
+simulated choices with observed survey values.</p>
+<p>Run duration after arrangement so its chooser filter reflects that day’s
+in-home-work choice. In the SANDAG ABM3 sequence both steps run after CDAP and
+before mandatory tour frequency and downstream tour/trip models. The returned
+duration hours are a daily person attribute; they do not, by themselves,
+schedule tours or trips.</p>
+</section>
+<section id="duration-regional-calibration-guidance-and-data-requirements">
+<h2>Duration regional calibration guidance and data requirements<a class="headerlink" href="#duration-regional-calibration-guidance-and-data-requirements" title="Link to this heading">#</a></h2>
+<p>First validate that regional duration observations are defined on the same
+conditional population as the model: workers with qualifying at-home work,
+using the same three-hour threshold and final treatment of alternative work
+locations. Then compare weighted observed and simulated category shares,
+overall and by person type. Also validate the arrangement rate and the
+hybrid/teleworking split, since the duration sample is selected by that model.
+Compare estimation-sample shares, weighted survey shares, and full-model
+shares separately; differences in full-model person-type patterns may arise
+from upstream CDAP as well as the duration model.</p>
+<p>If regional conditional duration shares require calibration while retaining
+the estimated relative effects, adjust the category-specific constants in the
+MNL specification and iteratively compare weighted predicted shares with
+regional targets. The 7-9-hour alternative has no explicit constant and is
+the reference alternative; calibrating its share therefore requires
+coordinated adjustments to the other alternatives’ constants. Re-run
+the simulation after each adjustment and verify all category shares and
+subgroup patterns.</p>
+<p>The current specification requires regional person-day records for eligible
+workers with:</p>
+<ul class="simple">
+<li><p>reported hours of work specifically performed at home, the worker’s work
+location(s), and any out-of-home work tours on that day;</p></li>
+<li><p>worker status, person type, work-from-home status, and hybrid/day-pattern
+status;</p></li>
+<li><p>income, home/workplace zones, workplace mode-choice logsum, and the
+regional survey expansion weight;</p></li>
+<li><p>category definitions consistent with the four alternatives and enough
+observations in each category to assess reliable shares.</p></li>
+</ul>
+<p>For MNL calibration and validation, these items are needed alongside the
+arrangement inputs and an observed conditional duration category. For
+probabilistic mode instead, the immediate requirements are duration category
+shares for each join group (for example, person type), with
+positive probability mass for every eligible group. If a region lacks enough
+observations to estimate a detailed MNL, the empirical probability method can
+be a transparent baseline.</p>
+<p>As a practical regional workflow, retain the SANDAG coefficients initially,
+check variable definitions, units, missing-value handling, and logsum scale,
+and establish weighted observed and uncalibrated predicted shares before
+changing constants. Calibrate conditional duration only after arrangement
+behavior is credible, then re-run the coupled full model and report the
+resulting differences. Re-estimation or new terms are preferable to
+calibration when regional relationships differ materially from the
+transferred behavioral specification.</p>
+</section>
+<section id="duration-data-for-future-model-improvements">
+<h2>Duration data for future model improvements<a class="headerlink" href="#duration-data-for-future-model-improvements" title="Link to this heading">#</a></h2>
+<p>The current specification cannot identify whether reported telecommute hours
+were worked at home or at another remote location, nor can it represent exact
+hours within a category. Future data collection could record work location,
+start/end times, and duration for each work period
+and whether reported remote work overlaps with client, field, or other
+out-of-home work tours. More precise start/end times and repeated observations
+across days would support continuous or finer-grained duration models and
+separation of usual arrangements from day-to-day choices.</p>
+<p>Occupation, employer telework policy such as schedule flexibility, expected in-office
+days, and day-of-week context could help explain duration differences not
+represented by the current person-type and hybrid indicators. These items
+could support future model refinements; they are not required by the active
+SANDAG MNL.</p>
+</section>
+<section id="duration-api">
+<h2>Duration API<a class="headerlink" href="#duration-api" title="Link to this heading">#</a></h2>
+<dl class="py function">
+<dt class="sig sig-object py" id="activitysim.abm.models.telework_duration.telework_duration">
+<span class="sig-prename descclassname"><span class="pre">activitysim.abm.models.telework_duration.</span></span><span class="sig-name descname"><span class="pre">telework_duration</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">state</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference internal" href="../_generated/activitysim.core.workflow.State.html#activitysim.core.workflow.State" title="activitysim.core.workflow.state.State"><span class="pre">State</span></a></span></em>, <em class="sig-param"><span class="n"><span class="pre">persons_merged</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">DataFrame</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">persons</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">DataFrame</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">model_settings</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference internal" href="#activitysim.abm.models.telework_duration.TeleworkDurationSettings" title="activitysim.abm.models.telework_duration.TeleworkDurationSettings"><span class="pre">TeleworkDurationSettings</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><span class="pre">None</span></a></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">model_settings_file_name</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">'telework_duration.yaml'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">trace_label</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">'telework_duration'</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><span class="pre">None</span></a></span></span><a class="headerlink" href="#activitysim.abm.models.telework_duration.telework_duration" title="Link to this definition">#</a></dt>
+<dd><p>Simulate daily in-home work duration for workers with in-home work activity.</p>
+<p>This model applies only to workers where <cite>has_in_home_work_activity</cite> is True
+from the telework arrangement model. It supports either:
+- probabilistic sampling from <cite>PROBS_SPEC</cite>, or
+- logit simulation from <cite>SPEC</cite> and <cite>COEFFICIENTS</cite>.</p>
+</dd></dl>
+
+</section>
+</section>
+
+
+                </article>
+              
+              
+              
+              
+              
+                <footer class="prev-next-footer d-print-none">
+                  
+<div class="prev-next-area">
+    <a class="left-prev"
+       href="telework_arrangement.html"
+       title="previous page">
+      <i class="fa-solid fa-angle-left"></i>
+      <div class="prev-next-info">
+        <p class="prev-next-subtitle">previous</p>
+        <p class="prev-next-title">Telework Arrangement</p>
+      </div>
+    </a>
+    <a class="right-next"
+       href="cdap.html"
+       title="next page">
+      <div class="prev-next-info">
+        <p class="prev-next-subtitle">next</p>
+        <p class="prev-next-title">Coordinated Daily Activity Pattern</p>
+      </div>
+      <i class="fa-solid fa-angle-right"></i>
+    </a>
+</div>
+                </footer>
+              
+            </div>
+            
+            
+              
+                <dialog id="pst-secondary-sidebar-modal"></dialog>
+                <div id="pst-secondary-sidebar" class="bd-sidebar-secondary bd-toc"><div class="sidebar-secondary-items sidebar-secondary__inner">
+
+
+  <div class="sidebar-secondary-item">
+<div
+    id="pst-page-navigation-heading-2"
+    class="page-toc tocsection onthispage">
+    <i class="fa-solid fa-list"></i> On this page
+  </div>
+  <nav id="pst-page-toc-nav" class="page-toc" aria-labelledby="pst-page-navigation-heading-2">
+    <ul class="pst-show_toc_level nav section-nav flex-column">
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#duration-component-structure">Duration component structure</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#estimation-data-preparation-and-analysis">Estimation data preparation and analysis</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#duration-estimation-and-validation-considerations">Duration estimation and validation considerations</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#probabilistic-duration-choice">Probabilistic duration choice</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#duration-behavioral-hypotheses-and-specification-exploration">Duration behavioral hypotheses and specification exploration</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#mnl-duration-specification">MNL duration specification</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#duration-configuration-reference">Duration configuration reference</a><ul class="nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#activitysim.abm.models.telework_duration.TeleworkDurationSettings"><code class="docutils literal notranslate"><span class="pre">TeleworkDurationSettings</span></code></a><ul class="nav section-nav flex-column">
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#activitysim.abm.models.telework_duration.TeleworkDurationSettings.ALTS"><code class="docutils literal notranslate"><span class="pre">TeleworkDurationSettings.ALTS</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#activitysim.abm.models.telework_duration.TeleworkDurationSettings.ALT_DURATION_COLUMN"><code class="docutils literal notranslate"><span class="pre">TeleworkDurationSettings.ALT_DURATION_COLUMN</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#activitysim.abm.models.telework_duration.TeleworkDurationSettings.ALT_NAME_COLUMN"><code class="docutils literal notranslate"><span class="pre">TeleworkDurationSettings.ALT_NAME_COLUMN</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#activitysim.abm.models.telework_duration.TeleworkDurationSettings.CHOICE_MODEL"><code class="docutils literal notranslate"><span class="pre">TeleworkDurationSettings.CHOICE_MODEL</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#activitysim.abm.models.telework_duration.TeleworkDurationSettings.CHOOSER_FILTER_COLUMN_NAME"><code class="docutils literal notranslate"><span class="pre">TeleworkDurationSettings.CHOOSER_FILTER_COLUMN_NAME</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#activitysim.abm.models.telework_duration.TeleworkDurationSettings.COEFFICIENTS"><code class="docutils literal notranslate"><span class="pre">TeleworkDurationSettings.COEFFICIENTS</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#activitysim.abm.models.telework_duration.TeleworkDurationSettings.CONSTANTS"><code class="docutils literal notranslate"><span class="pre">TeleworkDurationSettings.CONSTANTS</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#activitysim.abm.models.telework_duration.TeleworkDurationSettings.LOGIT_TYPE"><code class="docutils literal notranslate"><span class="pre">TeleworkDurationSettings.LOGIT_TYPE</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#activitysim.abm.models.telework_duration.TeleworkDurationSettings.NESTS"><code class="docutils literal notranslate"><span class="pre">TeleworkDurationSettings.NESTS</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#activitysim.abm.models.telework_duration.TeleworkDurationSettings.PROBS_JOIN_COLS"><code class="docutils literal notranslate"><span class="pre">TeleworkDurationSettings.PROBS_JOIN_COLS</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#activitysim.abm.models.telework_duration.TeleworkDurationSettings.PROBS_SPEC"><code class="docutils literal notranslate"><span class="pre">TeleworkDurationSettings.PROBS_SPEC</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#activitysim.abm.models.telework_duration.TeleworkDurationSettings.SPEC"><code class="docutils literal notranslate"><span class="pre">TeleworkDurationSettings.SPEC</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#activitysim.abm.models.telework_duration.TeleworkDurationSettings.annotate_households"><code class="docutils literal notranslate"><span class="pre">TeleworkDurationSettings.annotate_households</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#activitysim.abm.models.telework_duration.TeleworkDurationSettings.annotate_persons"><code class="docutils literal notranslate"><span class="pre">TeleworkDurationSettings.annotate_persons</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#activitysim.abm.models.telework_duration.TeleworkDurationSettings.annotate_tours"><code class="docutils literal notranslate"><span class="pre">TeleworkDurationSettings.annotate_tours</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#activitysim.abm.models.telework_duration.TeleworkDurationSettings.annotate_trips"><code class="docutils literal notranslate"><span class="pre">TeleworkDurationSettings.annotate_trips</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#activitysim.abm.models.telework_duration.TeleworkDurationSettings.annotate_vehicles"><code class="docutils literal notranslate"><span class="pre">TeleworkDurationSettings.annotate_vehicles</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#activitysim.abm.models.telework_duration.TeleworkDurationSettings.compute_settings"><code class="docutils literal notranslate"><span class="pre">TeleworkDurationSettings.compute_settings</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#activitysim.abm.models.telework_duration.TeleworkDurationSettings.preprocessor"><code class="docutils literal notranslate"><span class="pre">TeleworkDurationSettings.preprocessor</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#activitysim.abm.models.telework_duration.TeleworkDurationSettings.source_file_paths"><code class="docutils literal notranslate"><span class="pre">TeleworkDurationSettings.source_file_paths</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#activitysim.abm.models.telework_duration.TeleworkDurationSettings.nests_are_for_nl"><code class="docutils literal notranslate"><span class="pre">TeleworkDurationSettings.nests_are_for_nl()</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#activitysim.abm.models.telework_duration.TeleworkDurationSettings.update_sharrow_skip"><code class="docutils literal notranslate"><span class="pre">TeleworkDurationSettings.update_sharrow_skip</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#activitysim.abm.models.telework_duration.TeleworkDurationSettings.validate_choice_specific_files"><code class="docutils literal notranslate"><span class="pre">TeleworkDurationSettings.validate_choice_specific_files</span></code></a></li>
+</ul>
+</li>
+</ul>
+</li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#duration-software-implementation-and-model-sequence">Duration software implementation and model sequence</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#duration-regional-calibration-guidance-and-data-requirements">Duration regional calibration guidance and data requirements</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#duration-data-for-future-model-improvements">Duration data for future model improvements</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#duration-api">Duration API</a><ul class="nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#activitysim.abm.models.telework_duration.telework_duration"><code class="docutils literal notranslate"><span class="pre">telework_duration()</span></code></a></li>
+</ul>
+</li>
+</ul>
+  </nav></div>
+
+  <div class="sidebar-secondary-item">
+
+  <div class="tocsection sourcelink">
+    <a href="../../_sources/dev-guide/components/telework_duration.md.txt">
+      <i class="fa-solid fa-file-lines"></i> Show Source
+    </a>
+  </div>
+</div>
+
+</div></div>
+              
+            
+          </div>
+          <footer class="bd-footer-content">
+            
+          </footer>
+        
+      </main>
+    </div>
+  </div>
+  
+  <!-- Scripts loaded after <body> so the DOM is not blocked -->
+  <script defer src="../../_static/scripts/bootstrap.js?digest=64cc4de3f052d77215f0"></script>
+<script defer src="../../_static/scripts/pydata-sphinx-theme.js?digest=64cc4de3f052d77215f0"></script>
+
+  <footer class="bd-footer">
+<div class="bd-footer__inner bd-page-width">
+  
+    <div class="footer-items__start">
+      
+        <div class="footer-item"><!-- This will display the version of the docs -->
+<p class="last-updated">
+ActivitySim 1.6.1.dev25+g0b70830af, documentation last updated Dec 17, 2026.<br/>
+</p></div>
+      
+        <div class="footer-item">
+
+  <p class="sphinx-version">
+    Created using <a href="https://www.sphinx-doc.org/">Sphinx</a> 8.2.3.
+  </p>
+</div>
+      
+    </div>
+  
+  
+  
+    <div class="footer-items__end">
+      
+        <div class="footer-item">
+<p class="theme-version">
+  <!-- # L10n: Setting the PST URL as an argument as this does not need to be localized -->
+  Built with the <a href="https://pydata-sphinx-theme.readthedocs.io/en/stable/index.html">PyData Sphinx Theme</a> 0.22.0.
+</p></div>
+      
+    </div>
+  
+</div>
+
+  </footer>
+  </body>
+</html>

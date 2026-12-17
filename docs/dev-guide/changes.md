@@ -72,6 +72,20 @@ choice simulation. See
 [Issue #1082](https://github.com/ActivitySim/activitysim/issues/1082) and
 [PR #1083](https://github.com/ActivitySim/activitysim/pull/1083).
 
+### MTC Extended Example: Drive-Alone Trips
+
+In the `prototype_mtc_extended` example, trip mode choice treated every trip as
+carrying a school child, so no trip was ever driven alone. The trip annotation
+counted the children in `escort_participants` by splitting the text on `_`,
+which gives 1 for a trip with no children. The spec makes both drive-alone
+modes unavailable when `num_escortees >= 1`. Drive-alone tours were still
+chosen, but none of their trips were driven alone. Trips with no children now
+count 0, and the example's expected test outputs are updated.
+
+Models built from this example's configuration since version 1.3.0 have the
+same line in `trip_mode_choice_annotate_trips_preprocessor.csv` and should make
+the same change.
+
 
 ## v1.6
 

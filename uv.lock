@@ -37,6 +37,7 @@ dependencies = [
     { name = "pandas" },
     { name = "pandera" },
     { name = "platformdirs" },
+    { name = "plotly" },
     { name = "psutil" },
     { name = "pyarrow" },
     { name = "pydantic" },
@@ -78,6 +79,7 @@ dev = [
     { name = "nbmake" },
     { name = "numexpr" },
     { name = "numpydoc" },
+    { name = "plotly" },
     { name = "pre-commit" },
     { name = "pycodestyle" },
     { name = "pydata-sphinx-theme" },
@@ -114,6 +116,7 @@ requires-dist = [
     { name = "pandas", specifier = ">=2,<3" },
     { name = "pandera", specifier = ">=0.30" },
     { name = "platformdirs" },
+    { name = "plotly" },
     { name = "psutil", specifier = ">=4.1" },
     { name = "pyarrow", specifier = ">=2.0" },
     { name = "pydantic", specifier = ">=2.6" },
@@ -155,6 +158,7 @@ dev = [
     { name = "nbmake", specifier = "==1.5.5" },
     { name = "numexpr" },
     { name = "numpydoc" },
+    { name = "plotly" },
     { name = "pre-commit" },
     { name = "pycodestyle" },
     { name = "pydata-sphinx-theme" },
@@ -2911,6 +2915,19 @@ source = { registry = "https://pypi.org/simple" }
 sdist = { url = "https://files.pythonhosted.org/packages/c3/8a/84ef03c1c83eacd7cc4540b05428a93b5cd4e42f62fb0b98ac2cb6ed3a6d/platformdirs-4.12.1.tar.gz", hash = "sha256:38da801a4af303033cbffccb39030db22bf0473e6414309b02acebeee7ca8bf1", size = 59427, upload-time = "2026-09-28T05:05:16.264Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/40/31/1521c38d175108ac395941adbcb9f11e085340bed81ad166e8ad8c21c17b/platformdirs-4.12.1-py3-none-any.whl", hash = "sha256:7f251621befae78b2cb74616f9fc99d3fa3db0afba5035987731f8dcd430337d", size = 33011, upload-time = "2026-09-28T05:05:15.06Z" },
+]
+
+[[package]]
+name = "plotly"
+version = "7.1.0"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "narwhals" },
+    { name = "packaging" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/49/c3/72b369f5ed7701b04ab0ea3dcf83e9bbce71c0b3bc6f07f87568550d09ea/plotly-7.1.0.tar.gz", hash = "sha256:f860166a4a3d78c69cb1f4a15f28a5c8283eade98a282a698f3bb853a449ace5", size = 6689315, upload-time = "2026-09-15T19:21:21.75Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/e5/7d/905a3a3d51087515719058c94cfbda2ff0fc14417c20d557ae3e82d8b250/plotly-7.1.0-py3-none-any.whl", hash = "sha256:dbb7fa18afce40d0a8e80d1bf162eceb3faa0ce5a77fe741ad09a74cf78f53f3", size = 9692368, upload-time = "2026-09-15T19:21:18.331Z" },
 ]
 
 [[package]]

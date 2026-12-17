@@ -819,3 +819,31 @@ def test_utility_coefficient_names_follow_referenced_template_rows(tmp_path, tem
         component._validate_calibration_coefficients_against_utility_spec(
             "test_component", pd.DataFrame({"coefficient": ["coef_unused_work"]}), names
         )
+
+
+@pytest.mark.parametrize("coefficient", ["coef_present", "coef_missing"])
+def test_preflight_validates_calibration_coefficients(tmp_path, coefficient):
+    (tmp_path / "spec.csv").write_text(
+        "Description,Expression,choice\nconstant,1,coef_present\n"
+    )
+    (tmp_path / "calibration.csv").write_text(
+        "description,coefficient,model_value,target_value,hold_fast,min,max,"
+        "damping,method,tolerance\n"
+        f"target,{coefficient},0.5,0.5,False,-10,10,1,log_ratio,0.01\n"
+    )
+    read_settings = Mock(return_value={"SPEC": "spec.csv"})
+    state = SimpleNamespace(
+        filesystem=SimpleNamespace(
+            get_config_file_path=lambda name: tmp_path / name,
+            read_model_settings=read_settings,
+        )
+    )
+    settings = CalibrationComponentSettings(
+        calibration_spec="calibration.csv", model_settings_file="custom.yaml"
+    )
+
+    if coefficient == "coef_missing":
+        with pytest.raises(ValueError, match="coef_missing"):
+            component._preflight_validate_component(state, "test_component", settings)
+    else:
+        component._preflight_validate_component(state, "test_component", settings)

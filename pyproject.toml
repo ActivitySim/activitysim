@@ -18,6 +18,7 @@ dependencies = [
     "pandas >= 2, <3",
     "pandera >=0.30",
     "platformdirs",
+    "plotly",
     "psutil >= 4.1",
     "pyarrow >= 2.0",
     "pydantic >= 2.6",
@@ -134,6 +135,7 @@ dev = [
     "nbmake==1.5.5",
     "numexpr",
     "numpydoc",
+    "plotly",  # builds interactive report for calibration
     "pre-commit",
     "pycodestyle",
     "pydata-sphinx-theme",

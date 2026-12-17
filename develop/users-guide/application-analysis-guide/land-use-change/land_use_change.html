@@ -1,0 +1,1073 @@
+<!DOCTYPE html>
+
+
+<html lang="en" data-content_root="../../../" >
+
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+    <title>Land Use Change Guide &#8212; ActivitySim</title>
+  
+  
+  
+  <script data-cfasync="false">
+    document.documentElement.dataset.mode = localStorage.getItem("mode") || "";
+    document.documentElement.dataset.theme = localStorage.getItem("theme") || "";
+  </script>
+  <!--
+    this give us a css class that will be invisible only if js is disabled
+  -->
+  <noscript>
+    <style>
+      .pst-js-only { display: none !important; }
+
+    </style>
+  </noscript>
+  
+  <!-- Loaded before other Sphinx assets -->
+  <link href="../../../_static/styles/theme.css?digest=64cc4de3f052d77215f0" rel="stylesheet" />
+<link href="../../../_static/styles/pydata-sphinx-theme.css?digest=64cc4de3f052d77215f0" rel="stylesheet" />
+
+    <link rel="stylesheet" type="text/css" href="../../../_static/pygments.css?v=03e43079" />
+    <link rel="stylesheet" type="text/css" href="../../../_static/mystnb.11b39860a7a0cbfd473a3ad8a317855267ff0bd372690045ca344a6b62be495e.css" />
+    <link rel="stylesheet" type="text/css" href="../../../_static/autodoc_pydantic.css" />
+    <link rel="stylesheet" type="text/css" href="../../../_static/copybutton.css?v=76b2166b" />
+    <link rel="stylesheet" type="text/css" href="../../../_static/sphinx-design.min.css?v=95c83b7e" />
+    <link rel="stylesheet" type="text/css" href="../../../_static/theme_overrides.css?v=a9acb3ca" />
+  
+  <!-- So that users can add custom icons -->
+  <script defer src="../../../_static/scripts/fontawesome.js?digest=64cc4de3f052d77215f0"></script>
+  <!-- Pre-loaded scripts that we'll load fully later -->
+  <link rel="preload" as="script" href="../../../_static/scripts/bootstrap.js?digest=64cc4de3f052d77215f0" />
+<link rel="preload" as="script" href="../../../_static/scripts/pydata-sphinx-theme.js?digest=64cc4de3f052d77215f0" />
+
+    <script src="../../../_static/documentation_options.js?v=fe6484e1"></script>
+    <script src="../../../_static/doctools.js?v=9bcbadda"></script>
+    <script src="../../../_static/sphinx_highlight.js?v=dc90522c"></script>
+    <script src="../../../_static/clipboard.min.js?v=a7894cd8"></script>
+    <script src="../../../_static/copybutton.js?v=f281be69"></script>
+    <script src="../../../_static/design-tabs.js?v=f930bc37"></script>
+    <script>DOCUMENTATION_OPTIONS.pagename = 'users-guide/application-analysis-guide/land-use-change/land_use_change';</script>
+    <script>
+        DOCUMENTATION_OPTIONS.theme_version = '0.22.0';
+        DOCUMENTATION_OPTIONS.theme_switcher_json_url = 'https://activitysim.github.io/activitysim/switcher.json';
+        DOCUMENTATION_OPTIONS.theme_switcher_version_match = '1.6.1';
+        DOCUMENTATION_OPTIONS.show_version_warning_banner =
+            false;
+        </script>
+    <script>DOCUMENTATION_OPTIONS.search_as_you_type = false;</script>
+    <link rel="index" title="Index" href="../../../genindex.html" />
+    <link rel="search" title="Search" href="../../../search.html" />
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <meta name="docsearch:language" content="en"/>
+  <meta name="docsearch:version" content="1.6.1" />
+    <meta name="docbuild:last-update" content="Dec 17, 2026"/>
+  
+    
+    <script src="../../../_static/searchtools.js"></script>
+    <script src="../../../_static/language_data.js"></script>
+    <script src="../../../searchindex.js"></script>
+  
+  </head>
+  <body data-default-mode="">
+  
+  
+  <div id="pst-skip-link" class="skip-link d-print-none"><a href="#main-content">Skip to main content</a></div>
+
+  
+  <div id="pst-scroll-pixel-helper"></div>
+  
+  <button type="button" class="btn rounded-pill" id="pst-back-to-top">
+    <i class="fa-solid fa-arrow-up"></i>Back to top</button>
+  
+  
+  
+  
+  <dialog id="pst-search-dialog">
+    
+<form class="bd-search d-flex align-items-center"
+      action="../../../search.html"
+      method="get">
+  <i class="fa-solid fa-magnifying-glass"></i>
+  <input type="search"
+         class="form-control"
+         name="q"
+         placeholder="Search the docs ..."
+         aria-label="Search the docs ..."
+         autocomplete="off"
+         autocorrect="off"
+         autocapitalize="off"
+         spellcheck="false"/>
+  <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd>K</kbd></span>
+</form>
+  </dialog>
+
+  <div class="pst-async-banner-revealer d-none">
+  <aside id="bd-header-version-warning" class="d-none d-print-none" aria-label="Version warning"></aside>
+</div>
+
+  
+    <header id="pst-header" class="bd-header navbar navbar-expand-lg bd-navbar d-print-none">
+<div class="bd-header__inner bd-page-width">
+  <button type="button" class="pst-navbar-icon sidebar-toggle primary-toggle" aria-label="Site navigation">
+    <span class="fa-solid fa-bars"></span>
+  </button>
+  
+  
+  <div class="col-lg-3 navbar-header-items__start">
+    
+      <div class="navbar-item">
+
+  
+    
+  
+
+<a class="navbar-brand logo" href="../../../index.html">
+  
+  
+  
+  
+  
+  
+    <p class="title logo__title">ActivitySim</p>
+  
+</a></div>
+    
+  </div>
+  
+  <div class="col-lg-9 navbar-header-items">
+    
+    <div class="me-auto navbar-header-items__center">
+      
+        <div class="navbar-item">
+<nav>
+  <ul class="bd-navbar-elements navbar-nav">
+    
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../index.html">
+    Users Guide
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../dev-guide/index.html">
+    Developers
+  </a>
+</li>
+
+  </ul>
+</nav></div>
+      
+    </div>
+    
+    
+    <div class="navbar-header-items__end">
+      
+        <div class="navbar-item navbar-persistent--container">
+          
+
+<button type="button" class="btn search-button-field search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+ <i class="fa-solid fa-magnifying-glass"></i>
+ <span class="search-button__default-text">Search</span>
+ <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd class="kbd-shortcut__modifier">K</kbd></span>
+</button>
+        </div>
+      
+      
+        <div class="navbar-item">
+<div class="version-switcher__container dropdown pst-js-only">
+  <button id="pst-version-switcher-button-2"
+    type="button"
+    class="version-switcher__button btn btn-sm dropdown-toggle"
+    data-bs-toggle="dropdown"
+    aria-haspopup="listbox"
+    aria-controls="pst-version-switcher-list-2"
+    aria-label="Version switcher list"
+  >
+    Choose version  <!-- this text may get changed later by javascript -->
+    <span class="caret"></span>
+  </button>
+  <div id="pst-version-switcher-list-2"
+    class="version-switcher__menu dropdown-menu list-group-flush py-0"
+    role="listbox" aria-labelledby="pst-version-switcher-button-2">
+    <!-- dropdown will be populated by javascript on page load -->
+  </div>
+</div></div>
+      
+    </div>
+    
+  </div>
+  
+  
+    <div class="navbar-persistent--mobile">
+
+<button type="button" class="btn search-button-field search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+ <i class="fa-solid fa-magnifying-glass"></i>
+ <span class="search-button__default-text">Search</span>
+ <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd class="kbd-shortcut__modifier">K</kbd></span>
+</button>
+    </div>
+  
+
+  
+    <button type="button" class="pst-navbar-icon sidebar-toggle secondary-toggle" aria-label="On this page">
+      <span class="fa-solid fa-outdent"></span>
+    </button>
+  
+</div>
+
+    </header>
+  
+
+  <div class="bd-container">
+    <div class="bd-container__inner bd-page-width">
+      
+      
+      
+        
+      
+      <dialog id="pst-primary-sidebar-modal"></dialog>
+      <div id="pst-primary-sidebar" class="bd-sidebar-primary bd-sidebar hide-on-wide">
+        
+
+  
+  <div class="sidebar-header-items sidebar-primary__section">
+    
+    
+      <div class="sidebar-header-items__center">
+        
+          
+          
+            <div class="navbar-item">
+<nav>
+  <ul class="bd-navbar-elements navbar-nav">
+    
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../index.html">
+    Users Guide
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../dev-guide/index.html">
+    Developers
+  </a>
+</li>
+
+  </ul>
+</nav></div>
+          
+        
+      </div>
+    
+    
+    
+      <div class="sidebar-header-items__end">
+        
+          <div class="navbar-item">
+<div class="version-switcher__container dropdown pst-js-only">
+  <button id="pst-version-switcher-button-3"
+    type="button"
+    class="version-switcher__button btn btn-sm dropdown-toggle"
+    data-bs-toggle="dropdown"
+    aria-haspopup="listbox"
+    aria-controls="pst-version-switcher-list-3"
+    aria-label="Version switcher list"
+  >
+    Choose version  <!-- this text may get changed later by javascript -->
+    <span class="caret"></span>
+  </button>
+  <div id="pst-version-switcher-list-3"
+    class="version-switcher__menu dropdown-menu list-group-flush py-0"
+    role="listbox" aria-labelledby="pst-version-switcher-button-3">
+    <!-- dropdown will be populated by javascript on page load -->
+  </div>
+</div></div>
+        
+      </div>
+    
+  </div>
+  
+  
+  <div class="sidebar-primary-items__end sidebar-primary__section">
+      <div class="sidebar-primary-item">
+<div id="ethical-ad-placement"
+      class="flat"
+      data-ea-publisher="readthedocs"
+      data-ea-type="readthedocs-sidebar"
+      data-ea-manual="true">
+</div></div>
+  </div>
+
+
+      </div>
+      
+      <main id="main-content" class="bd-main" role="main">
+        
+        
+          <div class="bd-content">
+            <div class="bd-article-container">
+              
+              <div class="bd-header-article d-print-none">
+<div class="header-article-items header-article__inner">
+  
+    <div class="header-article-items__start">
+      
+        <div class="header-article-item">
+
+<nav aria-label="Breadcrumb" class="d-print-none">
+  <ul class="bd-breadcrumbs">
+    
+    <li class="breadcrumb-item breadcrumb-home">
+      <a href="../../../index.html" class="nav-link" aria-label="Home">
+        <i class="fa-solid fa-home"></i>
+      </a>
+    </li>
+    <li class="breadcrumb-item active" aria-current="page"><span class="ellipsis">Land Use Change Guide</span></li>
+  </ul>
+</nav>
+</div>
+      
+    </div>
+  
+  
+</div>
+</div>
+              
+              
+              
+                
+<div id="searchbox"></div>
+                <article class="bd-article">
+                  
+  <section class="tex2jax_ignore mathjax_ignore" id="land-use-change-guide">
+<h1>Land Use Change Guide<a class="headerlink" href="#land-use-change-guide" title="Link to this heading">#</a></h1>
+<section id="introduction">
+<h2>Introduction<a class="headerlink" href="#introduction" title="Link to this heading">#</a></h2>
+<p>Many contemporary urban planners are encouraging developers to build denser housing, particularly around transit stops. Planners often want to gauge what the impact of such a development would be on the transportation system, particularly regarding metrics such as VMT (vehicle miles traveled) and greenhouse gas emissions, transit boardings, and farebox revenue. To demonstrate this, this document describes the analysis of a hypothetical development in the San Diego Region that adds 2000 new households and 1000 new retail jobs near a light rail station. The guide shows how to make changes to the ActivitySim inputs, how to run the test, and how to calculate some of the key metrics such as VMT and changes in mode share.</p>
+<p>The following input files are changed in the scenario setup portion of this guide:</p>
+<div class="pst-scrollable-table-container"><table class="table">
+<thead>
+<tr class="row-odd"><th class="head"><p>File</p></th>
+<th class="head"><p>Description</p></th>
+<th class="head"><p>Changes</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>households.csv</p></td>
+<td><p>Synthetic population household records</p></td>
+<td><p>2000 new households added to the study area zones using PopulationSim’s repop mode</p></td>
+</tr>
+<tr class="row-odd"><td><p>persons.csv</p></td>
+<td><p>Synthetic population person records</p></td>
+<td><p>Persons belonging to the new households added using PopulationSim’s repop mode</p></td>
+</tr>
+<tr class="row-even"><td><p>land_use.csv</p></td>
+<td><p>Zonal land use data</p></td>
+<td><p>Household, population, housing unit, income, density, and derived fields updated; retail and total employment increased by 1000</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>The following metrics are calculated in the analysis portion of this guide:</p>
+<div class="pst-scrollable-table-container"><table class="table">
+<thead>
+<tr class="row-odd"><th class="head"><p>Metric</p></th>
+<th class="head"><p>Output Table</p></th>
+<th class="head"><p>Field(s)</p></th>
+<th class="head"><p>Description</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>Auto Ownership</p></td>
+<td><p>households</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">auto_ownership</span></code></p></td>
+<td><p>Share of households owning each number of autos, regionwide and within the station area</p></td>
+</tr>
+<tr class="row-odd"><td><p>Transit Pass Ownership</p></td>
+<td><p>persons</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">transit_pass_ownership</span></code></p></td>
+<td><p>Share of persons owning a transit pass, regionwide and within the station area</p></td>
+</tr>
+<tr class="row-even"><td><p>Average Distance to Work</p></td>
+<td><p>persons</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">distance_to_work</span></code></p></td>
+<td><p>Mean work distance for workers with an out-of-home work location, and distribution by distance bin</p></td>
+</tr>
+<tr class="row-odd"><td><p>Mode Share</p></td>
+<td><p>trips, tours</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">trip_mode</span></code>, <code class="docutils literal notranslate"><span class="pre">tour_mode</span></code></p></td>
+<td><p>Regional trip mode share and work tour mode share for workers living in the station area</p></td>
+</tr>
+<tr class="row-even"><td><p>Vehicle Miles Traveled</p></td>
+<td><p>trips</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">trip_mode</span></code>, <code class="docutils literal notranslate"><span class="pre">distance</span></code>, <code class="docutils literal notranslate"><span class="pre">weightTrip</span></code></p></td>
+<td><p>Occupancy-weighted auto trip distance summed over all auto trips, total and per capita</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>The following model steps should be most impacted by this change:</p>
+<ul class="simple">
+<li><p>Auto Ownership</p></li>
+<li><p>Work and School Location Choice</p></li>
+<li><p>Coordinated Daily Activity Pattern</p></li>
+<li><p>Nonmandatory Destination Choice</p></li>
+<li><p>Trip and Tour Mode Choice</p></li>
+<li><p>Stop Frequency</p></li>
+</ul>
+</section>
+<section id="setting-up-the-scenario">
+<h2>Setting Up the Scenario<a class="headerlink" href="#setting-up-the-scenario" title="Link to this heading">#</a></h2>
+<p>Three input files need to be changed in order to run this test: the two files defining the synthetic population (households.csv and persons.csv) and the land use file (land_use.csv). It is recommended that one make backups of the files first in case one needs to redo the input preparation.</p>
+<section id="updating-the-synthetic-population">
+<h3>Updating the Synthetic Population<a class="headerlink" href="#updating-the-synthetic-population" title="Link to this heading">#</a></h3>
+<p>Because Activity-based models use synthetic populations, those input files will need to be updated to reflect the increase in the number of households within the study area. There are multiple ways that this could be done. The ActivitySim consortium maintains the PopulationSim population synthesis software, which includes a <code class="docutils literal notranslate"><span class="pre">repop</span></code> mode that can be used to add households to an existing synthetic population. This guide shows how to do this using PopulationSim, though there are other ways one could add the additional households, such as shifting existing population from elsewhere, or even generating a wholly new synthetic population.</p>
+</section>
+<section id="updating-the-land-use-file">
+<h3>Updating the Land Use File<a class="headerlink" href="#updating-the-land-use-file" title="Link to this heading">#</a></h3>
+<p>While updating the land use file may seem very straightforward, it is very easy to overlook some necessary changes that could result in the model understating the impact of the change. It is not enough to edit just the household and employment fields in the study area. Any fields derived from those household and employment fields (e.g., population or employment density) should also be updated. The following fields land use fields in the SANDAG ABM3 example need to be updated to reflect the increase in the number of multi-family households (descriptions of the fields can be found at SANDAG’s <a class="reference external" href="https://sandag.github.io/ABM/inputs.html#land-use">ABM3 Documentation</a>):</p>
+<ul class="simple">
+<li><p>pop</p></li>
+<li><p>hhp</p></li>
+<li><p>hs</p></li>
+<li><p>hs_mf</p></li>
+<li><p>hh</p></li>
+<li><p>hh_mf</p></li>
+<li><p>i1</p></li>
+<li><p>i2</p></li>
+<li><p>i3</p></li>
+<li><p>i4</p></li>
+<li><p>i5</p></li>
+<li><p>i6</p></li>
+<li><p>i7</p></li>
+<li><p>i8</p></li>
+<li><p>i9</p></li>
+<li><p>i10</p></li>
+<li><p>duden</p></li>
+<li><p>popden</p></li>
+<li><p>dudenbin</p></li>
+<li><p>PopEmpDenPerMi</p></li>
+</ul>
+<p>Further, the following fields would need to be updated to reflect the increase in retail employment:</p>
+<ul class="simple">
+<li><p>emp_ret</p></li>
+<li><p>emp_total</p></li>
+<li><p>empden</p></li>
+<li><p>PopEmpDenPerMi</p></li>
+</ul>
+</section>
+<section id="instructions">
+<h3>Instructions<a class="headerlink" href="#instructions" title="Link to this heading">#</a></h3>
+<ol class="arabic simple">
+<li><p><strong>Update the new synthetic population:</strong> This can be done using PopulationSim’s repop mode, which adds additional population on top of existing PopulationSim outputs (a pipeline file that stores the intermediate results of an existing PopulationSim run is needed). A more detailed explanation of PopulationSim’s repop mode can be found in <a class="reference external" href="https://activitysim.github.io/populationsim/application_configuration.html#configuring-settings-file-for-repop-mode">PopulationSim’s documentation</a>, but this guide will provide some examples of how PopulationSim can be configured for this particular scenario.</p></li>
+</ol>
+<p>First, the <code class="docutils literal notranslate"><span class="pre">run_list</span></code> in the settings file (settings.yaml) needs to be adjusted to have PopulationSim run the repop steps:</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">run_list</span><span class="p">:</span>
+  <span class="n">steps</span><span class="p">:</span>
+    <span class="o">-</span> <span class="n">input_pre_processor</span><span class="o">.</span><span class="n">repop</span>
+    <span class="o">-</span> <span class="n">repop_setup_data_structures</span>
+    <span class="o">-</span> <span class="n">initial_seed_balancing</span><span class="o">.</span><span class="n">final</span><span class="o">=</span><span class="n">true</span><span class="p">;</span><span class="n">repop</span>
+    <span class="o">-</span> <span class="n">integerize_final_seed_weights</span><span class="o">.</span><span class="n">repop</span>
+    <span class="o">-</span> <span class="n">repop_balancing</span>
+    <span class="c1"># expand_households options are append or replace</span>
+    <span class="o">-</span> <span class="n">expand_households</span><span class="o">.</span><span class="n">repop</span><span class="p">;</span><span class="n">append</span>
+    <span class="o">-</span> <span class="n">summarize</span><span class="o">.</span><span class="n">repop</span>
+    <span class="o">-</span> <span class="n">write_synthetic_population</span><span class="o">.</span><span class="n">repop</span>
+    <span class="o">-</span> <span class="n">write_tables</span><span class="o">.</span><span class="n">repop</span>
+</pre></div>
+</div>
+<p>Next, <code class="docutils literal notranslate"><span class="pre">repop_control_file_name:</span> <span class="pre">repop_controls.csv</span></code> should be added to the settings file. This tells PopulationSim which file sets the updated control totals within the configs directory (configs\repop_controls.csv). Setting this file to match the following table will help control for characteristics of the population within a TOD (transit-oriented development) area. For example, TOD is more likely to attract smaller households who are more likely to be workers, more likely to be headed by younger adults, and less likely to have children than the general population.</p>
+<div class="pst-scrollable-table-container"><table class="table">
+<thead>
+<tr class="row-odd"><th class="head"><p>target</p></th>
+<th class="head"><p>geography</p></th>
+<th class="head"><p>seed_table</p></th>
+<th class="head"><p>importance</p></th>
+<th class="head"><p>control_field</p></th>
+<th class="head"><p>expression</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>num_hh</p></td>
+<td><p>mgra</p></td>
+<td><p>households</p></td>
+<td><p>1000000000</p></td>
+<td><p>Total_HH</p></td>
+<td><p>(households.WGTP &gt; 0) &amp; (households.WGTP &lt; np.inf)</p></td>
+</tr>
+<tr class="row-odd"><td><p>HHSize_1</p></td>
+<td><p>mgra</p></td>
+<td><p>households</p></td>
+<td><p>250000</p></td>
+<td><p>HHSize_1</p></td>
+<td><p>households.NP == 1</p></td>
+</tr>
+<tr class="row-even"><td><p>HHSize_2</p></td>
+<td><p>mgra</p></td>
+<td><p>households</p></td>
+<td><p>250000</p></td>
+<td><p>HHSize_2</p></td>
+<td><p>households.NP == 2</p></td>
+</tr>
+<tr class="row-odd"><td><p>HHSize_3</p></td>
+<td><p>mgra</p></td>
+<td><p>households</p></td>
+<td><p>250000</p></td>
+<td><p>HHSize_3</p></td>
+<td><p>households.NP == 3</p></td>
+</tr>
+<tr class="row-even"><td><p>HHSize_4Plus</p></td>
+<td><p>mgra</p></td>
+<td><p>households</p></td>
+<td><p>250000</p></td>
+<td><p>HHSize_4</p></td>
+<td><p>households.NP &gt;= 4</p></td>
+</tr>
+<tr class="row-odd"><td><p>HHInc_0to14999</p></td>
+<td><p>mgra</p></td>
+<td><p>households</p></td>
+<td><p>100000</p></td>
+<td><p>HHInc_0to14999</p></td>
+<td><p>(households.HHADJINC &gt;= 0) &amp; (households.HHADJINC &lt;= 14999)</p></td>
+</tr>
+<tr class="row-even"><td><p>HHInc_15000to29999</p></td>
+<td><p>mgra</p></td>
+<td><p>households</p></td>
+<td><p>100000</p></td>
+<td><p>HHInc_15000to29999</p></td>
+<td><p>(households.HHADJINC &gt;= 15000) &amp; (households.HHADJINC &lt;= 29999)</p></td>
+</tr>
+<tr class="row-odd"><td><p>HHInc_30000to59999</p></td>
+<td><p>mgra</p></td>
+<td><p>households</p></td>
+<td><p>100000</p></td>
+<td><p>HHInc_30000to59999</p></td>
+<td><p>(households.HHADJINC &gt;= 30000) &amp; (households.HHADJINC &lt;= 59999)</p></td>
+</tr>
+<tr class="row-even"><td><p>HHInc_60000to99999</p></td>
+<td><p>mgra</p></td>
+<td><p>households</p></td>
+<td><p>100000</p></td>
+<td><p>HHInc_60000to99999</p></td>
+<td><p>(households.HHADJINC &gt;= 60000) &amp; (households.HHADJINC &lt;= 99999)</p></td>
+</tr>
+<tr class="row-odd"><td><p>HHInc_100000to149999</p></td>
+<td><p>mgra</p></td>
+<td><p>households</p></td>
+<td><p>100000</p></td>
+<td><p>HHInc_100000to149999</p></td>
+<td><p>(households.HHADJINC &gt;= 100000) &amp; (households.HHADJINC &lt;= 149999)</p></td>
+</tr>
+<tr class="row-even"><td><p>HHInc_150000to199999</p></td>
+<td><p>mgra</p></td>
+<td><p>households</p></td>
+<td><p>100000</p></td>
+<td><p>HHInc_150000to199999</p></td>
+<td><p>(households.HHADJINC &gt;= 150000) &amp; (households.HHADJINC &lt;= 199999)</p></td>
+</tr>
+<tr class="row-odd"><td><p>HHInc_200000Plus</p></td>
+<td><p>mgra</p></td>
+<td><p>households</p></td>
+<td><p>100000</p></td>
+<td><p>HHInc_200000Plus</p></td>
+<td><p>(households.HHADJINC &gt;= 200000) &amp; (households.HHADJINC &lt;= np.inf)</p></td>
+</tr>
+<tr class="row-even"><td><p>HHWork_0</p></td>
+<td><p>mgra</p></td>
+<td><p>households</p></td>
+<td><p>100000</p></td>
+<td><p>HHWork_0</p></td>
+<td><p>households.workers == 0</p></td>
+</tr>
+<tr class="row-odd"><td><p>HHWork_1</p></td>
+<td><p>mgra</p></td>
+<td><p>households</p></td>
+<td><p>100000</p></td>
+<td><p>HHWork_1</p></td>
+<td><p>households.workers == 1</p></td>
+</tr>
+<tr class="row-even"><td><p>HHWork_2</p></td>
+<td><p>mgra</p></td>
+<td><p>households</p></td>
+<td><p>100000</p></td>
+<td><p>HHWork_2</p></td>
+<td><p>households.workers == 2</p></td>
+</tr>
+<tr class="row-odd"><td><p>HHWork_3Plus</p></td>
+<td><p>mgra</p></td>
+<td><p>households</p></td>
+<td><p>100000</p></td>
+<td><p>HHWork_3Plus</p></td>
+<td><p>households.workers &gt;= 3</p></td>
+</tr>
+<tr class="row-even"><td><p>Age_LT5</p></td>
+<td><p>mgra</p></td>
+<td><p>persons</p></td>
+<td><p>100000</p></td>
+<td><p>Age_LT5</p></td>
+<td><p>(persons.AGEP &gt;= 0) &amp; (persons.AGEP &lt;= 4)</p></td>
+</tr>
+<tr class="row-odd"><td><p>Age_5to9</p></td>
+<td><p>mgra</p></td>
+<td><p>persons</p></td>
+<td><p>100000</p></td>
+<td><p>Age_5to9</p></td>
+<td><p>(persons.AGEP &gt;= 5) &amp; (persons.AGEP &lt;= 9)</p></td>
+</tr>
+<tr class="row-even"><td><p>Age_10to14</p></td>
+<td><p>mgra</p></td>
+<td><p>persons</p></td>
+<td><p>100000</p></td>
+<td><p>Age_10to14</p></td>
+<td><p>(persons.AGEP &gt;= 10) &amp; (persons.AGEP &lt;= 14)</p></td>
+</tr>
+<tr class="row-odd"><td><p>Age_15to17</p></td>
+<td><p>mgra</p></td>
+<td><p>persons</p></td>
+<td><p>100000</p></td>
+<td><p>Age_15to17</p></td>
+<td><p>(persons.AGEP &gt;= 15) &amp; (persons.AGEP &lt;= 17)</p></td>
+</tr>
+<tr class="row-even"><td><p>Age_18to24</p></td>
+<td><p>mgra</p></td>
+<td><p>persons</p></td>
+<td><p>100000</p></td>
+<td><p>Age_18to24</p></td>
+<td><p>(persons.AGEP &gt;= 18) &amp; (persons.AGEP &lt;= 24)</p></td>
+</tr>
+<tr class="row-odd"><td><p>Age_25to34</p></td>
+<td><p>mgra</p></td>
+<td><p>persons</p></td>
+<td><p>100000</p></td>
+<td><p>Age_25to34</p></td>
+<td><p>(persons.AGEP &gt;= 25) &amp; (persons.AGEP &lt;= 34)</p></td>
+</tr>
+<tr class="row-even"><td><p>Age_35to44</p></td>
+<td><p>mgra</p></td>
+<td><p>persons</p></td>
+<td><p>100000</p></td>
+<td><p>Age_35to44</p></td>
+<td><p>(persons.AGEP &gt;= 35) &amp; (persons.AGEP &lt;= 44)</p></td>
+</tr>
+<tr class="row-odd"><td><p>Age_45to54</p></td>
+<td><p>mgra</p></td>
+<td><p>persons</p></td>
+<td><p>100000</p></td>
+<td><p>Age_45to54</p></td>
+<td><p>(persons.AGEP &gt;= 45) &amp; (persons.AGEP &lt;= 54)</p></td>
+</tr>
+<tr class="row-even"><td><p>Age_55to64</p></td>
+<td><p>mgra</p></td>
+<td><p>persons</p></td>
+<td><p>100000</p></td>
+<td><p>Age_55to64</p></td>
+<td><p>(persons.AGEP &gt;= 55) &amp; (persons.AGEP &lt;= 64)</p></td>
+</tr>
+<tr class="row-odd"><td><p>Age_65to74</p></td>
+<td><p>mgra</p></td>
+<td><p>persons</p></td>
+<td><p>100000</p></td>
+<td><p>Age_65to74</p></td>
+<td><p>(persons.AGEP &gt;= 65) &amp; (persons.AGEP &lt;= 74)</p></td>
+</tr>
+<tr class="row-even"><td><p>Age_75to84</p></td>
+<td><p>mgra</p></td>
+<td><p>persons</p></td>
+<td><p>100000</p></td>
+<td><p>Age_75to84</p></td>
+<td><p>(persons.AGEP &gt;= 75) &amp; (persons.AGEP &lt;= 84)</p></td>
+</tr>
+<tr class="row-odd"><td><p>Age_85Plus</p></td>
+<td><p>mgra</p></td>
+<td><p>persons</p></td>
+<td><p>100000</p></td>
+<td><p>Age_85Plus</p></td>
+<td><p>(persons.AGEP &gt;= 85)</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>The totals in each of the zones are then defined in the control total file, which is defined in settings.yaml within the <code class="docutils literal notranslate"><span class="pre">input_table_list</span></code> setting. Within that setting, there are two subsettings: <code class="docutils literal notranslate"><span class="pre">filename</span></code> which defines the name of the file within the PopulationSim run’s data directory (in this case data\repop_control_totals.csv), and <code class="docutils literal notranslate"><span class="pre">tablename</span></code>, which defines what the table will be called in memory.</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">input_table_list</span><span class="p">:</span>
+  <span class="o">-</span> <span class="n">filename</span> <span class="p">:</span> <span class="n">repop_control_totals</span><span class="o">.</span><span class="n">csv</span>
+    <span class="n">tablename</span><span class="p">:</span> <span class="n">mgra_control_data</span>
+</pre></div>
+</div>
+<p>Setting repop_control_totals.csv to match this table can be set to add a population to the study area that is characteristic of a typical transit-oriented development in the San Diego area.</p>
+<div class="pst-scrollable-table-container"><table class="table">
+<thead>
+<tr class="row-odd"><th class="head"><p>mgra</p></th>
+<th class="head"><p>num_hh</p></th>
+<th class="head"><p>HHSize_1</p></th>
+<th class="head"><p>HHSize_2</p></th>
+<th class="head"><p>HHSize_3</p></th>
+<th class="head"><p>HHSize_4Plus</p></th>
+<th class="head"><p>HHInc_0to14999</p></th>
+<th class="head"><p>HHInc_15000to29999</p></th>
+<th class="head"><p>HHInc_30000to59999</p></th>
+<th class="head"><p>HHInc_60000to99999</p></th>
+<th class="head"><p>HHInc_100000to149999</p></th>
+<th class="head"><p>HHInc_150000to199999</p></th>
+<th class="head"><p>HHInc_200000Plus</p></th>
+<th class="head"><p>HHWork_0</p></th>
+<th class="head"><p>HHWork_1</p></th>
+<th class="head"><p>HHWork_2</p></th>
+<th class="head"><p>HHWork_3Plus</p></th>
+<th class="head"><p>Age_LT5</p></th>
+<th class="head"><p>Age_5to9</p></th>
+<th class="head"><p>Age_10to14</p></th>
+<th class="head"><p>Age_15to17</p></th>
+<th class="head"><p>Age_18to24</p></th>
+<th class="head"><p>Age_25to34</p></th>
+<th class="head"><p>Age_35to44</p></th>
+<th class="head"><p>Age_45to54</p></th>
+<th class="head"><p>Age_55to64</p></th>
+<th class="head"><p>Age_65to74</p></th>
+<th class="head"><p>Age_75to84</p></th>
+<th class="head"><p>Age_85Plus</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>579</p></td>
+<td><p>1000</p></td>
+<td><p>383</p></td>
+<td><p>388</p></td>
+<td><p>134</p></td>
+<td><p>95</p></td>
+<td><p>67</p></td>
+<td><p>127</p></td>
+<td><p>298</p></td>
+<td><p>227</p></td>
+<td><p>150</p></td>
+<td><p>70</p></td>
+<td><p>61</p></td>
+<td><p>606</p></td>
+<td><p>114</p></td>
+<td><p>199</p></td>
+<td><p>81</p></td>
+<td><p>93</p></td>
+<td><p>121</p></td>
+<td><p>100</p></td>
+<td><p>55</p></td>
+<td><p>250</p></td>
+<td><p>481</p></td>
+<td><p>289</p></td>
+<td><p>208</p></td>
+<td><p>203</p></td>
+<td><p>205</p></td>
+<td><p>124</p></td>
+<td><p>44</p></td>
+</tr>
+<tr class="row-odd"><td><p>4502</p></td>
+<td><p>1000</p></td>
+<td><p>383</p></td>
+<td><p>388</p></td>
+<td><p>134</p></td>
+<td><p>95</p></td>
+<td><p>67</p></td>
+<td><p>127</p></td>
+<td><p>298</p></td>
+<td><p>227</p></td>
+<td><p>150</p></td>
+<td><p>70</p></td>
+<td><p>61</p></td>
+<td><p>606</p></td>
+<td><p>114</p></td>
+<td><p>199</p></td>
+<td><p>81</p></td>
+<td><p>93</p></td>
+<td><p>121</p></td>
+<td><p>100</p></td>
+<td><p>55</p></td>
+<td><p>250</p></td>
+<td><p>481</p></td>
+<td><p>289</p></td>
+<td><p>208</p></td>
+<td><p>203</p></td>
+<td><p>205</p></td>
+<td><p>124</p></td>
+<td><p>44</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>The output synthetic population files, output\synthetic_households.csv and output\synthetic_persons.csv, then need to be placed in the <code class="docutils literal notranslate"><span class="pre">data</span></code> directory for the ActivitySim run and renamed households.csv and persons.csv, respectively. It should be noted that SANDAG does have an additional processing step to conver the PopulationSim outputs into ActivitySim inputs, which is available in their <a class="reference external" href="https://github.com/SANDAG/landuse_prep_tool">Land Use Prep Tool</a> repository.</p>
+<p>To check that the number of households is correct in the updated synthetic population, it may be useful to check that the population was added correctly. One can do so by reading households.csv into a Pandas DataFrame and checking that the values of <code class="docutils literal notranslate"><span class="pre">len(households.query(&quot;mgra</span> <span class="pre">==</span> <span class="pre">579&quot;))</span> <span class="pre">and</span> <span class="pre">len(households.query(&quot;mgra</span> <span class="pre">==</span> <span class="pre">4502&quot;))</span></code> are both equal to 1000 (SANDAG’s MAZs are based on a geography used by SANDAG staff known as the Master Geographic Reference Area).</p>
+<ol class="arabic simple" start="2">
+<li><p><strong>Update the land use file now needs to be consistent with updated population:</strong> This will be demonstrated using code blocks, that have the ActivitySim input files read in as Pandas DataFrames as follows:</p></li>
+</ol>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">households</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">(</span><span class="sa">r</span><span class="s2">"data-full\households.csv"</span><span class="p">)</span>
+<span class="n">persons</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">(</span><span class="sa">r</span><span class="s2">"data-full\persons.csv"</span><span class="p">)</span>
+<span class="n">land_use</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">(</span><span class="sa">r</span><span class="s2">"data-full\land_use.csv"</span><span class="p">)</span>
+</pre></div>
+</div>
+<p>These lines of code update the household and population values within the land use file.</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">land_use</span><span class="p">[</span><span class="s2">"hh"</span><span class="p">]</span> <span class="o">=</span> <span class="n">households</span><span class="o">.</span><span class="n">groupby</span><span class="p">(</span><span class="s2">"home_zone_id"</span><span class="p">)</span><span class="o">.</span><span class="n">count</span><span class="p">()[</span><span class="s2">"household_id"</span><span class="p">]</span>
+<span class="n">persons</span><span class="p">[</span><span class="s2">"home_zone_id"</span><span class="p">]</span> <span class="o">=</span> <span class="n">persons</span><span class="p">[</span><span class="s2">"household_id"</span><span class="p">]</span><span class="o">.</span><span class="n">map</span><span class="p">(</span><span class="n">households</span><span class="o">.</span><span class="n">set_index</span><span class="p">(</span><span class="s2">"household_id"</span><span class="p">)[</span><span class="s2">"home_zone_id"</span><span class="p">])</span>
+<span class="n">land_use</span><span class="p">[</span><span class="s2">"pop"</span><span class="p">]</span> <span class="o">=</span> <span class="n">persons</span><span class="o">.</span><span class="n">groupby</span><span class="p">(</span><span class="s2">"home_zone_id"</span><span class="p">)</span><span class="o">.</span><span class="n">count</span><span class="p">()[</span><span class="s2">"person_id"</span><span class="p">]</span>
+<span class="k">del</span> <span class="n">persons</span><span class="p">[</span><span class="s2">"home_zone_id"</span><span class="p">]</span>
+</pre></div>
+</div>
+<p>Other variables will need to be edited as well (a full list of all variables is shown at the beginning of the section on setting up the scenario). For example, the SANDAG example contains variables on the number of housing units in each MAZ that should be updated as well, including those that are vacant (so this will be higher than the number of households). There are also variables for population density. It may initially seem that one could just calculate them by dividing the updated population by the total area. While some models may use population density calculated in that way, the population density variables in the SANDAG model are actually the population within a buffer and are calculated via a preprocessing step that’s external to ActivitySim (which should be rerun in this particular scenario). One should pay close attention to how each of the variables <a class="reference external" href="https://sandag.github.io/ABM/latest/inputs.html#mgra_based_input_scenario_yearcsv">are defined</a> to reduce the risk of a misunderstanding causing incorrect model results.</p>
+<ol class="arabic simple" start="3">
+<li><p><strong>Update the land use data needs to reflect the change in retail jobs:</strong> This is overall more straightforward than adjusting the population, as ActivitySim models don’t typically have a set of synthetic set of establishments. As this particular scenario add 1000 additional retail jobs to the TOD development, the values of the retail and total employment fields simply need to be updated for the zones within the study area:</p></li>
+</ol>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="c1"># Adjust employment</span>
+<span class="n">land_use</span> <span class="o">=</span> <span class="n">land_use</span><span class="o">.</span><span class="n">set_index</span><span class="p">(</span><span class="s2">"MAZ"</span><span class="p">)</span>
+<span class="n">land_use</span><span class="o">.</span><span class="n">loc</span><span class="p">[</span><span class="mi">579</span><span class="p">,</span> <span class="s2">"emp_ret"</span><span class="p">]</span> <span class="o">+=</span> <span class="mi">500</span>
+<span class="n">land_use</span><span class="o">.</span><span class="n">loc</span><span class="p">[</span><span class="mi">579</span><span class="p">,</span> <span class="s2">"emp_total"</span><span class="p">]</span> <span class="o">+=</span> <span class="mi">500</span>
+<span class="n">land_use</span><span class="o">.</span><span class="n">loc</span><span class="p">[</span><span class="mi">4502</span><span class="p">,</span> <span class="s2">"emp_ret"</span><span class="p">]</span> <span class="o">+=</span> <span class="mi">500</span>
+<span class="n">land_use</span><span class="o">.</span><span class="n">loc</span><span class="p">[</span><span class="mi">4502</span><span class="p">,</span> <span class="s2">"emp_total"</span><span class="p">]</span> <span class="o">+=</span> <span class="mi">500</span>
+<span class="n">land_use</span> <span class="o">=</span> <span class="n">land_use</span><span class="o">.</span><span class="n">reset_index</span><span class="p">()</span> <span class="c1"># Not necessary, but helpful if further operations use the MAZ field this could prevent an error</span>
+</pre></div>
+</div>
+<p>It should be noted that the same caveat applies to fields derived from employment data, such as employment density or any aggregated fields that may be present. One should be careful to update all fields that are relevant to the total employment. Checks that the fields were updated correctly can be added via ActivitySim’s built-in <a class="reference external" href="https://activitysim.github.io/activitysim/v1.5.1/dev-guide/components/input_checker.html">input checker</a>.</p>
+<p>The following lines of code then write the updated ActivitySim inputs to file (the <code class="docutils literal notranslate"><span class="pre">index</span> <span class="pre">=</span> <span class="pre">False</span></code> keyword argument prevents a superfluous index column from being written):</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">households</span><span class="o">.</span><span class="n">to_csv</span><span class="p">(</span><span class="sa">r</span><span class="s2">"data-full\households.csv"</span><span class="p">,</span> <span class="n">index</span> <span class="o">=</span> <span class="kc">False</span><span class="p">)</span>
+<span class="n">persons</span><span class="o">.</span><span class="n">to_csv</span><span class="p">(</span><span class="sa">r</span><span class="s2">"data-full\persons.csv"</span><span class="p">,</span> <span class="n">index</span> <span class="o">=</span> <span class="kc">False</span><span class="p">)</span>
+<span class="n">land_use</span><span class="o">.</span><span class="n">to_csv</span><span class="p">(</span><span class="sa">r</span><span class="s2">"data-full\land_use.csv"</span><span class="p">,</span> <span class="n">index</span> <span class="o">=</span> <span class="kc">False</span><span class="p">)</span>
+</pre></div>
+</div>
+</section>
+</section>
+<section id="analyzing-the-results">
+<h2>Analyzing the Results<a class="headerlink" href="#analyzing-the-results" title="Link to this heading">#</a></h2>
+<p>The following code blocks demonstrate how to calculate key metrics from the model outputs. They all assume that the ActivitySim output files will be read in as a data frame where the name will be the same as the file name but without the prefix or the file extension (e.g. final_trips.csv will be read as trips). Each of these metrics could be compared between baseline and test runs to estimate the impact of the change.</p>
+<section id="auto-ownership">
+<h3>Auto Ownership<a class="headerlink" href="#auto-ownership" title="Link to this heading">#</a></h3>
+<p>The outputs of most ActivitySim model components are stored as a single field in that component’s choosers table. This means that when the table is read in as a Pandas DataFrame, the share of choosers choosing each alternative can be calculated via the <code class="docutils literal notranslate"><span class="pre">pandas.Series.value_counts()</span></code> function by setting the <code class="docutils literal notranslate"><span class="pre">normalize</span></code> argument to <code class="docutils literal notranslate"><span class="pre">True</span></code> (it is <code class="docutils literal notranslate"><span class="pre">False</span></code> by default). For the auto ownership model, the choosers are the households, and thus the number of autos is an attribute on the households table.</p>
+<p>The calculation of the regional auto ownership rates is very straightforward:</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">auto_ownership</span> <span class="o">=</span> <span class="n">households</span><span class="p">[</span><span class="s2">"auto_ownership"</span><span class="p">]</span><span class="o">.</span><span class="n">value_counts</span><span class="p">(</span><span class="n">normalize</span> <span class="o">=</span> <span class="kc">True</span><span class="p">)</span>
+</pre></div>
+</div>
+<p>However, when comparing to a baseline run, there won’t be much change to these values when looking at the whole region as the development in question is very localized. For that reason, analysts may want to consider looking at just the area around the station, which should show a more pronounced change than just looking at the regionwide numbers (a map is shown below):
+<img alt="Station Area" src="../../../_images/studyArea.png" /></p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">station_area</span> <span class="o">=</span> <span class="p">[</span><span class="mi">579</span><span class="p">,</span> <span class="mi">4502</span><span class="p">,</span> <span class="mi">8524</span><span class="p">,</span> <span class="mi">7714</span><span class="p">,</span> <span class="mi">12170</span><span class="p">,</span> <span class="mi">12171</span><span class="p">,</span> <span class="mi">5455</span><span class="p">,</span> <span class="mi">8457</span><span class="p">,</span> <span class="mi">846</span><span class="p">,</span> <span class="mi">8232</span><span class="p">,</span> <span class="mi">7831</span><span class="p">,</span> <span class="mi">12172</span><span class="p">,</span> <span class="mi">12173</span><span class="p">,</span> <span class="mi">12174</span><span class="p">,</span> <span class="mi">12175</span><span class="p">,</span> <span class="mi">12176</span><span class="p">,</span> <span class="mi">12177</span><span class="p">,</span> <span class="mi">12178</span><span class="p">]</span>
+<span class="n">station_area_households</span> <span class="o">=</span> <span class="n">households</span><span class="o">.</span><span class="n">query</span><span class="p">(</span><span class="s2">"home_zone_id in @station_area"</span><span class="p">)</span>
+<span class="n">station_area_auto_ownership</span> <span class="o">=</span> <span class="n">station_area_households</span><span class="p">[</span><span class="s2">"auto_ownership"</span><span class="p">]</span><span class="o">.</span><span class="n">value_counts</span><span class="p">(</span><span class="n">normalize</span> <span class="o">=</span> <span class="kc">True</span><span class="p">)</span>
+</pre></div>
+</div>
+<p>One could also compare the auto ownership values compared to the regionwide values.</p>
+</section>
+<section id="transit-pass-ownership">
+<h3>Transit Pass Ownership<a class="headerlink" href="#transit-pass-ownership" title="Link to this heading">#</a></h3>
+<p>Where auto ownership was a household-level choice, transit pass ownership is a person-level choice, so the transit pass ownership field is in the persons table. This is how to calculate the transit pass ownership share:</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">transit_pass_ownership_rate</span> <span class="o">=</span> <span class="n">persons</span><span class="p">[</span><span class="s2">"transit_pass_ownership"</span><span class="p">]</span><span class="o">.</span><span class="n">value_counts</span><span class="p">(</span><span class="n">normalize</span> <span class="o">=</span> <span class="kc">True</span><span class="p">)</span>
+</pre></div>
+</div>
+<p>This variable is 1 for those who own a transit pass and 0 who do not, so the share of people with a value of 1 will be the transit pass owership rate. It should be noted that this variable would also be more sensitive for the station area than the whole region when comparing to a baseline run:</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">station_area_persons</span> <span class="o">=</span> <span class="n">persons</span><span class="o">.</span><span class="n">query</span><span class="p">(</span><span class="s2">"home_zone_id in @station_area"</span><span class="p">)</span>
+<span class="n">station_area_transit_pass_ownership</span> <span class="o">=</span> <span class="n">station_area_persons</span><span class="p">[</span><span class="s2">"transit_pass_ownership"</span><span class="p">]</span><span class="o">.</span><span class="n">value_counts</span><span class="p">(</span><span class="n">normalize</span> <span class="o">=</span> <span class="kc">True</span><span class="p">)</span>
+</pre></div>
+</div>
+</section>
+<section id="average-distance-to-work">
+<h3>Average Distance To Work<a class="headerlink" href="#average-distance-to-work" title="Link to this heading">#</a></h3>
+<p>For every worker with an out-of-home work location, ActivitySim models what that location is. While the zone ID is the only output of the workplace location model, the SANDAG ABM3 Example is configured to add the <a class="reference external" href="https://github.com/ActivitySim/sandag-abm3-example/blob/main/configs/resident/annotate_persons_workplace.csv#L3">distance to work</a> to the persons table, meaning that the average distance to work can be calculated using the <code class="docutils literal notranslate"><span class="pre">pandas.Series.mean()</span></code> function with that field (Pandas will ignore the null values for people who don’t work outside their home):</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">avg_dist_to_work</span> <span class="o">=</span> <span class="n">persons</span><span class="p">[</span><span class="s2">"distance_to_work"</span><span class="p">]</span><span class="o">.</span><span class="n">mean</span><span class="p">()</span>
+</pre></div>
+</div>
+<p>Further, one can put the work distances into bins by using NumPy’s <code class="docutils literal notranslate"><span class="pre">histogram()</span></code> method. This would allow for one to look at the whole distribution of the distances, not just the average. The following describes 5-mile bins up to 30 miles (with one large bin for 30 miles and above assuming 100 miles is greater than the maximum possible distance), though any analyst is free to define their bins to suit their needs:</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+<span class="n">bins</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="nb">range</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">35</span><span class="p">,</span> <span class="mi">5</span><span class="p">)</span> <span class="o">+</span> <span class="p">[</span><span class="mi">100</span><span class="p">])</span>
+<span class="n">workers_by_distance_bin</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">histogram</span><span class="p">(</span><span class="n">persons</span><span class="p">[</span><span class="s2">"distance_to_work"</span><span class="p">],</span> <span class="n">bins</span> <span class="o">=</span> <span class="n">bins</span><span class="p">)[</span><span class="mi">0</span><span class="p">]</span>
+</pre></div>
+</div>
+<p>One could also filter for the study area using a method similar to the method used when demonstrating the calculation of transit pass ownership rates.</p>
+</section>
+<section id="mode-share">
+<h3>Mode Share<a class="headerlink" href="#mode-share" title="Link to this heading">#</a></h3>
+<p>Calculating the mode share of ActivitySim is fairly straightforward as the modes are reported in the output. However, as this is an activity-based model, one needs to ask the questions of <em>which</em> mode share they’d like to know. For example, the simplest is the regional mode share, which can just be directly calculated from the trips file:</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">mode_share</span> <span class="o">=</span> <span class="n">trips</span><span class="p">[</span><span class="s2">"trip_mode"</span><span class="p">]</span><span class="o">.</span><span class="n">value_counts</span><span class="p">(</span><span class="n">normalize</span> <span class="o">=</span> <span class="kc">True</span><span class="p">)</span>
+</pre></div>
+</div>
+<p>This will return the percentage of trips that use each mode. However, for similar reasons as described above, one may want to only focus on the study area and not just look at the trip mode share for all trips. The following metric computes the <em>tour</em> mode share to work for workers living within the station area.</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">station_area</span> <span class="o">=</span> <span class="p">[</span><span class="mi">579</span><span class="p">,</span> <span class="mi">4502</span><span class="p">,</span> <span class="mi">8524</span><span class="p">,</span> <span class="mi">7714</span><span class="p">,</span> <span class="mi">12170</span><span class="p">,</span> <span class="mi">12171</span><span class="p">,</span> <span class="mi">5455</span><span class="p">,</span> <span class="mi">8457</span><span class="p">,</span> <span class="mi">846</span><span class="p">,</span> <span class="mi">8232</span><span class="p">,</span> <span class="mi">7831</span><span class="p">,</span> <span class="mi">12172</span><span class="p">,</span> <span class="mi">12173</span><span class="p">,</span> <span class="mi">12174</span><span class="p">,</span> <span class="mi">12175</span><span class="p">,</span> <span class="mi">12176</span><span class="p">,</span> <span class="mi">12177</span><span class="p">,</span> <span class="mi">12178</span><span class="p">]</span>
+<span class="n">station_area_tours</span> <span class="o">=</span> <span class="n">tours</span><span class="p">[[</span><span class="s2">"home_maz"</span><span class="p">,</span> <span class="s2">"tour_mode"</span><span class="p">,</span> <span class="s2">"tour_purpose"</span><span class="p">]]</span><span class="o">.</span><span class="n">query</span><span class="p">(</span><span class="s2">"origin in @station_area and tour_purpose == 'work'"</span><span class="p">)</span>
+<span class="n">tour_mode_share_to_work</span> <span class="o">=</span> <span class="n">station_area_tours</span><span class="p">[</span><span class="s2">"tour_mode"</span><span class="p">]</span><span class="o">.</span><span class="n">value_counts</span><span class="p">(</span><span class="n">normalize</span> <span class="o">=</span> <span class="kc">True</span><span class="p">)</span>
+</pre></div>
+</div>
+</section>
+<section id="vehicle-miles-traveled">
+<h3>Vehicle Miles Traveled<a class="headerlink" href="#vehicle-miles-traveled" title="Link to this heading">#</a></h3>
+<p>While the true modeled VMT requires highway assignment to be run, one can get a reasonable estimate via the ActivitySim outputs. The output trips table in the SANDAG ABM3 example actually includes fields called <code class="docutils literal notranslate"><span class="pre">distance</span></code> and <code class="docutils literal notranslate"><span class="pre">weightTrip</span></code>, which are created in the preprocessor for writing the outputs (write_trip_matrices_annotate_trips_preprocessor.csv). The <code class="docutils literal notranslate"><span class="pre">distance</span></code> field is created by <a class="reference external" href="https://github.com/ActivitySim/sandag-abm3-example/blob/main/configs/resident/write_trip_matrices_annotate_trips_preprocessor.csv#L5">reading in the distance skim value</a> and the <code class="docutils literal notranslate"><span class="pre">weightTrip</span></code> field is a weight that <a class="reference external" href="https://github.com/ActivitySim/sandag-abm3-example/blob/main/configs/resident/write_trip_matrices_annotate_trips_preprocessor.csv#L7">factors in the occupancy</a>. The following lines of code compute the VMT using those particular fields:</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">auto_modes</span> <span class="o">=</span> <span class="p">[</span><span class="s2">"DRIVEALONE"</span><span class="p">,</span> <span class="s2">"SHARED2"</span><span class="p">,</span> <span class="s2">"SHARED3"</span><span class="p">,</span> <span class="s2">"TNC_SINGLE"</span><span class="p">,</span> <span class="s2">"TNC_SHARED"</span><span class="p">,</span> <span class="s2">"TAXI"</span><span class="p">]</span>
+<span class="n">auto_trips</span> <span class="o">=</span> <span class="n">trips</span><span class="p">[[</span><span class="s2">"trip_mode"</span><span class="p">,</span> <span class="s2">"distance"</span><span class="p">,</span> <span class="s2">"weightTrip"</span><span class="p">]]</span><span class="o">.</span><span class="n">query</span><span class="p">(</span><span class="s2">"trip_mode in @auto_modes"</span><span class="p">)</span>
+<span class="n">vmt</span> <span class="o">=</span> <span class="p">(</span><span class="n">auto_trips</span><span class="p">[</span><span class="s2">"distance"</span><span class="p">]</span> <span class="o">*</span> <span class="n">auto_trips</span><span class="p">[</span><span class="s2">"weightTrip"</span><span class="p">]())</span><span class="o">.</span><span class="n">sum</span><span class="p">()</span>
+</pre></div>
+</div>
+<p>Not every ActivitySim implementation will have such a field in their outputs, so the calculation may not be as simple. If the distance field isn’t added to the outputs, one will need to read in the skims in order to perform the calculation. One will also need to remember to factor in the occupancy, as an individual who is carpooling has less of an impact on VMT than a person who is driving alone.</p>
+<p>Further, if one wants to normalize the VMT by capita, they simply need to divide the VMT value by the number of persons:</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">vmt_per_capita</span> <span class="o">=</span> <span class="n">vmt</span> <span class="o">/</span> <span class="nb">len</span><span class="p">(</span><span class="n">persons</span><span class="p">)</span>
+</pre></div>
+</div>
+</section>
+</section>
+<section id="summary">
+<h2>Summary<a class="headerlink" href="#summary" title="Link to this heading">#</a></h2>
+<p>This guide demonstrated how to set up, run, and analyze a TOD scenario in ActivitySim. Users were shown how to configure PopulationSim in repop mode, update the land use file (including the fields derived from household and employment totals), perform QA on the updated inputs, run the scenario, and calculate key metrics such as auto ownership, transit pass ownership, distance to work, mode share, and VMT. The remainder of this section compares the different approaches for adjusting the synthetic population and lists some caveats to keep in mind when interpreting the results.</p>
+<section id="approaches-for-adjusting-the-population">
+<h3>Approaches for Adjusting the Population<a class="headerlink" href="#approaches-for-adjusting-the-population" title="Link to this heading">#</a></h3>
+<p>The guide used PopulationSim’s repop mode, but several approaches were mentioned. Each has trade-offs, and the right choice depends on the question being asked and the tools and data available.</p>
+<div class="pst-scrollable-table-container"><table class="table">
+<thead>
+<tr class="row-odd"><th class="head"><p>Approach</p></th>
+<th class="head"><p>Pros</p></th>
+<th class="head"><p>Cons</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><strong>PopulationSim repop mode</strong> (used in this guide)</p></td>
+<td><p>Adds households that match marginal controls on size, income, workers, and age, so the new population can be tailored to the expected characteristics of a TOD. Leaves the rest of the synthetic population untouched, so differences from the baseline outside the study area are limited to behavioral responses. Repeatable and documented.</p></td>
+<td><p>Requires a PopulationSim setup with the pipeline from the original synthesis run. Control totals must be developed and defended. Adds population to the region rather than relocating it, so regional totals (e.g., total trips, total VMT) will rise simply because there are more people. Any post-processing step between PopulationSim and ActivitySim (such as SANDAG’s Land Use Prep Tool) must be rerun.</p></td>
+</tr>
+<tr class="row-odd"><td><p><strong>Shifting existing households from elsewhere in the region</strong></p></td>
+<td><p>Holds the regional population constant, so regionwide metrics isolate the effect of <em>where</em> people live rather than <em>how many</em> people there are. Does not require population synthesis software.</p></td>
+<td><p>Requires choosing which households to move and from where, which can be arbitrary and strongly influences the results. The relocated households may not resemble the households that would actually choose to live in a TOD unless they are selected carefully. The donor zones also change, so the land use file must be updated in two places and the baseline comparison becomes a comparison of two changes rather than one.</p></td>
+</tr>
+<tr class="row-even"><td><p><strong>Adding households through a script</strong> (e.g., sampling and duplicating existing households with similar characteristics)</p></td>
+<td><p>Quick to implement with a few lines of Pandas and fully transparent. Easy to iterate on if the assumed household mix changes.</p></td>
+<td><p>Duplicated households inherit the attributes of their source records, so the new population is only as representative as the sampling rule. Household and person IDs must be regenerated carefully to avoid collisions, and any attributes that depend on location (e.g., school or work segments assigned during synthesis) may need to be revisited. No formal controls, so the characteristics of the added population are harder to document and reproduce.</p></td>
+</tr>
+<tr class="row-odd"><td><p><strong>Generating a wholly new synthetic population</strong></p></td>
+<td><p>The most internally consistent option: all households, including the new ones, are synthesized together against updated controls, and derived fields are produced by the same process as the baseline. Appropriate when the scenario is one of many changes to a forecast-year land use.</p></td>
+<td><p>The most effort by far. Because synthesis is stochastic, households throughout the region will differ from the baseline, which introduces noise into a comparison meant to isolate a small, localized change. Usually overkill for a single development.</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>Regardless of approach, two things apply. First, the land use file must be made consistent with the final synthetic population, including every derived field (densities, housing units, income bins, buffered measures) and any preprocessing step that produces them. Second, the choice of approach should be made with the metrics in mind: if the analysis compares regional totals, an approach that holds regional population constant may be preferable; if the analysis compares rates or focuses on the station area, adding population is usually adequate.</p>
+</section>
+<section id="caveats-in-interpreting-the-metrics">
+<h3>Caveats in Interpreting the Metrics<a class="headerlink" href="#caveats-in-interpreting-the-metrics" title="Link to this heading">#</a></h3>
+<ul class="simple">
+<li><p><strong>Localized changes are diluted at the regional scale.</strong> Adding 2000 households to a region of over a million will produce changes in regionwide auto ownership, mode share, or VMT that are small and may be hard to distinguish from noise. The station-area summaries described in this guide are generally more informative for a project of this size.</p></li>
+<li><p><strong>Compare like with like.</strong> If population was added rather than shifted, regional totals such as trips or VMT will increase simply because there are more people. Rates and per-capita measures (auto ownership share, VMT per capita, mode share) are more meaningful comparisons than totals in that case. Conversely, if the comparison is of the station area only, the baseline station area has fewer residents, so differences reflect both the new households and any changes in behavior among existing residents.</p></li>
+<li><p><strong>Simulation noise.</strong> ActivitySim is a microsimulation, and small differences between two runs can arise from random draws alone, even with the same random seed, because adding households changes the sequence of draws for other households. Where feasible, run the baseline and scenario with multiple random seeds, or at least confirm that the differences being reported are larger than the run-to-run variation.</p></li>
+<li><p><strong>The results reflect the assumed population, not just the development.</strong> Many of the differences observed, particularly in auto ownership and transit pass ownership, are driven by the characteristics of the households added (smaller, more workers, younger) as much as by the location. If the controls were set differently, the results would change. It is worth being explicit about these assumptions when reporting results, and possibly testing sensitivity to them.</p></li>
+<li><p><strong>The VMT estimate is not assigned VMT.</strong> The VMT calculation uses skim distances from the baseline network and does not account for route choice, congestion, or any feedback between demand and travel times. It also excludes external, commercial vehicle, and other non-resident travel. It is a reasonable estimate of the change in resident auto travel demand, not a replacement for a full model run with assignment.</p></li>
+<li><p><strong>Mode share depends on the definition.</strong> Trip mode share, tour mode share, work tour mode share, and station-area versus regional mode share can all tell different stories. State clearly which is being reported, and be aware that the modes used in the trips table (e.g., <code class="docutils literal notranslate"><span class="pre">DRIVEALONE</span></code>, <code class="docutils literal notranslate"><span class="pre">SHARED2</span></code>) are model-specific and may need to be aggregated for reporting.</p></li>
+<li><p><strong>Distance to work only covers some workers.</strong> The average distance to work excludes people who work from home and non-workers. Changes in the average can reflect a change in who is working as much as a change in where they work, so the distribution by distance bin and the number of workers should be reported alongside the mean.</p></li>
+<li><p><strong>Behavioral response is limited to what the model is sensitive to.</strong> ActivitySim responds to the change through variables such as density, accessibility, and the characteristics of the new households. Effects not represented in the model’s utility expressions, such as self-selection of transit-oriented residents beyond what the demographic controls capture, will not appear in the results unless the model is adjusted (for example, by modifying utility coefficients or adding a TOD-specific variable), which should be done with care and documented.</p></li>
+</ul>
+</section>
+</section>
+</section>
+
+
+                </article>
+              
+              
+              
+              
+              
+                <footer class="prev-next-footer d-print-none">
+                  
+<div class="prev-next-area">
+</div>
+                </footer>
+              
+            </div>
+            
+            
+              
+                <dialog id="pst-secondary-sidebar-modal"></dialog>
+                <div id="pst-secondary-sidebar" class="bd-sidebar-secondary bd-toc"><div class="sidebar-secondary-items sidebar-secondary__inner">
+
+
+  <div class="sidebar-secondary-item">
+<div
+    id="pst-page-navigation-heading-2"
+    class="page-toc tocsection onthispage">
+    <i class="fa-solid fa-list"></i> On this page
+  </div>
+  <nav id="pst-page-toc-nav" class="page-toc" aria-labelledby="pst-page-navigation-heading-2">
+    <ul class="pst-show_toc_level nav section-nav flex-column">
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#introduction">Introduction</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#setting-up-the-scenario">Setting Up the Scenario</a><ul class="nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#updating-the-synthetic-population">Updating the Synthetic Population</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#updating-the-land-use-file">Updating the Land Use File</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#instructions">Instructions</a></li>
+</ul>
+</li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#analyzing-the-results">Analyzing the Results</a><ul class="nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#auto-ownership">Auto Ownership</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#transit-pass-ownership">Transit Pass Ownership</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#average-distance-to-work">Average Distance To Work</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#mode-share">Mode Share</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#vehicle-miles-traveled">Vehicle Miles Traveled</a></li>
+</ul>
+</li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#summary">Summary</a><ul class="nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#approaches-for-adjusting-the-population">Approaches for Adjusting the Population</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#caveats-in-interpreting-the-metrics">Caveats in Interpreting the Metrics</a></li>
+</ul>
+</li>
+</ul>
+  </nav></div>
+
+  <div class="sidebar-secondary-item">
+
+  <div class="tocsection sourcelink">
+    <a href="../../../_sources/users-guide/application-analysis-guide/land-use-change/land_use_change.md.txt">
+      <i class="fa-solid fa-file-lines"></i> Show Source
+    </a>
+  </div>
+</div>
+
+</div></div>
+              
+            
+          </div>
+          <footer class="bd-footer-content">
+            
+          </footer>
+        
+      </main>
+    </div>
+  </div>
+  
+  <!-- Scripts loaded after <body> so the DOM is not blocked -->
+  <script defer src="../../../_static/scripts/bootstrap.js?digest=64cc4de3f052d77215f0"></script>
+<script defer src="../../../_static/scripts/pydata-sphinx-theme.js?digest=64cc4de3f052d77215f0"></script>
+
+  <footer class="bd-footer">
+<div class="bd-footer__inner bd-page-width">
+  
+    <div class="footer-items__start">
+      
+        <div class="footer-item"><!-- This will display the version of the docs -->
+<p class="last-updated">
+ActivitySim 1.6.1.dev68+g7a1b2a475, documentation last updated Dec 17, 2026.<br/>
+</p></div>
+      
+        <div class="footer-item">
+
+  <p class="sphinx-version">
+    Created using <a href="https://www.sphinx-doc.org/">Sphinx</a> 8.2.3.
+  </p>
+</div>
+      
+    </div>
+  
+  
+  
+    <div class="footer-items__end">
+      
+        <div class="footer-item">
+<p class="theme-version">
+  <!-- # L10n: Setting the PST URL as an argument as this does not need to be localized -->
+  Built with the <a href="https://pydata-sphinx-theme.readthedocs.io/en/stable/index.html">PyData Sphinx Theme</a> 0.22.0.
+</p></div>
+      
+    </div>
+  
+</div>
+
+  </footer>
+  </body>
+</html>

@@ -1,0 +1,791 @@
+<!DOCTYPE html>
+
+
+<html lang="en" data-content_root="../../../" >
+
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+    <title>Telecommuting Change &#8212; ActivitySim</title>
+  
+  
+  
+  <script data-cfasync="false">
+    document.documentElement.dataset.mode = localStorage.getItem("mode") || "";
+    document.documentElement.dataset.theme = localStorage.getItem("theme") || "";
+  </script>
+  <!--
+    this give us a css class that will be invisible only if js is disabled
+  -->
+  <noscript>
+    <style>
+      .pst-js-only { display: none !important; }
+
+    </style>
+  </noscript>
+  
+  <!-- Loaded before other Sphinx assets -->
+  <link href="../../../_static/styles/theme.css?digest=64cc4de3f052d77215f0" rel="stylesheet" />
+<link href="../../../_static/styles/pydata-sphinx-theme.css?digest=64cc4de3f052d77215f0" rel="stylesheet" />
+
+    <link rel="stylesheet" type="text/css" href="../../../_static/pygments.css?v=03e43079" />
+    <link rel="stylesheet" type="text/css" href="../../../_static/mystnb.11b39860a7a0cbfd473a3ad8a317855267ff0bd372690045ca344a6b62be495e.css" />
+    <link rel="stylesheet" type="text/css" href="../../../_static/autodoc_pydantic.css" />
+    <link rel="stylesheet" type="text/css" href="../../../_static/copybutton.css?v=76b2166b" />
+    <link rel="stylesheet" type="text/css" href="../../../_static/sphinx-design.min.css?v=95c83b7e" />
+    <link rel="stylesheet" type="text/css" href="../../../_static/theme_overrides.css?v=a9acb3ca" />
+  
+  <!-- So that users can add custom icons -->
+  <script defer src="../../../_static/scripts/fontawesome.js?digest=64cc4de3f052d77215f0"></script>
+  <!-- Pre-loaded scripts that we'll load fully later -->
+  <link rel="preload" as="script" href="../../../_static/scripts/bootstrap.js?digest=64cc4de3f052d77215f0" />
+<link rel="preload" as="script" href="../../../_static/scripts/pydata-sphinx-theme.js?digest=64cc4de3f052d77215f0" />
+
+    <script src="../../../_static/documentation_options.js?v=fe6484e1"></script>
+    <script src="../../../_static/doctools.js?v=9bcbadda"></script>
+    <script src="../../../_static/sphinx_highlight.js?v=dc90522c"></script>
+    <script src="../../../_static/clipboard.min.js?v=a7894cd8"></script>
+    <script src="../../../_static/copybutton.js?v=f281be69"></script>
+    <script src="../../../_static/design-tabs.js?v=f930bc37"></script>
+    <script>window.MathJax = {"options": {"processHtmlClass": "tex2jax_process|mathjax_process|math|output_area"}}</script>
+    <script defer="defer" src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+    <script>DOCUMENTATION_OPTIONS.pagename = 'users-guide/application-analysis-guide/telecommute-change/telecommute_change';</script>
+    <script>
+        DOCUMENTATION_OPTIONS.theme_version = '0.22.0';
+        DOCUMENTATION_OPTIONS.theme_switcher_json_url = 'https://activitysim.github.io/activitysim/switcher.json';
+        DOCUMENTATION_OPTIONS.theme_switcher_version_match = '1.6.1';
+        DOCUMENTATION_OPTIONS.show_version_warning_banner =
+            false;
+        </script>
+    <script>DOCUMENTATION_OPTIONS.search_as_you_type = false;</script>
+    <link rel="index" title="Index" href="../../../genindex.html" />
+    <link rel="search" title="Search" href="../../../search.html" />
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <meta name="docsearch:language" content="en"/>
+  <meta name="docsearch:version" content="1.6.1" />
+    <meta name="docbuild:last-update" content="Dec 17, 2026"/>
+  
+    
+    <script src="../../../_static/searchtools.js"></script>
+    <script src="../../../_static/language_data.js"></script>
+    <script src="../../../searchindex.js"></script>
+  
+  </head>
+  <body data-default-mode="">
+  
+  
+  <div id="pst-skip-link" class="skip-link d-print-none"><a href="#main-content">Skip to main content</a></div>
+
+  
+  <div id="pst-scroll-pixel-helper"></div>
+  
+  <button type="button" class="btn rounded-pill" id="pst-back-to-top">
+    <i class="fa-solid fa-arrow-up"></i>Back to top</button>
+  
+  
+  
+  
+  <dialog id="pst-search-dialog">
+    
+<form class="bd-search d-flex align-items-center"
+      action="../../../search.html"
+      method="get">
+  <i class="fa-solid fa-magnifying-glass"></i>
+  <input type="search"
+         class="form-control"
+         name="q"
+         placeholder="Search the docs ..."
+         aria-label="Search the docs ..."
+         autocomplete="off"
+         autocorrect="off"
+         autocapitalize="off"
+         spellcheck="false"/>
+  <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd>K</kbd></span>
+</form>
+  </dialog>
+
+  <div class="pst-async-banner-revealer d-none">
+  <aside id="bd-header-version-warning" class="d-none d-print-none" aria-label="Version warning"></aside>
+</div>
+
+  
+    <header id="pst-header" class="bd-header navbar navbar-expand-lg bd-navbar d-print-none">
+<div class="bd-header__inner bd-page-width">
+  <button type="button" class="pst-navbar-icon sidebar-toggle primary-toggle" aria-label="Site navigation">
+    <span class="fa-solid fa-bars"></span>
+  </button>
+  
+  
+  <div class="col-lg-3 navbar-header-items__start">
+    
+      <div class="navbar-item">
+
+  
+    
+  
+
+<a class="navbar-brand logo" href="../../../index.html">
+  
+  
+  
+  
+  
+  
+    <p class="title logo__title">ActivitySim</p>
+  
+</a></div>
+    
+  </div>
+  
+  <div class="col-lg-9 navbar-header-items">
+    
+    <div class="me-auto navbar-header-items__center">
+      
+        <div class="navbar-item">
+<nav>
+  <ul class="bd-navbar-elements navbar-nav">
+    
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../index.html">
+    Users Guide
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../dev-guide/index.html">
+    Developers
+  </a>
+</li>
+
+  </ul>
+</nav></div>
+      
+    </div>
+    
+    
+    <div class="navbar-header-items__end">
+      
+        <div class="navbar-item navbar-persistent--container">
+          
+
+<button type="button" class="btn search-button-field search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+ <i class="fa-solid fa-magnifying-glass"></i>
+ <span class="search-button__default-text">Search</span>
+ <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd class="kbd-shortcut__modifier">K</kbd></span>
+</button>
+        </div>
+      
+      
+        <div class="navbar-item">
+<div class="version-switcher__container dropdown pst-js-only">
+  <button id="pst-version-switcher-button-2"
+    type="button"
+    class="version-switcher__button btn btn-sm dropdown-toggle"
+    data-bs-toggle="dropdown"
+    aria-haspopup="listbox"
+    aria-controls="pst-version-switcher-list-2"
+    aria-label="Version switcher list"
+  >
+    Choose version  <!-- this text may get changed later by javascript -->
+    <span class="caret"></span>
+  </button>
+  <div id="pst-version-switcher-list-2"
+    class="version-switcher__menu dropdown-menu list-group-flush py-0"
+    role="listbox" aria-labelledby="pst-version-switcher-button-2">
+    <!-- dropdown will be populated by javascript on page load -->
+  </div>
+</div></div>
+      
+    </div>
+    
+  </div>
+  
+  
+    <div class="navbar-persistent--mobile">
+
+<button type="button" class="btn search-button-field search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+ <i class="fa-solid fa-magnifying-glass"></i>
+ <span class="search-button__default-text">Search</span>
+ <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd class="kbd-shortcut__modifier">K</kbd></span>
+</button>
+    </div>
+  
+
+  
+    <button type="button" class="pst-navbar-icon sidebar-toggle secondary-toggle" aria-label="On this page">
+      <span class="fa-solid fa-outdent"></span>
+    </button>
+  
+</div>
+
+    </header>
+  
+
+  <div class="bd-container">
+    <div class="bd-container__inner bd-page-width">
+      
+      
+      
+        
+      
+      <dialog id="pst-primary-sidebar-modal"></dialog>
+      <div id="pst-primary-sidebar" class="bd-sidebar-primary bd-sidebar hide-on-wide">
+        
+
+  
+  <div class="sidebar-header-items sidebar-primary__section">
+    
+    
+      <div class="sidebar-header-items__center">
+        
+          
+          
+            <div class="navbar-item">
+<nav>
+  <ul class="bd-navbar-elements navbar-nav">
+    
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../index.html">
+    Users Guide
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../dev-guide/index.html">
+    Developers
+  </a>
+</li>
+
+  </ul>
+</nav></div>
+          
+        
+      </div>
+    
+    
+    
+      <div class="sidebar-header-items__end">
+        
+          <div class="navbar-item">
+<div class="version-switcher__container dropdown pst-js-only">
+  <button id="pst-version-switcher-button-3"
+    type="button"
+    class="version-switcher__button btn btn-sm dropdown-toggle"
+    data-bs-toggle="dropdown"
+    aria-haspopup="listbox"
+    aria-controls="pst-version-switcher-list-3"
+    aria-label="Version switcher list"
+  >
+    Choose version  <!-- this text may get changed later by javascript -->
+    <span class="caret"></span>
+  </button>
+  <div id="pst-version-switcher-list-3"
+    class="version-switcher__menu dropdown-menu list-group-flush py-0"
+    role="listbox" aria-labelledby="pst-version-switcher-button-3">
+    <!-- dropdown will be populated by javascript on page load -->
+  </div>
+</div></div>
+        
+      </div>
+    
+  </div>
+  
+  
+  <div class="sidebar-primary-items__end sidebar-primary__section">
+      <div class="sidebar-primary-item">
+<div id="ethical-ad-placement"
+      class="flat"
+      data-ea-publisher="readthedocs"
+      data-ea-type="readthedocs-sidebar"
+      data-ea-manual="true">
+</div></div>
+  </div>
+
+
+      </div>
+      
+      <main id="main-content" class="bd-main" role="main">
+        
+        
+          <div class="bd-content">
+            <div class="bd-article-container">
+              
+              <div class="bd-header-article d-print-none">
+<div class="header-article-items header-article__inner">
+  
+    <div class="header-article-items__start">
+      
+        <div class="header-article-item">
+
+<nav aria-label="Breadcrumb" class="d-print-none">
+  <ul class="bd-breadcrumbs">
+    
+    <li class="breadcrumb-item breadcrumb-home">
+      <a href="../../../index.html" class="nav-link" aria-label="Home">
+        <i class="fa-solid fa-home"></i>
+      </a>
+    </li>
+    <li class="breadcrumb-item active" aria-current="page"><span class="ellipsis">Telecommuting Change</span></li>
+  </ul>
+</nav>
+</div>
+      
+    </div>
+  
+  
+</div>
+</div>
+              
+              
+              
+                
+<div id="searchbox"></div>
+                <article class="bd-article">
+                  
+  <section class="tex2jax_ignore mathjax_ignore" id="telecommuting-change">
+<h1>Telecommuting Change<a class="headerlink" href="#telecommuting-change" title="Link to this heading">#</a></h1>
+<p>Telecommuting has been on transportation planners’ and decision-makers’ minds since the start of the COVID-19 Pandemic in 2020, as the rapid increase in telecommuting at the onset of the pandemic resulted in drastic reductions in VMT and transit boardings, the latter of which hasn’t recovered in some places. At present, many employers are implementing policies requiring for their employees to return to the office, and thus planners would like to test the impacts of such on the transportation network. This guide will demonstrate how to set up an increased return-to-office scenario in ActivitySim.</p>
+<p>The following configuration files are changed in the scenario setup portion of this guide:</p>
+<div class="pst-scrollable-table-container"><table class="table">
+<thead>
+<tr class="row-odd"><th class="head"><p>File</p></th>
+<th class="head"><p>Description</p></th>
+<th class="head"><p>Changes</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>configs\resident\telecommute_frequency_coeffs.csv</p></td>
+<td><p>Telecommute frequency model coefficients</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">asc_1day</span></code>, <code class="docutils literal notranslate"><span class="pre">asc_23day</span></code>, and <code class="docutils literal notranslate"><span class="pre">asc_4day</span></code> adjusted iteratively until modeled telecommute shares match the target shares</p></td>
+</tr>
+<tr class="row-odd"><td><p>configs\resident\settings_mp.yaml</p></td>
+<td><p>Multiprocess run settings</p></td>
+<td><p>(Optional) Model steps after <code class="docutils literal notranslate"><span class="pre">telecommute_frequency</span></code> commented out of the <code class="docutils literal notranslate"><span class="pre">models</span></code> list and <code class="docutils literal notranslate"><span class="pre">resume_after:</span> <span class="pre">free_parking</span></code> set to speed up calibration iterations</p></td>
+</tr>
+<tr class="row-even"><td><p>configs\resident\settings.yaml</p></td>
+<td><p>Run settings</p></td>
+<td><p>(Optional) <code class="docutils literal notranslate"><span class="pre">tours</span></code> and <code class="docutils literal notranslate"><span class="pre">trips</span></code> blocks commented out of <code class="docutils literal notranslate"><span class="pre">output_tables</span></code> during calibration iterations</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>The following metrics are calculated in the analysis portion of this guide:</p>
+<div class="pst-scrollable-table-container"><table class="table">
+<thead>
+<tr class="row-odd"><th class="head"><p>Metric</p></th>
+<th class="head"><p>Output Table</p></th>
+<th class="head"><p>Field(s)</p></th>
+<th class="head"><p>Description</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>Daily Activity Pattern</p></td>
+<td><p>persons</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">cdap_activity</span></code>, <code class="docutils literal notranslate"><span class="pre">is_worker</span></code></p></td>
+<td><p>Share of persons (and of workers only) choosing the Mandatory, Nonmandatory, and Home activity patterns</p></td>
+</tr>
+<tr class="row-odd"><td><p>Trips by Purpose for Workers</p></td>
+<td><p>trips, persons</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">purpose</span></code>, <code class="docutils literal notranslate"><span class="pre">is_worker</span></code></p></td>
+<td><p>Number of trips by trip purpose made by workers</p></td>
+</tr>
+<tr class="row-even"><td><p>Time of Day Distribution</p></td>
+<td><p>trips</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">depart</span></code></p></td>
+<td><p>Share of trips departing in each half-hour time period, used to see whether the AM peak reemerges</p></td>
+</tr>
+<tr class="row-odd"><td><p>Average Distance to Work</p></td>
+<td><p>persons</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">distance_to_work</span></code></p></td>
+<td><p>Mean work distance for workers; expected to be unchanged since work location is modeled before telecommute frequency</p></td>
+</tr>
+<tr class="row-even"><td><p>Vehicle Miles Traveled</p></td>
+<td><p>trips</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">trip_mode</span></code>, <code class="docutils literal notranslate"><span class="pre">distance</span></code>, <code class="docutils literal notranslate"><span class="pre">weightTrip</span></code></p></td>
+<td><p>Occupancy-weighted auto trip distance summed over all auto trips</p></td>
+</tr>
+<tr class="row-odd"><td><p>Number of Transit Trips</p></td>
+<td><p>trips</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">trip_mode</span></code></p></td>
+<td><p>Count of trips using any transit mode</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>The following model steps should be most impacted by this change:</p>
+<ul class="simple">
+<li><p>Telecommute Frequency</p></li>
+<li><p>Coordinated Daily Activity Pattern</p></li>
+<li><p>Mandatory and Nonmandatory Tour Frequency</p></li>
+<li><p>Mandatory and Nonmandatory Tour Scheduling</p></li>
+</ul>
+<section id="setting-up-the-scenario">
+<h2>Setting up the Scenario<a class="headerlink" href="#setting-up-the-scenario" title="Link to this heading">#</a></h2>
+<p>ActivitySim has a telecommute frequency model, which is run early on in the model stream to estimate workers’ telecommute patterns that condition subsequent travel behavior choices (5 days/week is not an option as full-time telecommuters are determined in the work from home model). If one were to look at the telecommute frequency results for the SANDAG ABM3 Example model (which was estimated and calibrated using a combination of 2016 and 2022 data), they would see a share along the lines of this:</p>
+<div class="pst-scrollable-table-container"><table class="table">
+<thead>
+<tr class="row-odd"><th class="head"><p>Alternative</p></th>
+<th class="head"><p>Share of Workers</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>No Telecommuting</p></td>
+<td><p>75.8%</p></td>
+</tr>
+<tr class="row-odd"><td><p>Telecommuting 1 Day/Week</p></td>
+<td><p>4.9%</p></td>
+</tr>
+<tr class="row-even"><td><p>Telecommuting 2 Days/Week</p></td>
+<td><p>5.9%</p></td>
+</tr>
+<tr class="row-odd"><td><p>Telecommuting 3 Days/Week</p></td>
+<td><p>5.9%</p></td>
+</tr>
+<tr class="row-even"><td><p>Telecommuting 4 Days/Week</p></td>
+<td><p>7.4%</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>Because how often a person telecommutes is an output of the telecommute frequency model, the telecommute shares will need to be calibrated. The telecommute frequency in the SANDAG ABM3 Model has three calibration coefficients: one for telecommuting 1 day per week, one for telecommuting 2-3 days per week, and one for telecommuting 4 days per week (These values are set in the file configs\resident\telecommute_frequency_coeffs.csv). This means that the 2 days per week and 3 days per week categories need to be added together when calibrating (though not in application):</p>
+<div class="pst-scrollable-table-container"><table class="table">
+<thead>
+<tr class="row-odd"><th class="head"><p>Alternative</p></th>
+<th class="head"><p>Share of Workers</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>No Telecommuting</p></td>
+<td><p>75.8%</p></td>
+</tr>
+<tr class="row-odd"><td><p>Telecommuting 1 Day/Week</p></td>
+<td><p>4.9%</p></td>
+</tr>
+<tr class="row-even"><td><p>Telecommuting 2-3 Days/Week</p></td>
+<td><p>11.8%</p></td>
+</tr>
+<tr class="row-odd"><td><p>Telecommuting 4 Days/Week</p></td>
+<td><p>7.4%</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>The guide will calibrate the telecommute frequencies to the following shares, which represent a decreased telecommuting scenario:</p>
+<div class="pst-scrollable-table-container"><table class="table">
+<thead>
+<tr class="row-odd"><th class="head"><p>Alternative</p></th>
+<th class="head"><p>Share of Workers</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>No Telecommuting</p></td>
+<td><p>90.0%</p></td>
+</tr>
+<tr class="row-odd"><td><p>Telecommuting 1 Day/Week</p></td>
+<td><p>7.0%</p></td>
+</tr>
+<tr class="row-even"><td><p>Telecommuting 2-3 Days/Week</p></td>
+<td><p>2.0%</p></td>
+</tr>
+<tr class="row-odd"><td><p>Telecommuting 4 Days/Week</p></td>
+<td><p>1.0%</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>Utility equations in logit models can be calibrated to match a target share by adjusting the alternative-specific coefficient based on the difference between the target and modeled shares of choosers choosing that specific alternative. This adjustment is calculated as the natural logarithm of the ratio of the target share to the modeled share. It should be noted that the shares won’t match at first, so the process needs to be run iteratively. The next iteration’s coefficient cn+1 on a given iteration n is calculated as follows:</p>
+<div class="math notranslate nohighlight">
+\[c_{n+1}=c_{n}+\alpha\ln{(\frac{\hat{s}}{s_{n}})}\]</div>
+<p>Where $<span class="math notranslate nohighlight">\(\hat{s}\)</span><span class="math notranslate nohighlight">\( is the target share, \)</span><span class="math notranslate nohighlight">\(s_{n}\)</span><span class="math notranslate nohighlight">\( is the share for calibration iteration \)</span><span class="math notranslate nohighlight">\(n\)</span><span class="math notranslate nohighlight">\(, and \)</span><span class="math notranslate nohighlight">\(\alpha\)</span>$ is an optional factor to control how quickly convergence is reached (in this example it will be set to 1). This means that the coefficients for the first calibration iteration would be as follows:</p>
+<div class="pst-scrollable-table-container"><table class="table">
+<thead>
+<tr class="row-odd"><th class="head"><p>Alternative</p></th>
+<th class="head"><p>Target Share</p></th>
+<th class="head"><p>Modeled Share</p></th>
+<th class="head"><p>Adjustment</p></th>
+<th class="head"><p>Old Coefficient</p></th>
+<th class="head"><p>New Coefficient</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>No Telecommuting</p></td>
+<td><p>90.0%</p></td>
+<td><p>75.8%</p></td>
+<td><p></p></td>
+<td><p></p></td>
+<td><p></p></td>
+</tr>
+<tr class="row-odd"><td><p>Telecommuting 1 Day/Week</p></td>
+<td><p>7.0%</p></td>
+<td><p>4.9%</p></td>
+<td><p>0.357</p></td>
+<td><p>-2.549</p></td>
+<td><p>-2.192</p></td>
+</tr>
+<tr class="row-even"><td><p>Telecommuting 2-3 Days/Week</p></td>
+<td><p>2.0%</p></td>
+<td><p>11.8%</p></td>
+<td><p>-1.775</p></td>
+<td><p>-1.534</p></td>
+<td><p>-3.309</p></td>
+</tr>
+<tr class="row-odd"><td><p>Telecommuting 4 Days/Week</p></td>
+<td><p>1.0%</p></td>
+<td><p>7.4%</p></td>
+<td><p>-2.001</p></td>
+<td><p>-1.948</p></td>
+<td><p>-3.949</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>The user would then need to run ActivitySim with the following values set in configs\resident\telecommute_frequency_coeffs.csv:</p>
+<div class="pst-scrollable-table-container"><table class="table">
+<thead>
+<tr class="row-odd"><th class="head"><p>coefficient_name</p></th>
+<th class="head"><p>value</p></th>
+<th class="head"><p>constrain</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>asc_1day</p></td>
+<td><p>-2.192</p></td>
+<td><p>F</p></td>
+</tr>
+<tr class="row-odd"><td><p>asc_23day</p></td>
+<td><p>-3.309</p></td>
+<td><p>F</p></td>
+</tr>
+<tr class="row-even"><td><p>asc_4day</p></td>
+<td><p>-3.949</p></td>
+<td><p>F</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>As the telecommute frequency model is relatively early in the model stream, one can save time while calibrating by skipping the remaining model steps. This can be done by commenting out the model steps from <code class="docutils literal notranslate"><span class="pre">cdap_simulate</span></code> to <code class="docutils literal notranslate"><span class="pre">parking_location</span></code>, <code class="docutils literal notranslate"><span class="pre">write_trip_matrices</span></code> in the <code class="docutils literal notranslate"><span class="pre">models</span></code> list in configs\resident\settings_mp.yaml, and the blocks defining the output <code class="docutils literal notranslate"><span class="pre">tours</span></code> and <code class="docutils literal notranslate"><span class="pre">trips</span></code> tables in the <code class="docutils literal notranslate"><span class="pre">output_tables</span></code> section of configs\resident\settings.yaml. To speed up each calibration even further, one can set <code class="docutils literal notranslate"><span class="pre">resume_after:</span> <span class="pre">free_parking</span></code> in settings_mp.yaml to skip all of the prior steps and read them in from the saved pipeline (assuming <code class="docutils literal notranslate"><span class="pre">cleanup_pipeline_after_run</span></code> is set to be <code class="docutils literal notranslate"><span class="pre">False</span></code>).</p>
+<p>With each successive iteration the modeled share should get closer and closer to the target share. The convergence criteria can be determined based on the difference between the modeled share and the target share or the change in the coefficient value from one iteration to the next. For example, if the coefficient change from one iteration to the next is less than 0.05, then that would likely indicate sufficient convergence. Once the coefficient has converged, the user can run the full model to estimate the impact of increased returning to the office on the transportation system and people’s overall travel behavior.</p>
+</section>
+<section id="analyzing-the-results">
+<h2>Analyzing the Results<a class="headerlink" href="#analyzing-the-results" title="Link to this heading">#</a></h2>
+<p>The following code blocks demonstrate how to calculate key metrics from the model outputs. They all assume that the ActivitySim output files will be read in as a data frame where the name will be the same as the file name but without the prefix or the file extension (e.g. final_trips.csv will be read as trips). Each of these metrics could be compared between baseline and test runs to estimate the impact of the change.</p>
+<section id="daily-activity-pattern">
+<h3>Daily Activity Pattern<a class="headerlink" href="#daily-activity-pattern" title="Link to this heading">#</a></h3>
+<p>One model result that one would expect to change from a decrease in teleworking is the daily activity pattern. One would expect the use of the “Mandatory” activity pattern to increase and the “Nonmandatory” and “Home” patterns to decrease. For both the baseline and the test runs, one can calculate the share of people choosing each day pattern with the following block of code:</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">dap_share</span> <span class="o">=</span> <span class="n">persons</span><span class="p">[</span><span class="s2">"cdap_activity"</span><span class="p">]</span><span class="o">.</span><span class="n">value_counts</span><span class="p">(</span><span class="n">normalize</span> <span class="o">=</span> <span class="kc">True</span><span class="p">)</span>
+</pre></div>
+</div>
+<p>However, one may want to only look at the workers, as the activity pattern of nonworkers should be generally the same between the two scenarios (though intra-household interactions may change the patterns of some of the non-workers):</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">worker_dap_share</span> <span class="o">=</span> <span class="n">persons</span><span class="o">.</span><span class="n">query</span><span class="p">(</span><span class="s2">"is_worker"</span><span class="p">)[</span><span class="s2">"cdap_activity"</span><span class="p">]</span><span class="o">.</span><span class="n">value_counts</span><span class="p">(</span><span class="n">normalize</span> <span class="o">=</span> <span class="kc">True</span><span class="p">)</span>
+</pre></div>
+</div>
+</section>
+<section id="trips-by-purpose-for-workers">
+<h3>Trips by Purpose for Workers<a class="headerlink" href="#trips-by-purpose-for-workers" title="Link to this heading">#</a></h3>
+<p>A change in telecommute frequency would likely result in a change in the number of tours by purpose for workers. If a worker is teleworking, that gives them more flexibility in their ability to make nonmandatory travel, so one could expect trips within those purposes to increase when comparing to a baseline run. The following calculates the number of trips by purpose for workers:</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">trips</span><span class="p">[</span><span class="s2">"is_worker"</span><span class="p">]</span> <span class="o">=</span> <span class="n">persons</span><span class="o">.</span><span class="n">set_index</span><span class="p">(</span><span class="s2">"person_id"</span><span class="p">)[</span><span class="s2">"is_worker"</span><span class="p">]</span><span class="o">.</span><span class="n">reindex</span><span class="p">(</span><span class="n">trips</span><span class="p">[</span><span class="s2">"person_id"</span><span class="p">])</span>
+<span class="n">trips_by_workers</span> <span class="o">=</span> <span class="n">trips</span><span class="o">.</span><span class="n">query</span><span class="p">(</span><span class="s2">"is_worker"</span><span class="p">)</span>
+<span class="n">worker_trips_by_purpose</span> <span class="o">=</span> <span class="n">trips_by_workers</span><span class="p">[</span><span class="s2">"purpose"</span><span class="p">]</span><span class="o">.</span><span class="n">value_counts</span><span class="p">()</span>
+</pre></div>
+</div>
+</section>
+<section id="time-of-day-distribution">
+<h3>Time of Day Distribution<a class="headerlink" href="#time-of-day-distribution" title="Link to this heading">#</a></h3>
+<p>Decreased telecommuting should have a strong impact on the time of day distribution. It was observed in multiple places that the AM travel peak effectively disappeared in the years immediately following the onset of the COVID-19 pandemic, so one could reasonably guess that 9-5 workers largely returning to the office would result in that peak reemerging. The time of the trip is stored in the <code class="docutils literal notranslate"><span class="pre">depart</span></code> field of the trips file and is coded in a half-hour bin starting at 3 AM, with time period 1 being 3-3:30 AM, time period 2 being 3:30-4 AM, and so forth. One can group the number of trips by time period and sort them in order. Comparing the <code class="docutils literal notranslate"><span class="pre">trips_by_time_period</span></code> series between the baseline run and the test run will allow the analyst to see if the AM peak returned.</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">trips_by_time_period</span> <span class="o">=</span> <span class="n">trips</span><span class="p">[</span><span class="s2">"depart"</span><span class="p">]</span><span class="o">.</span><span class="n">value_counts</span><span class="p">(</span><span class="n">normalize</span> <span class="o">=</span> <span class="kc">True</span><span class="p">)</span><span class="o">.</span><span class="n">sort_index</span><span class="p">()</span>
+</pre></div>
+</div>
+</section>
+<section id="average-distance-to-work">
+<h3>Average Distance to Work<a class="headerlink" href="#average-distance-to-work" title="Link to this heading">#</a></h3>
+<p>The work location model is run before the telecommute frequency, so one should expect it should not change. However, one may want to check its results to ensure that it doesn’t change. The following code block calculates that:</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">avg_dist_to_work</span> <span class="o">=</span> <span class="n">persons</span><span class="p">[</span><span class="s2">"distance_to_work"</span><span class="p">]</span><span class="o">.</span><span class="n">mean</span><span class="p">()</span>
+</pre></div>
+</div>
+</section>
+<section id="vehicle-miles-traveled">
+<h3>Vehicle Miles Traveled<a class="headerlink" href="#vehicle-miles-traveled" title="Link to this heading">#</a></h3>
+<p>While the true modeled VMT requires assignment to be run, one can get a reasonable estimate via the ActivitySim outputs. The output trips table in the SANDAG ABM3 example actually includes fields called <code class="docutils literal notranslate"><span class="pre">distance</span></code> and <code class="docutils literal notranslate"><span class="pre">weightTrip</span></code>, which are created in the preprocessor for writing the outputs (write_trip_matrices_annotate_trips_preprocessor.csv). The <code class="docutils literal notranslate"><span class="pre">distance</span></code> field is created by <a class="reference external" href="https://github.com/ActivitySim/sandag-abm3-example/blob/main/configs/resident/write_trip_matrices_annotate_trips_preprocessor.csv#L5">reading in the distance skim value</a> and the <code class="docutils literal notranslate"><span class="pre">weightTrip</span></code> field is a weight that <a class="reference external" href="https://github.com/ActivitySim/sandag-abm3-example/blob/main/configs/resident/write_trip_matrices_annotate_trips_preprocessor.csv#L7">factors in the occupancy</a>. The following lines of code compute the VMT using those particular fields:</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">auto_modes</span> <span class="o">=</span> <span class="p">[</span><span class="s2">"DRIVEALONE"</span><span class="p">,</span> <span class="s2">"SHARED2"</span><span class="p">,</span> <span class="s2">"SHARED3"</span><span class="p">,</span> <span class="s2">"TNC_SINGLE"</span><span class="p">,</span> <span class="s2">"TNC_SHARED"</span><span class="p">,</span> <span class="s2">"TAXI"</span><span class="p">]</span>
+<span class="n">auto_trips</span> <span class="o">=</span> <span class="n">trips</span><span class="p">[[</span><span class="s2">"trip_mode"</span><span class="p">,</span> <span class="s2">"distance"</span><span class="p">,</span> <span class="s2">"weightTrip"</span><span class="p">]]</span><span class="o">.</span><span class="n">query</span><span class="p">(</span><span class="s2">"trip_mode in @auto_modes"</span><span class="p">)</span>
+<span class="n">vmt</span> <span class="o">=</span> <span class="p">(</span><span class="n">auto_trips</span><span class="p">[</span><span class="s2">"distance"</span><span class="p">]</span> <span class="o">*</span> <span class="n">auto_trips</span><span class="p">[</span><span class="s2">"weightTrip"</span><span class="p">]())</span><span class="o">.</span><span class="n">sum</span><span class="p">()</span>
+</pre></div>
+</div>
+</section>
+<section id="number-of-transit-trips">
+<h3>Number of Transit Trips<a class="headerlink" href="#number-of-transit-trips" title="Link to this heading">#</a></h3>
+<p>As previously mentioned, teleworking has generally seen a decrease in transit usage. Analysts may want to estimate the impact of return to office on the number of transit trips for purposes such as revenue forecasting. The following code block demonstrates how to calculate the number of transit trips for a given run. One can compare the value of the <code class="docutils literal notranslate"><span class="pre">transit_trips</span></code> series between the test run and a baseline run to get an estimate in the increase, though results from transit assignment would be needed for more detailed calculation, such as boardings on specific lines.</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">transit_modes</span> <span class="o">=</span> <span class="p">[</span>
+  <span class="s2">"WALK_LOC"</span><span class="p">,</span> <span class="s2">"WALK_PRM"</span><span class="p">,</span> <span class="s2">"WALK_MIX"</span><span class="p">,</span>
+  <span class="s2">"PNR_LOC"</span><span class="p">,</span> <span class="s2">"PNR_PRM"</span><span class="p">,</span> <span class="s2">"PNR_MIX"</span><span class="p">,</span>
+  <span class="s2">"KNR_LOC"</span><span class="p">,</span> <span class="s2">"KNR_PRM"</span><span class="p">,</span> <span class="s2">"KNR_MIX"</span><span class="p">,</span>
+  <span class="s2">"TNC_LOC"</span><span class="p">,</span> <span class="s2">"TNC_PRM"</span><span class="p">,</span> <span class="s2">"TNC_MIX"</span>
+<span class="p">]</span>
+<span class="n">transit_trips</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">trips</span><span class="o">.</span><span class="n">query</span><span class="p">(</span><span class="s2">"trip_mode in @transit_modes"</span><span class="p">))</span>
+</pre></div>
+</div>
+</section>
+</section>
+<section id="summary">
+<h2>Summary<a class="headerlink" href="#summary" title="Link to this heading">#</a></h2>
+<p>The impacts of returning to the office are something that is on the mind of many transportation planners as we move into the late 2020s. Many employers want to have their employees work from an office more, which will result in an increase in travel to work and increased strain on the transportation network that needs to be planned for. ActivitySim is capable of modeling a change in telecommuting with its Telecommute Frequency model component, though it takes more effort than simply changing a few model inputs. Because how often people telecommute is an output of that model, this guide calibrated the alternative-specific constants iteratively until the modeled shares matched the target shares, using <code class="docutils literal notranslate"><span class="pre">resume_after</span></code> and a shortened model list to make each iteration fast. The full model was then run to estimate the impact on daily activity patterns, trips by purpose, time of day, VMT, and transit trips. The remainder of this section compares the different approaches for adjusting telecommute frequency and lists some caveats to keep in mind when interpreting the results.</p>
+<section id="approaches-for-adjusting-telecommute-frequency">
+<h3>Approaches for Adjusting Telecommute Frequency<a class="headerlink" href="#approaches-for-adjusting-telecommute-frequency" title="Link to this heading">#</a></h3>
+<p>The guide used iterative calibration of the alternative-specific constants, but there are other ways to represent a change in telecommuting. Each has trade-offs, and the right choice depends on how much is known about <em>who</em> is returning to the office and how much effort is available.</p>
+<div class="pst-scrollable-table-container"><table class="table">
+<thead>
+<tr class="row-odd"><th class="head"><p>Approach</p></th>
+<th class="head"><p>Pros</p></th>
+<th class="head"><p>Cons</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><strong>Iteratively calibrating the alternative-specific constants</strong> (used in this guide)</p></td>
+<td><p>Preserves the behavioral structure of the model: the relative likelihood of telecommuting across occupations, industries, incomes, and household types is retained, and only the overall level shifts. Uses the model’s existing calibration mechanism, so no new configuration files or expressions are needed. Easy to explain and reproduce.</p></td>
+<td><p>Requires several model iterations, even with the shortened model list. The adjustment is uniform across all workers, so if return-to-office policies apply only to certain employers or sectors the resulting distribution of who telecommutes may not be realistic. Target shares must be chosen carefully and be consistent with the work-from-home model. Coefficient categories (e.g., the combined 2-3 day constant) may not align with the categories in the target data.</p></td>
+</tr>
+<tr class="row-odd"><td><p><strong>Adjusting coefficients on specific explanatory variables</strong> (e.g., industry, occupation, income, or distance to work)</p></td>
+<td><p>Allows the change to be targeted at the workers who are actually affected, which is more realistic for sector-specific return-to-office policies and produces a more defensible distribution of impacts across the region.</p></td>
+<td><p>Requires data or assumptions about which segments change and by how much, and a good understanding of the utility expressions. Can still require iteration to hit an aggregate target. Changes to estimated coefficients (as opposed to constants) are harder to justify and should be documented clearly as scenario assumptions.</p></td>
+</tr>
+<tr class="row-even"><td><p><strong>Adding a scenario-specific variable to the utility expressions</strong> (e.g., a return-to-office indicator by employer type or workplace zone)</p></td>
+<td><p>Keeps the calibrated base-year model intact and makes the scenario assumption explicit and switchable. Supports testing multiple policy intensities by changing one value.</p></td>
+<td><p>Requires editing the specification and coefficient files and possibly the preprocessor, which is more invasive than changing constants. The new variable’s coefficient is itself an assumption that must be calibrated or asserted.</p></td>
+</tr>
+<tr class="row-odd"><td><p><strong>Overriding the model output directly</strong> (e.g., assigning telecommute frequency deterministically or by random assignment in a preprocessor)</p></td>
+<td><p>Hits the target shares exactly in a single run with no iteration. Useful for a quick sensitivity test.</p></td>
+<td><p>Breaks the behavioral relationship between worker characteristics and telecommute choice, so downstream results may be inconsistent with how the model was estimated. Not reproducible by rerunning the model component, and the override must be maintained separately from the model configuration. Generally not recommended for results that will be reported.</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>Regardless of approach, the telecommute frequency model applies only to workers who were not assigned to work from home full time by the work-from-home model. If the scenario is also expected to reduce full-time working from home, that model needs to be calibrated as well, and the targets for the two models should be developed together so that the combined distribution is consistent.</p>
+</section>
+<section id="caveats-in-interpreting-the-metrics">
+<h3>Caveats in Interpreting the Metrics<a class="headerlink" href="#caveats-in-interpreting-the-metrics" title="Link to this heading">#</a></h3>
+<ul class="simple">
+<li><p><strong>Shares are of in-office workers, not all workers or all persons.</strong> The telecommute frequency shares and calibration targets exclude full-time work-from-home workers, non-workers, and in some implementations part-time or student workers. Make sure the target shares and the modeled shares are computed over the same population, and be explicit about that denominator when reporting results.</p></li>
+<li><p><strong>The calibration applies a uniform shift.</strong> With constant-only calibration, the model determines which workers stop telecommuting based on its existing utilities. If the real-world change is concentrated in certain sectors (e.g., public sector or large employers), the modeled spatial and demographic distribution of the impact, and therefore the location of the resulting VMT and transit changes, may differ from reality.</p></li>
+<li><p><strong>Compare rates, not just counts, where the base changes.</strong> The trips-by-purpose metric is a count, and the time-of-day metric is a share. A change in the number of mandatory trips also changes the base for the time-of-day shares, so a shift in the AM peak share may partly reflect added work trips rather than retiming of existing trips. Reporting counts and shares side by side, and segmenting by purpose or mode, helps separate these effects.</p></li>
+<li><p><strong>Non-workers can change too.</strong> Although the daily activity patterns of non-workers are expected to be similar between runs, the coordinated daily activity pattern model accounts for intra-household interactions, and joint tours and escorting can change when a worker’s schedule changes. Filtering to workers isolates the direct effect but will miss these secondary effects.</p></li>
+<li><p><strong>Average distance to work should not change, and if it does, something is wrong.</strong> The work location model runs before telecommute frequency, so a difference between runs indicates that upstream steps were rerun with different inputs, a different random seed, or a configuration change. Using <code class="docutils literal notranslate"><span class="pre">resume_after</span></code> to read the upstream results from the baseline pipeline guarantees consistency.</p></li>
+<li><p><strong>The VMT estimate is not assigned VMT.</strong> The VMT calculation uses skim distances from the baseline network and does not include congestion feedback. A large return-to-office shift would in reality increase congestion, which would in turn affect time of day and mode choice. Without rerunning assignment and feeding updated skims back in, those second-order effects are not captured and the VMT change is likely a demand-side upper bound. The estimate also excludes commercial, external, and non-resident travel.</p></li>
+<li><p><strong>Transit trips are not boardings.</strong> The transit trip count is a person-trip count from the trips table and does not account for transfers, line-level loading, or capacity. Transit assignment is needed for ridership and revenue forecasts at the route level.</p></li>
+<li><p><strong>Simulation noise.</strong> ActivitySim is a microsimulation, and differences between runs can arise from random draws alone. Because the calibrated scenario changes choices early in the model stream, the sequence of downstream random draws changes for affected households. Confirm that the reported differences are larger than typical run-to-run variation, for example by comparing runs with different random seeds.</p></li>
+<li><p><strong>The behavioral relationships were estimated on historical data.</strong> The SANDAG ABM3 example was estimated and calibrated on 2016 and 2022 data. The relationship between telecommuting and other travel choices (e.g., how much non-mandatory travel a telecommuter makes) reflects the conditions in those years and may not hold under a very different telecommuting regime. Results from scenarios that are far from the calibrated shares should be interpreted with additional caution.</p></li>
+</ul>
+</section>
+</section>
+</section>
+
+
+                </article>
+              
+              
+              
+              
+              
+                <footer class="prev-next-footer d-print-none">
+                  
+<div class="prev-next-area">
+</div>
+                </footer>
+              
+            </div>
+            
+            
+              
+                <dialog id="pst-secondary-sidebar-modal"></dialog>
+                <div id="pst-secondary-sidebar" class="bd-sidebar-secondary bd-toc"><div class="sidebar-secondary-items sidebar-secondary__inner">
+
+
+  <div class="sidebar-secondary-item">
+<div
+    id="pst-page-navigation-heading-2"
+    class="page-toc tocsection onthispage">
+    <i class="fa-solid fa-list"></i> On this page
+  </div>
+  <nav id="pst-page-toc-nav" class="page-toc" aria-labelledby="pst-page-navigation-heading-2">
+    <ul class="pst-show_toc_level nav section-nav flex-column">
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#setting-up-the-scenario">Setting up the Scenario</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#analyzing-the-results">Analyzing the Results</a><ul class="nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#daily-activity-pattern">Daily Activity Pattern</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#trips-by-purpose-for-workers">Trips by Purpose for Workers</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#time-of-day-distribution">Time of Day Distribution</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#average-distance-to-work">Average Distance to Work</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#vehicle-miles-traveled">Vehicle Miles Traveled</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#number-of-transit-trips">Number of Transit Trips</a></li>
+</ul>
+</li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#summary">Summary</a><ul class="nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#approaches-for-adjusting-telecommute-frequency">Approaches for Adjusting Telecommute Frequency</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#caveats-in-interpreting-the-metrics">Caveats in Interpreting the Metrics</a></li>
+</ul>
+</li>
+</ul>
+  </nav></div>
+
+  <div class="sidebar-secondary-item">
+
+  <div class="tocsection sourcelink">
+    <a href="../../../_sources/users-guide/application-analysis-guide/telecommute-change/telecommute_change.md.txt">
+      <i class="fa-solid fa-file-lines"></i> Show Source
+    </a>
+  </div>
+</div>
+
+</div></div>
+              
+            
+          </div>
+          <footer class="bd-footer-content">
+            
+          </footer>
+        
+      </main>
+    </div>
+  </div>
+  
+  <!-- Scripts loaded after <body> so the DOM is not blocked -->
+  <script defer src="../../../_static/scripts/bootstrap.js?digest=64cc4de3f052d77215f0"></script>
+<script defer src="../../../_static/scripts/pydata-sphinx-theme.js?digest=64cc4de3f052d77215f0"></script>
+
+  <footer class="bd-footer">
+<div class="bd-footer__inner bd-page-width">
+  
+    <div class="footer-items__start">
+      
+        <div class="footer-item"><!-- This will display the version of the docs -->
+<p class="last-updated">
+ActivitySim 1.6.1.dev68+g7a1b2a475, documentation last updated Dec 17, 2026.<br/>
+</p></div>
+      
+        <div class="footer-item">
+
+  <p class="sphinx-version">
+    Created using <a href="https://www.sphinx-doc.org/">Sphinx</a> 8.2.3.
+  </p>
+</div>
+      
+    </div>
+  
+  
+  
+    <div class="footer-items__end">
+      
+        <div class="footer-item">
+<p class="theme-version">
+  <!-- # L10n: Setting the PST URL as an argument as this does not need to be localized -->
+  Built with the <a href="https://pydata-sphinx-theme.readthedocs.io/en/stable/index.html">PyData Sphinx Theme</a> 0.22.0.
+</p></div>
+      
+    </div>
+  
+</div>
+
+  </footer>
+  </body>
+</html>

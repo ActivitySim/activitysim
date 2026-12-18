@@ -4,6 +4,8 @@ from activitysim.core.workflow import State
 
 
 def test_parquet_resume_truncates_checkpoint_inventory(tmp_path):
+    (tmp_path / "configs").mkdir()
+    (tmp_path / "data").mkdir()
     state = State.make_default(
         tmp_path,
         settings={"checkpoint_format": "parquet"},

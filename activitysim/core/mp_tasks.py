@@ -2156,13 +2156,12 @@ def get_run_list(state: workflow.State):
                         or resume_after in multiprocess_steps[istep]["models"]
                     )
                     multiprocess_steps[istep]["resume_after"] = resume_after
-                    if (
-                        resume_after == multiprocess_steps[istep]["models"][-1]
-                        and istep + 1 < len(multiprocess_steps)
-                    ):
-                        multiprocess_steps[istep + 1]["resume_after"] = (
-                            multiprocess_steps[istep]["name"]
-                        )
+                    if resume_after == multiprocess_steps[istep]["models"][
+                        -1
+                    ] and istep + 1 < len(multiprocess_steps):
+                        multiprocess_steps[istep + 1][
+                            "resume_after"
+                        ] = multiprocess_steps[istep]["name"]
 
     # - write run list to output dir
     # use log_file_path so we use (optional) log subdir and prefix process name

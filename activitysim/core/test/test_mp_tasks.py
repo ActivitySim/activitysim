@@ -91,19 +91,30 @@ def test_resume_after_step_end_uses_coalesced_checkpoint(
     assert run_list["multiprocess_steps"][resume_step_index + 1]["resume_after"] == (
         run_list["multiprocess_steps"][resume_step_index]["name"]
     )
-    assert next(
-        step["resume_after"]
-        for step in run_list["multiprocess_steps"]
-        if step["name"] == next_step
-    ) == run_list["multiprocess_steps"][resume_step_index]["name"]
-    assert breadcrumbs[run_list["multiprocess_steps"][resume_step_index]["name"]][
-        "coalesce"
-    ] is True
+    assert (
+        next(
+            step["resume_after"]
+            for step in run_list["multiprocess_steps"]
+            if step["name"] == next_step
+        )
+        == run_list["multiprocess_steps"][resume_step_index]["name"]
+    )
+    assert (
+        breadcrumbs[run_list["multiprocess_steps"][resume_step_index]["name"]][
+            "coalesce"
+        ]
+        is True
+    )
 
 
 def test_resume_after_middle_model_reruns_remaining_step_models(tmp_path):
     state = make_test_state(tmp_path)
-    state.settings.models = ["av_ownership", "trip_mode_choice", "parking_location", "write_tables"]
+    state.settings.models = [
+        "av_ownership",
+        "trip_mode_choice",
+        "parking_location",
+        "write_tables",
+    ]
     state.settings.multiprocess = True
     state.settings.num_processes = 1
     state.settings.resume_after = "trip_mode_choice"

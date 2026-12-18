@@ -29,4 +29,3 @@ def test_parquet_resume_truncates_checkpoint_inventory(tmp_path):
         assert state.get_dataframe("sample")["value"].tolist() == [1]
     finally:
         state.checkpoint.close_store()
-        

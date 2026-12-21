@@ -252,3 +252,113 @@ def test_trim_unused_columns_extensionless_preprocessor_spec(
     assert "tour_id" in trimmed_tours.columns
     assert "tour_type" in trimmed_tours.columns
     assert "unused_tour_column" not in trimmed_tours.columns
+
+
+@pytest.mark.parametrize(
+    ("table_name", "classification", "source_column", "settings"),
+    [
+        (
+            "trips",
+            "AGGREGATE",
+            "trip_mode",
+            {"map": {"WALK": "active", "BIKE": "active", "DRIVEALONEFREE": "auto"}},
+        ),
+        ("tours", "AGGREGATE", "tour_mode", {"map": {"WALK_LRF": "transit"}}),
+        (
+            "trips",
+            "BIN",
+            "trip_num",
+            {
+                "type": "manual_breaks",
+                "bin_breaks": [-1, 1, 1000000],
+                "bin_labels": ["first", "later"],
+            },
+        ),
+        (
+            "tours",
+            "BIN",
+            "duration",
+            {
+                "type": "manual_breaks",
+                "bin_breaks": [-1, 12, 1000000],
+                "bin_labels": ["short", "long"],
+            },
+        ),
+    ],
+)
+def test_summarize_trim_preserves_unmerged_classification_columns(
+    initialize_pipeline: workflow.State,
+    monkeypatch,
+    tmp_path: Path,
+    table_name: str,
+    classification: str,
+    source_column: str,
+    settings: dict,
+):
+    from activitysim.abm.models.summarize import SummarizeSettings
+
+    state = initialize_pipeline
+    monkeypatch.setattr(state.settings, "duplicate_step_execution", "allow")
+    spec_path = tmp_path / "classification_spec.csv"
+    label = (
+        "broad_mode"
+        if table_name == "trips" and classification == "AGGREGATE"
+        else "category"
+    )
+    pd.DataFrame(
+        {
+            "Output": ["classified_counts"],
+            "Expression": [
+                f"{table_name}.groupby('{label}', observed=True).size()"
+                ".rename('count').reset_index()"
+            ],
+        }
+    ).to_csv(spec_path, index=False)
+    filesystem_type = type(state.filesystem)
+    get_config_file_path = filesystem_type.get_config_file_path
+    monkeypatch.setattr(
+        filesystem_type,
+        "get_config_file_path",
+        lambda filesystem, name, *args, **kwargs: (
+            spec_path
+            if name == spec_path.name
+            else get_config_file_path(filesystem, name, *args, **kwargs)
+        ),
+    )
+
+    outputs = []
+    for drop_unused in (False, True):
+        model_settings = SummarizeSettings(
+            SPECIFICATION=spec_path.name,
+            OUTPUT=f"classification_{table_name}_{classification}_{drop_unused}",
+            EXPORT_PIPELINE_TABLES=False,
+            DROP_UNUSED_COLUMNS=drop_unused,
+            **{
+                table_name: {
+                    classification: [
+                        {"column": source_column, "label": label, **settings}
+                    ]
+                }
+            },
+        )
+        monkeypatch.setattr(
+            SummarizeSettings,
+            "read_settings_file",
+            classmethod(lambda cls, *args, **kwargs: model_settings),
+        )
+        state.run.summarize()
+        outputs.append(
+            pd.read_csv(
+                state.get_output_file_path(
+                    os.path.join(model_settings.OUTPUT, "classified_counts.csv")
+                )
+            )
+        )
+
+    assert not outputs[0].empty
+    pd.testing.assert_frame_equal(outputs[0], outputs[1])
+    if table_name == "trips" and classification == "AGGREGATE":
+        trips = pd.read_csv(state.filesystem.get_data_file_path("trips.csv"))
+        counts = outputs[1].set_index("broad_mode")["count"]
+        assert counts["active"] == trips["trip_mode"].isin(["WALK", "BIKE"]).sum()
+        assert counts["auto"] == (trips["trip_mode"] == "DRIVEALONEFREE").sum()

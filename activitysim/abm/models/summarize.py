@@ -240,7 +240,14 @@ def trim_unused_columns(
     keep |= {"origin", "destination"}
     keep |= {i.removesuffix(s) for i in identifiers for s in ("_trip", "_tour")}
 
-    for table_name in ("persons_merged", "trips_merged", "tours_merged", "land_use"):
+    for table_name in (
+        "persons_merged",
+        "trips",
+        "trips_merged",
+        "tours",
+        "tours_merged",
+        "land_use",
+    ):
         meta = getattr(model_settings, table_name, None) or {}
         for slicer in (meta.get("AGGREGATE") or []) + (meta.get("BIN") or []):
             keep.add(slicer["column"])

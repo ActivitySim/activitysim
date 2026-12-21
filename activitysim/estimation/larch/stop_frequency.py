@@ -222,7 +222,7 @@ def stop_frequency_model(
             spec,
             "Label",
             dict(zip(alt_names, alt_codes)),
-            x_validator=chooser_data if stored else None,
+            x_validator=chooser_data,
             expr_col="Expression",
             constants=settings.get("CONSTANTS"),
             stored_expressions=stored,

@@ -127,7 +127,7 @@ def schedule_choice_model(
             x_col="Label",
             p_col=spec.columns[-1],
             ignore_x=("local_dist",),
-            x_validator=columns if stored else None,
+            x_validator=columns,
             expr_col="Expression",
             constants=settings.get("CONSTANTS"),
             stored_expressions=stored,
@@ -143,7 +143,7 @@ def schedule_choice_model(
             x_col="Label",
             p_col=spec.columns[-1],
             ignore_x=("local_dist",),
-            x_validator=columns if stored else None,
+            x_validator=columns,
             expr_col="Expression",
             constants=settings.get("CONSTANTS"),
             stored_expressions=stored,
@@ -154,7 +154,7 @@ def schedule_choice_model(
             x_col=label_column_name,
             p_col=SEGMENT_IDS,
             ignore_x=("local_dist",),
-            x_validator=columns if stored else None,
+            x_validator=columns,
             expr_col="Expression",
             constants=settings.get("CONSTANTS"),
             stored_expressions=stored,
@@ -192,8 +192,13 @@ def schedule_choice_model(
     unavail_coefs = coefficients.query("(constrain == 'T') & (value < -900)").index
     unavail_data = [i.data for i in m.utility_ca if i.param in unavail_coefs]
 
+    d_ca = lx.Dataset.construct.from_idca(x_ca)
     if "mode_choice_logsum" in x_ca and not len(unavail_data):
-        joint_avail = "~(mode_choice_logsum_missing)"
+        # Larch can collapse invariant logsums to one value per chooser.
+        # Use a direct availability column so a compiled negation from one
+        # scheduling model is never reused for a different array shape.
+        joint_avail = "mode_choice_logsum_available"
+        d_ca[joint_avail] = d_ca["mode_choice_logsum"].notnull()
     elif len(unavail_data):
         joint_unavail = "|".join(f"({i}>0)" for i in unavail_data)
         joint_avail = f"~({joint_unavail})"
@@ -201,11 +206,6 @@ def schedule_choice_model(
         joint_avail = None
 
     # d = DataFrames(co=x_co, ca=x_ca, av=joint_avail)  # larch 5.7
-    d_ca = lx.Dataset.construct.from_idca(x_ca)
-    if joint_avail == "~(mode_choice_logsum_missing)":
-        tmp = np.isnan(d_ca["mode_choice_logsum"])
-        tmp = tmp.drop_vars(tmp.coords)
-        d_ca = d_ca.assign(mode_choice_logsum_missing=tmp)
     d_co = lx.Dataset.construct.from_idco(x_co)
     d = d_ca.merge(d_co)
     # if joint_avail is not None:

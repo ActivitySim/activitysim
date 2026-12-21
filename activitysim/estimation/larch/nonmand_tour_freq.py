@@ -14,6 +14,7 @@ from .general import (
     apply_coefficients,
     cv_to_ca,
     linear_utility_from_spec,
+    original_expressions,
     remove_apostrophes,
 )
 
@@ -294,6 +295,9 @@ def nonmand_tour_freq_model(
     # deduplicate rows in alt_def
     alt_def = alt_def[~alt_def.index.duplicated(keep="first")]
 
+    stored = original_expressions(
+        data.edb_directory, "non_mandatory_tour_frequency", strip_apostrophes=True
+    )
     m = {}
     for segment_name in segment_names:
         print(f"Creating larch model for {segment_name}")
@@ -312,6 +316,7 @@ def nonmand_tour_freq_model(
             | set(alt_values[segment_name].columns),
             expr_col="Expression",
             constants=settings.get("CONSTANTS"),
+            stored_expressions=stored,
         )
         apply_coefficients(coefficients[segment_name], segment_model)
         segment_model.choice_co_code = "override_choice"

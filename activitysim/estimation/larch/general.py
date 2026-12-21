@@ -119,6 +119,25 @@ def str_repr(x):
     return x
 
 
+def original_expressions(edb_directory, name, *, strip_apostrophes=False):
+    """Read the simulation-time label definitions independently of the editable spec."""
+    source = Path(edb_directory) / f"{name}_SPEC.original.csv"
+    if not source.exists():
+        # Older EDBs have no record of the expressions behind their labels.
+        return {}
+    original = pd.read_csv(source, comment="#")
+    if "Label" not in original:
+        return {}
+    if strip_apostrophes:
+        original = remove_apostrophes(original, ["Label"])
+    return {
+        str(label).strip(): expression
+        for label, expression in original[["Label", "Expression"]]
+        .dropna()
+        .itertuples(index=False)
+    }
+
+
 def _translate_expression(expression, label, columns, constants=None):
     """Translate an uncached ActivitySim term to a Larch data expression."""
     source = expression.strip().removeprefix("@").strip()
@@ -183,6 +202,7 @@ def linear_utility_from_spec(
     x_validator=None,
     expr_col=None,
     constants=None,
+    stored_expressions=None,
 ):
     """
     Create a linear function from a spec DataFrame.
@@ -217,6 +237,8 @@ def linear_utility_from_spec(
         in the x_validator.
     constants : Mapping, optional
         Scalar model constants available to new expressions.
+    stored_expressions : Mapping, optional
+        Original expression text by label, when recorded by the EDB writer.
 
     Returns
     -------
@@ -235,6 +257,7 @@ def linear_utility_from_spec(
                 x_validator=x_validator,
                 expr_col=expr_col,
                 constants=constants,
+                stored_expressions=stored_expressions,
             ) * X(f"{segment_id}=={str_repr(segval)}")
         return sum(partial_utility.values())
     parts = []
@@ -250,8 +273,16 @@ def linear_utility_from_spec(
 
         _p = spec.loc[i, p_col]
         if _x is not None and (_x not in ignore_x) and not pd.isna(_p):
-            # Only active terms missing from the bundle need evaluation.
-            if x_validator is not None and _x not in x_validator:
+            # A stored column is stale if the modeler changed its expression.
+            # Compare by label so reordering rows or editing coefficients is safe.
+            if x_validator is not None and (
+                _x not in x_validator
+                or (
+                    stored_expressions
+                    and _x in stored_expressions
+                    and stored_expressions[_x] != spec.loc[i, expr_col]
+                )
+            ):
                 _x = _translate_expression(
                     spec.loc[i, expr_col], _x, x_validator, constants
                 )
@@ -292,7 +323,14 @@ def linear_utility_from_spec(
 
 
 def dict_of_linear_utility_from_spec(
-    spec, x_col, p_col, ignore_x=(), x_validator=None, expr_col=None, constants=None
+    spec,
+    x_col,
+    p_col,
+    ignore_x=(),
+    x_validator=None,
+    expr_col=None,
+    constants=None,
+    stored_expressions=None,
 ):
     """
     Create a linear function from a spec DataFrame.
@@ -324,6 +362,8 @@ def dict_of_linear_utility_from_spec(
         in the x_validator.
     constants : Mapping, optional
         Scalar model constants available to new expressions.
+    stored_expressions : Mapping, optional
+        Original expression text by label, when recorded by the EDB writer.
 
     Returns
     -------
@@ -339,6 +379,7 @@ def dict_of_linear_utility_from_spec(
             x_validator=x_validator,
             expr_col=expr_col,
             constants=constants,
+            stored_expressions=stored_expressions,
         )
     return utils
 

@@ -18,6 +18,7 @@ from .general import (
     cv_to_ca,
     explicit_value_parameters,
     linear_utility_from_spec,
+    original_expressions,
     remove_apostrophes,
     str_repr,
 )
@@ -469,6 +470,7 @@ def location_choice_model(
         root_id = -1
     m.initialize_graph(alternative_codes=d.dc.altids(), root_id=root_id)
 
+    stored = original_expressions(edb_directory, name)
     if len(spec.columns) == 4 and all(
         spec.columns == ["Label", "Description", "Expression", "coefficient"]
     ):
@@ -480,6 +482,7 @@ def location_choice_model(
             x_validator=d,
             expr_col="Expression",
             constants=settings.get("CONSTANTS"),
+            stored_expressions=stored,
         )
     elif (
         len(spec.columns) == 4
@@ -495,6 +498,7 @@ def location_choice_model(
             x_validator=d,
             expr_col="Expression",
             constants=settings.get("CONSTANTS"),
+            stored_expressions=stored,
         )
     else:
         m.utility_ca = linear_utility_from_spec(
@@ -506,6 +510,7 @@ def location_choice_model(
             x_validator=d,
             expr_col="Expression",
             constants=settings.get("CONSTANTS"),
+            stored_expressions=stored,
         )
 
     if CHOOSER_SEGMENT_COLUMN_NAME is None:

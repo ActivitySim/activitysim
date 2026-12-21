@@ -11,6 +11,7 @@ from .general import (
     apply_coefficients,
     construct_nesting_tree,
     dict_of_linear_utility_from_spec,
+    original_expressions,
     remove_apostrophes,
 )
 
@@ -213,10 +214,18 @@ def stop_frequency_model(
         else:
             m = lx.Model(compute_engine="numba")
 
+        segment = settings["SPEC_SEGMENTS"][n]["primary_purpose"]
+        stored = original_expressions(
+            data.edb_directory / segment, "stop_frequency", strip_apostrophes=True
+        )
         m.utility_co = dict_of_linear_utility_from_spec(
             spec,
             "Label",
             dict(zip(alt_names, alt_codes)),
+            x_validator=chooser_data if stored else None,
+            expr_col="Expression",
+            constants=settings.get("CONSTANTS"),
+            stored_expressions=stored,
         )
 
         apply_coefficients(coefficients, m)

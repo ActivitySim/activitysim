@@ -2,10 +2,13 @@
 
 from __future__ import annotations
 
+from unittest.mock import Mock
+
 import numpy as np
 import pandas as pd
 import pytest
 
+from activitysim.core.estimation import Estimator
 from activitysim.estimation.larch import component_model
 
 pytest.importorskip("larch")
@@ -92,7 +95,52 @@ def test_missing_chooser_column(school_edb):
         school_edb("@df['unknown_income'] == 1")
 
 
-def test_stored_term_skips_translation(school_edb):
-    # A simulation-only expression can be used without access to the skim.
-    model = school_edb("@skims['DIST']", new_term=DISTANCE)
+def test_edit_stored_expression(school_edb, tmp_path):
+    """Changing a formula must bypass its stale column even with the same label."""
+    original = "@(df['income_segment']==1) * _DIST"
+    edited = "@(df['income_segment']<=2) * _DIST"
+    inputs = dict(_DIST=DISTANCE, new_term=[1, 4, 0, 0])
+    baseline = school_edb(original, **inputs)
+    spec = tmp_path / "school_location_SPEC.csv"
+    snapshot = spec.with_suffix(".original.csv")
+    source = tmp_path / "school_location.csv"
+    source.write_bytes(spec.read_bytes())
+    estimator = Mock()
+    estimator.state.filesystem.get_config_file_path.return_value = source
+    estimator.output_file_path.return_value = spec
+    Estimator.write_spec(estimator, file_name=source.name)
+    assert snapshot.read_bytes() == source.read_bytes()
+
+    changed = school_edb(edited, **inputs)
+    reference = school_edb(edited, label="precomputed", precomputed=DISTANCE)
+    assert changed.loglike() != pytest.approx(baseline.loglike())
+    np.testing.assert_array_equal(changed.utility(), reference.utility())
+    assert changed.loglike() == pytest.approx(reference.loglike())
+    assert snapshot.read_bytes() == source.read_bytes()
+
+
+def test_legacy_bundle_uses_stored_label(school_edb):
+    """Without original expressions, preserve the historical label lookup."""
+    stored = school_edb("@skims['DIST']", new_term=DISTANCE)
+    expected = school_edb("@_DIST", _DIST=DISTANCE)
+    np.testing.assert_array_equal(stored.utility(), expected.utility())
+    assert stored.loglike() == pytest.approx(expected.loglike())
+
+
+def test_unchanged_stored_expression(school_edb, tmp_path):
+    """Coefficient edits alone must not require reevaluating a simulation skim."""
+    expression = "@skims['DIST']"
+    spec = tmp_path / "school_location_SPEC.original.csv"
+    spec.write_text(
+        "Label,Description,Expression,highschool\nnew_term,,@skims['DIST'],old_coef\n"
+    )
+    model = school_edb(expression, new_term=DISTANCE)
     assert np.isfinite(model.loglike())
+
+
+def test_changed_expression_missing_input(school_edb, tmp_path):
+    """A stale column must not hide a missing input in the replacement."""
+    spec = tmp_path / "school_location_SPEC.original.csv"
+    spec.write_text("Label,Description,Expression,highschool\nnew_term,,1,coef_new\n")
+    with pytest.raises(NameError, match="new_term.*_DIST"):
+        school_edb("@df.income_segment * _DIST", new_term=DISTANCE)

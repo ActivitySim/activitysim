@@ -16,6 +16,7 @@ from .general import (
     cv_to_ca,
     explicit_value_parameters,
     linear_utility_from_spec,
+    original_expressions,
     remove_apostrophes,
     str_repr,
 )
@@ -112,6 +113,10 @@ def schedule_choice_model(
     else:
         raise ValueError("cannot find Label or Expression in spec file")
 
+    stored = original_expressions(edb_directory, name)
+    columns = set(chooser_data.columns) | set(alt_values.columns)
+    if alts_in_cv_format:
+        columns.update(alt_values.iloc[:, 1])
     m = lx.Model(compute_engine="numba")
     if len(spec.columns) == 4 and (
         [c.lower() for c in spec.columns]
@@ -122,6 +127,10 @@ def schedule_choice_model(
             x_col="Label",
             p_col=spec.columns[-1],
             ignore_x=("local_dist",),
+            x_validator=columns if stored else None,
+            expr_col="Expression",
+            constants=settings.get("CONSTANTS"),
+            stored_expressions=stored,
         )
     elif (
         len(spec.columns) == 4
@@ -134,6 +143,10 @@ def schedule_choice_model(
             x_col="Label",
             p_col=spec.columns[-1],
             ignore_x=("local_dist",),
+            x_validator=columns if stored else None,
+            expr_col="Expression",
+            constants=settings.get("CONSTANTS"),
+            stored_expressions=stored,
         )
     else:
         m.utility_ca = linear_utility_from_spec(
@@ -141,6 +154,10 @@ def schedule_choice_model(
             x_col=label_column_name,
             p_col=SEGMENT_IDS,
             ignore_x=("local_dist",),
+            x_validator=columns if stored else None,
+            expr_col="Expression",
+            constants=settings.get("CONSTANTS"),
+            stored_expressions=stored,
             segment_id=CHOOSER_SEGMENT_COLUMN_NAME,
         )
 

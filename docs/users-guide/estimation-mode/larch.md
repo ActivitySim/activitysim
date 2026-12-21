@@ -40,7 +40,18 @@ configs directory, but when running in estimation mode, they are written out to
 the EDB as well, which is where the `activitysim.estimation.larch` library
 functions look for these input files.
 
-Users are not limited to using the existing model specification files, however.
+For labeled utility terms, edit `{name}_SPEC.csv` and leave
+`{name}_SPEC.original.csv` unchanged. The original file records the expressions
+used to generate the bundle. When you reload a model, the reader compares the
+expression for each label with its original text. Changing an expression makes
+the reader evaluate it again using the bundle's data. Changing only the
+coefficient or moving the row allows it to reuse the stored values.
+
+Older bundles without the original file still load by label. If you change an
+expression in one of these bundles, give it a new, unused label so the reader
+evaluates it again. Check that all inputs are available. For example, older
+school location bundles may contain distance bands but omit `_DIST`.
+
 The Larch tools for model estimation now allow users to modify the model
 specification files, and then re-estimate the model, including existing and new
 parameters. The revised model specification files must rely on the same data

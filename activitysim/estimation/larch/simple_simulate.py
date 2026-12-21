@@ -14,6 +14,7 @@ from .general import (
     apply_coefficients,
     construct_nesting_tree,
     dict_of_linear_utility_from_spec,
+    original_expressions,
     remove_apostrophes,
 )
 
@@ -209,6 +210,9 @@ def simple_simulate_model(
         x_validator=chooser_data,
         expr_col="Expression",
         constants=settings.get("CONSTANTS"),
+        stored_expressions=original_expressions(
+            data.edb_directory, name, strip_apostrophes=True
+        ),
     )
 
     apply_coefficients(coefficients, m)

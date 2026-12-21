@@ -14,13 +14,13 @@ from pydantic import model_validator
 from activitysim.core import simulate, workflow
 from activitysim.core.configuration import PydanticReadable
 from activitysim.core.configuration.base import PydanticBase
-from activitysim.core.util import reindex
-from activitysim.core.yaml_tools import safe_dump
 from activitysim.core.exceptions import (
-    DuplicateWorkflowTableError,
     DuplicateLoadableObjectError,
+    DuplicateWorkflowTableError,
     EstimationDataError,
 )
+from activitysim.core.util import reindex
+from activitysim.core.yaml_tools import safe_dump
 
 logger = logging.getLogger("estimation")
 
@@ -773,6 +773,10 @@ class Estimator:
         table_name = tag  # more readable than full spec file_name
         output_path = self.output_file_path(table_name, "csv", bundle_directory)
         shutil.copy(input_path, output_path)
+        if tag == "SPEC":
+            # Modelers edit the regular SPEC after simulation. Keep the source
+            # used for the stored values separate, refreshing it on each run.
+            shutil.copyfile(input_path, Path(output_path).with_suffix(".original.csv"))
         self.debug("estimate.write_spec: %s" % output_path)
 
 

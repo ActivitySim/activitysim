@@ -284,9 +284,41 @@ def test_trim_unused_columns_extensionless_preprocessor_spec(
                 "bin_labels": ["short", "long"],
             },
         ),
+        (
+            "trips_merged",
+            "AGGREGATE",
+            "primary_purpose_trip",
+            {"map": {"eatout": "food"}},
+        ),
+        (
+            "trips_merged",
+            "AGGREGATE",
+            "primary_purpose_tour",
+            {"map": {"eatout": "food"}},
+        ),
+        (
+            "trips_merged",
+            "BIN",
+            "mode_choice_logsum_trip",
+            {
+                "type": "manual_breaks",
+                "bin_breaks": [-1000000, 0, 1000000],
+                "bin_labels": ["negative", "positive"],
+            },
+        ),
+        (
+            "trips_merged",
+            "BIN",
+            "mode_choice_logsum_tour",
+            {
+                "type": "manual_breaks",
+                "bin_breaks": [-1000000, 0, 1000000],
+                "bin_labels": ["negative", "positive"],
+            },
+        ),
     ],
 )
-def test_summarize_trim_preserves_unmerged_classification_columns(
+def test_summarize_trim_preserves_classification_columns(
     initialize_pipeline: workflow.State,
     monkeypatch,
     tmp_path: Path,

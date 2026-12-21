@@ -238,7 +238,6 @@ def trim_unused_columns(
     # columns needed to merge trips and tours, and by wrap_skims
     keep = {"tour_id", "person_id", "household_id", "start", "end", "depart"}
     keep |= {"origin", "destination"}
-    keep |= {i.removesuffix(s) for i in identifiers for s in ("_trip", "_tour")}
 
     for table_name in (
         "persons_merged",
@@ -251,6 +250,8 @@ def trim_unused_columns(
         meta = getattr(model_settings, table_name, None) or {}
         for slicer in (meta.get("AGGREGATE") or []) + (meta.get("BIN") or []):
             keep.add(slicer["column"])
+
+    keep |= {i.removesuffix(s) for i in identifiers | keep for s in ("_trip", "_tour")}
 
     return tuple(
         drop_unused_columns(

@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import ast
+import keyword
 import logging
 import os
 from pathlib import Path
@@ -117,8 +119,70 @@ def str_repr(x):
     return x
 
 
+def _translate_expression(expression, label, columns, constants=None):
+    """Translate an uncached ActivitySim term to a Larch data expression."""
+    source = expression.strip().removeprefix("@").strip()
+    context = f"Cannot evaluate {label!r} ({expression})"
+    try:
+        tree = ast.parse(source, mode="eval")
+    except SyntaxError as err:
+        raise ValueError(f"{context}: {err.msg}") from err
+
+    # Function names belong to Sharrow. Their arguments, including method
+    # receivers such as _DIST in _DIST.clip(...), still need translation.
+    functions = {node.func for node in ast.walk(tree) if isinstance(node, ast.Call)}
+
+    def column(name):
+        if name not in columns:
+            raise NameError(
+                f"{context}: {name!r} is missing from the estimation data bundle"
+            )
+        if not name.isidentifier() or keyword.iskeyword(name):
+            raise ValueError(f"{context}: unsupported column name {name!r}")
+        return ast.Name(id=name, ctx=ast.Load())
+
+    class Translator(ast.NodeTransformer):
+        def visit_Subscript(self, node):
+            if isinstance(node.value, ast.Name) and node.value.id == "df":
+                key = node.slice
+                if isinstance(key, ast.Constant) and isinstance(key.value, str):
+                    return column(key.value)
+                raise ValueError(f"{context}: df requires a literal column name")
+            return self.generic_visit(node)
+
+        def visit_Attribute(self, node):
+            if isinstance(node.value, ast.Name) and node.value.id == "df":
+                return column(node.attr)
+            return self.generic_visit(node)
+
+        def visit_Name(self, node):
+            if node in functions or node.id in ("np", "main"):
+                return node
+            # Explicit df references above always select a column, even if
+            # the model defines a constant with the same name.
+            if constants and node.id in constants:
+                value = constants[node.id]
+                if not isinstance(value, (bool, int, float, str)):
+                    raise ValueError(
+                        f"{context}: expected a scalar constant for {node.id}"
+                    )
+                # Parsing the literal preserves precedence for negative
+                # constants in powers, e.g. (-2) ** 2.
+                return ast.parse(repr(value), mode="eval").body
+            return column(node.id)
+
+    return ast.unparse(Translator().visit(tree))
+
+
 def linear_utility_from_spec(
-    spec, x_col, p_col, ignore_x=(), segment_id=None, x_validator=None, expr_col=None
+    spec,
+    x_col,
+    p_col,
+    ignore_x=(),
+    segment_id=None,
+    x_validator=None,
+    expr_col=None,
+    constants=None,
 ):
     """
     Create a linear function from a spec DataFrame.
@@ -151,6 +215,8 @@ def linear_utility_from_spec(
     expr_col : str, optional
         The name of the column to use when the x_col value is not
         in the x_validator.
+    constants : Mapping, optional
+        Scalar model constants available to new expressions.
 
     Returns
     -------
@@ -168,6 +234,7 @@ def linear_utility_from_spec(
                 ignore_x,
                 x_validator=x_validator,
                 expr_col=expr_col,
+                constants=constants,
             ) * X(f"{segment_id}=={str_repr(segval)}")
         return sum(partial_utility.values())
     parts = []
@@ -181,18 +248,14 @@ def linear_utility_from_spec(
             else:
                 raise
 
-        # when a validator is given, use the expression column if the original
-        # x value is not in the validator
-        if _x is not None and _x not in ignore_x:
-            if x_validator is not None and _x not in x_validator:
-                _x = spec.loc[i, expr_col]
-                if _x.startswith("@"):
-                    _x = _x[1:]
-
-        # handle the parameter...
         _p = spec.loc[i, p_col]
-
         if _x is not None and (_x not in ignore_x) and not pd.isna(_p):
+            # Only active terms missing from the bundle need evaluation.
+            if x_validator is not None and _x not in x_validator:
+                _x = _translate_expression(
+                    spec.loc[i, expr_col], _x, x_validator, constants
+                )
+
             # process coefficients when they are multiples instead of raw names
             if isinstance(_p, str) and "*" in _p:
                 _p_star = [i.strip() for i in _p.split("*")]
@@ -229,7 +292,7 @@ def linear_utility_from_spec(
 
 
 def dict_of_linear_utility_from_spec(
-    spec, x_col, p_col, ignore_x=(), x_validator=None, expr_col=None
+    spec, x_col, p_col, ignore_x=(), x_validator=None, expr_col=None, constants=None
 ):
     """
     Create a linear function from a spec DataFrame.
@@ -259,6 +322,8 @@ def dict_of_linear_utility_from_spec(
     expr_col : str, optional
         The name of the column to use when the x_col value is not
         in the x_validator.
+    constants : Mapping, optional
+        Scalar model constants available to new expressions.
 
     Returns
     -------
@@ -273,6 +338,7 @@ def dict_of_linear_utility_from_spec(
             ignore_x=ignore_x,
             x_validator=x_validator,
             expr_col=expr_col,
+            constants=constants,
         )
     return utils
 

@@ -208,6 +208,7 @@ def simple_simulate_model(
         dict(zip(alt_names, alt_codes, strict=False)),
         x_validator=chooser_data,
         expr_col="Expression",
+        constants=settings.get("CONSTANTS"),
     )
 
     apply_coefficients(coefficients, m)

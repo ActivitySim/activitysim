@@ -479,6 +479,7 @@ def location_choice_model(
             ignore_x=("local_dist",),
             x_validator=d,
             expr_col="Expression",
+            constants=settings.get("CONSTANTS"),
         )
     elif (
         len(spec.columns) == 4
@@ -493,6 +494,7 @@ def location_choice_model(
             ignore_x=("local_dist",),
             x_validator=d,
             expr_col="Expression",
+            constants=settings.get("CONSTANTS"),
         )
     else:
         m.utility_ca = linear_utility_from_spec(
@@ -503,6 +505,7 @@ def location_choice_model(
             segment_id=CHOOSER_SEGMENT_COLUMN_NAME,
             x_validator=d,
             expr_col="Expression",
+            constants=settings.get("CONSTANTS"),
         )
 
     if CHOOSER_SEGMENT_COLUMN_NAME is None:

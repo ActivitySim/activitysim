@@ -77,6 +77,7 @@ def mode_choice_model(
             ignore_x=("#",),
             x_validator=chooser_data.columns,
             expr_col="Expression",
+            constants=settings.get("CONSTANTS"),
         )
         for purpose in purposes:
             # Modify utility function based on template for purpose

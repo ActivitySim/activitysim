@@ -16,6 +16,7 @@ def school_edb(tmp_path):
     """Two students with different incomes, each choosing between two schools."""
     (tmp_path / "school_location_model_settings.yaml").write_text(
         "CHOOSER_SEGMENT_COLUMN_NAME: school_segment\nSEGMENT_IDS: {highschool: 2}\n"
+        "CONSTANTS: {LOW_INCOME: 1}\n"
     )
     (tmp_path / "school_location_choosers_combined.csv").write_text(
         "person_id,school_segment,income_segment,override_choice\n1,2,1,10\n2,2,2,20\n"
@@ -45,9 +46,6 @@ def school_edb(tmp_path):
 
 
 # Supply the temporary explicitly to isolate expression syntax from EDB contents.
-DF_ERROR = pytest.mark.xfail(
-    strict=True, raises=NameError, reason="#1024: undefined df"
-)
 DISTANCE = [1, 4, 3, 2]
 
 
@@ -55,16 +53,16 @@ DISTANCE = [1, 4, 3, 2]
     "expression,expected",
     [
         ("income_segment == 1", [1, 1, 0, 0]),
-        pytest.param("@df['income_segment'] == 1", [1, 1, 0, 0], marks=DF_ERROR),
-        pytest.param("@df.income_segment == 1", [1, 1, 0, 0], marks=DF_ERROR),
-        pytest.param(
-            "@(df['income_segment']==1) * distance", [1, 4, 0, 0], marks=DF_ERROR
-        ),
-        pytest.param(
-            "@(df['income_segment']==1) * _DIST", [1, 4, 0, 0], marks=DF_ERROR
-        ),
+        ("@df['income_segment'] == 1", [1, 1, 0, 0]),
+        ("@df.income_segment == 1", [1, 1, 0, 0]),
+        ("@(df['income_segment']==1) * distance", [1, 4, 0, 0]),
+        ("@(df['income_segment']==1) * _DIST", [1, 4, 0, 0]),
         ("@(income_segment==1) * _DIST", [1, 4, 0, 0]),
         ("@np.log1p(_DIST)", np.log1p(DISTANCE)),
+        (
+            "@(df.income_segment == LOW_INCOME) * np.log1p(df.distance)",
+            np.log1p([1, 4, 0, 0]),
+        ),
     ],
 )
 def test_new_expression(school_edb, expression, expected):
@@ -83,7 +81,18 @@ def test_new_expression(school_edb, expression, expected):
 
 def test_missing_distance(school_edb):
     """A stored distance band does not bind the simulation temporary."""
-    model = school_edb("@(income_segment==1) * _DIST", util_dist_0_1=[1, 1, 1, 1])
-    # A previously compiled flow looks up the missing column directly.
-    with pytest.raises((NameError, KeyError), match="_DIST"):
-        model.loglike()
+    with pytest.raises(NameError, match="new_term.*_DIST.*estimation data bundle"):
+        school_edb("@(income_segment==1) * _DIST", util_dist_0_1=[1, 1, 1, 1])
+
+
+def test_missing_chooser_column(school_edb):
+    with pytest.raises(
+        NameError, match="new_term.*unknown_income.*estimation data bundle"
+    ):
+        school_edb("@df['unknown_income'] == 1")
+
+
+def test_stored_term_skips_translation(school_edb):
+    # A simulation-only expression can be used without access to the skim.
+    model = school_edb("@skims['DIST']", new_term=DISTANCE)
+    assert np.isfinite(model.loglike())

@@ -246,6 +246,7 @@ def eval_interaction_utilities(
                 alt_id = estimator.get_alt_id()
                 assert alt_id in df.columns
                 expression_values_df = df[[alt_id]]
+                temporary_values = {}
 
                 # FIXME estimation_requires_chooser_id_in_df_column
                 # estimation requires that chooser_id is either in index or a column of interaction_dataset
@@ -303,6 +304,12 @@ def eval_interaction_utilities(
 
                             if trace_eval_results is not None:
                                 trace_eval_results[expr] = v[trace_rows]
+
+                            if estimator:
+                                # New EDB expressions refer to _DIST, for example,
+                                # by its assignment target, not its spec label.
+                                # Keep the final binding if a target is reassigned.
+                                temporary_values[target] = v
 
                             # don't add temps to utility sums
                             # they have a non-zero dummy coefficient to avoid being removed from spec as NOPs
@@ -399,6 +406,15 @@ def eval_interaction_utilities(
                     "eval_interaction_utilities write_interaction_expression_values %s"
                     % trace_label
                 )
+                for target, values in temporary_values.items():
+                    # Preserve existing IDs and utility labels on name collisions.
+                    # Use row order because chooser indices may be repeated.
+                    if target not in expression_values_df:
+                        expression_values_df.insert(
+                            len(expression_values_df.columns),
+                            target,
+                            values.values if isinstance(values, pd.Series) else values,
+                        )
                 estimator.write_interaction_expression_values(expression_values_df)
                 del expression_values_df
 

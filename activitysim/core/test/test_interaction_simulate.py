@@ -3,6 +3,8 @@
 
 from __future__ import annotations
 
+from unittest.mock import Mock
+
 import numpy as np
 import pandas as pd
 import pytest
@@ -392,3 +394,39 @@ def test_interaction_simulate_allow_zero_probs_requires_choice_val(state):
         interaction_simulate.interaction_simulate(
             state, choosers, alternatives, spec, sample_size=2, allow_zero_probs=True
         )
+
+
+def test_estimation_retains_interaction_temporaries(state):
+    """An EDB can reuse skim values without adding dummy coefficients to utility."""
+    estimator = Mock()
+    estimator.get_alt_id.return_value = "alt_dest"
+    df = pd.DataFrame(
+        {"alt_dest": [10, 20, 10, 20], "distance": [1, 4, 3, 2]},
+        index=pd.Index([1, 1, 2, 2], name="person_id"),
+    )
+    spec = pd.DataFrame(
+        {"coefficient": [1.0, 1.0, -2.0]},
+        index=pd.MultiIndex.from_tuples(
+            [
+                ("_DIST@df.distance", "local_dist"),
+                ("_near@_DIST < 3", "nearby"),
+                ("@_DIST * _near", "short_distance"),
+            ],
+            names=["Expression", "Label"],
+        ),
+    )
+    utilities, _ = interaction_simulate.eval_interaction_utilities(
+        state,
+        spec,
+        df,
+        locals_d=None,
+        trace_label="test_edb",
+        trace_rows=None,
+        estimator=estimator,
+    )
+    np.testing.assert_array_equal(utilities.utility, [-2, 0, 0, -4])
+    written = estimator.write_interaction_expression_values.call_args.args[0]
+    expected = df[["alt_dest"]].assign(
+        short_distance=[1, 0, 0, 2], _DIST=df.distance, _near=df.distance < 3
+    )
+    pd.testing.assert_frame_equal(written, expected)

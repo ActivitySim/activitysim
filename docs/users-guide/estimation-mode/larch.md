@@ -278,6 +278,16 @@ rule while adding unrelated terms, pass `availability_expression=False` to
 allow all sampled alternatives. Legacy bundles without a snapshot continue
 to use stored indicators by name.
 
+For unlabeled location specifications, the same deletion rule applies to
+`@df['size_term']==0`. Pass the replacement expression itself when needed.
+Scheduling recognizes numeric literals equal to `-999` and named coefficients
+constrained below `-900`.
+
+When using chunked wide tables for location or nonmandatory tour frequency,
+the reader checks the source contents before reusing converted observations.
+Editing only the specification preserves the cache. Older caches without
+provenance are rebuilt when the source is available.
+
 Mode-choice models apply the coefficient template for each purpose before
 using terms with a `-999` parameter to determine availability. For these
 terms, new and edited expressions use the same syntax as utility expressions.

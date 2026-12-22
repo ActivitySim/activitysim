@@ -2,7 +2,8 @@
 
 from __future__ import annotations
 
-from unittest.mock import Mock
+import os
+from unittest.mock import Mock, patch
 
 import numpy as np
 import pandas as pd
@@ -569,16 +570,32 @@ def test_unlabeled_chunked_cache(school_edb, tmp_path):
             edb_directory=str(tmp_path),
             alts_in_cv_format=True,
             chunking_size=100,
+            alt_values_to_feather=True,
         )
 
+    table = tmp_path / "school_location_alternatives_combined.csv"
+    pd.DataFrame({"obsolete": [1]}).to_feather(table.with_suffix(".fea"))
+    cache = tmp_path / "school_location_x_ca_raw.pkl"
+    pd.DataFrame({"obsolete": [1]}).to_pickle(cache)
     model = load()
     np.testing.assert_array_equal(
         model.utility()[:, :2], -1.5 * np.array(DISTANCE).reshape(2, 2)
     )
     spec.write_text(header + ",distance * 3,coef_new\n,distance,coef_new\n")
-    np.testing.assert_array_equal(
-        load().utility()[:, :2], -2 * np.array(DISTANCE).reshape(2, 2)
-    )
+    with patch(
+        "activitysim.estimation.larch.location_choice.cv_to_ca",
+        side_effect=AssertionError,
+    ):
+        np.testing.assert_array_equal(
+            load().utility()[:, :2], -2 * np.array(DISTANCE).reshape(2, 2)
+        )
+    # Neither the file size nor mtime distinguishes this regenerated EDB.
+    stat = table.stat()
+    table.write_text(table.read_text().replace("1,distance,1", "1,distance,5"))
+    os.utime(table, ns=(stat.st_atime_ns, stat.st_mtime_ns))
+    np.testing.assert_array_equal(load().utility()[:, :2], [[-10, -8], [-6, -4]])
+    table.unlink()
+    np.testing.assert_array_equal(load().utility()[:, :2], [[-10, -8], [-6, -4]])
 
 
 def test_unlabeled_availability(school_edb, tmp_path):
@@ -590,6 +607,33 @@ def test_unlabeled_availability(school_edb, tmp_path):
     )
     model = component_model("school_location", edb_directory=str(tmp_path))
     np.testing.assert_array_equal(model.dataset["av"], [[1, 0], [0, 1]])
+
+
+def test_deleted_unlabeled_availability(school_edb, tmp_path):
+    spec = tmp_path / "school_location_SPEC.csv"
+    spec.write_text("Description,Expression,highschool\n,distance,coef_new\n")
+    (tmp_path / "school_location_alternatives_combined.csv").write_text(
+        "person_id,alt_dest,distance,@df['size_term']==0\n1,10,1,0\n2,10,3,1\n2,20,2,0\n"
+    )
+
+    def mask(**kwargs):
+        model = component_model(
+            "school_location", edb_directory=str(tmp_path), **kwargs
+        )
+        return model.dataset["av"]
+
+    np.testing.assert_array_equal(mask(), [[1, 0], [0, 1]])
+    spec.with_suffix(".original.csv").write_text(
+        spec.read_text() + ",@df['size_term']==0,coef_new\n"
+    )
+    np.testing.assert_array_equal(mask(), [[1, 0], [1, 1]])
+    spec.write_text(spec.read_text() + ",distance > 2,coef_new\n")
+    with pytest.raises(ValueError, match="availability_expression"):
+        mask()
+    np.testing.assert_array_equal(
+        mask(availability_expression="distance > 2"), [[1, 0], [0, 1]]
+    )
+    np.testing.assert_array_equal(mask(availability_expression=False), [[1, 0], [1, 1]])
 
 
 @pytest.mark.parametrize(

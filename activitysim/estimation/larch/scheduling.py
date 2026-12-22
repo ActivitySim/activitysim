@@ -17,6 +17,7 @@ from .general import (
     construct_nesting_tree,
     cv_to_ca,
     explicit_value_parameters,
+    is_unavailable_parameter,
     linear_utility_from_spec,
     original_expressions,
     remove_apostrophes,
@@ -212,7 +213,11 @@ def schedule_choice_model(
     x_co["model_choice_plus1"] = x_co["model_choice"] + 1
 
     unavail_coefs = coefficients.query("(constrain == 'T') & (value < -900)").index
-    unavail_data = [i.data for i in m.utility_ca if i.param in unavail_coefs]
+    unavail_data = [
+        i.data
+        for i in m.utility_ca
+        if i.param in unavail_coefs or is_unavailable_parameter(i.param)
+    ]
 
     d_ca = lx.Dataset.construct.from_idca(x_ca)
     if "mode_choice_logsum" in x_ca and not len(unavail_data):
@@ -280,7 +285,7 @@ def construct_availability_ca(model, chooser_data, alt_codes_to_names):
                 else fast_eval(chooser_data, i.data)
             )
             for i in model.utility_co[acode]
-            if (i.param == "-999" or i.param == "-999.0")
+            if is_unavailable_parameter(i.param)
         )
         if len(unavail_cols):
             avail[acode] = sum(unavail_cols) == 0

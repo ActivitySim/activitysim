@@ -2,7 +2,6 @@ from __future__ import annotations
 
 import collections
 import os
-import pickle
 import warnings
 from datetime import datetime
 from pathlib import Path
@@ -14,6 +13,7 @@ import yaml
 
 from activitysim.core.edb_tables import observation_path, read_observations
 
+from .conversion_cache import read_cache, source_key, write_cache
 from .general import (
     apply_coefficients,
     construct_nesting_tree,
@@ -84,6 +84,18 @@ def _availability_rule(spec, stored, columns, explicit, expression_labels):
     """Track the active and original labels across a rename or deletion."""
     if explicit is False:
         return None, None
+    if expression_labels is not None:
+        explicit = expression_labels.get(explicit, explicit)
+        original = spec.attrs.get("original_unlabeled", ())
+        rule = "@df['size_term']==0"
+        if rule in original and rule not in expression_labels and explicit is None:
+            if set(expression_labels).difference(original):
+                raise ValueError(
+                    f"Availability rule {rule!r} was removed and new terms were "
+                    "added. Set availability_expression to the replacement expression "
+                    "or False to remove the restriction."
+                )
+            return None, rule
     labels = set(spec.Label)
     if explicit is not None and explicit not in labels and explicit not in columns:
         raise ValueError(f"Unknown availability_expression {explicit!r}")
@@ -201,26 +213,6 @@ def location_choice_model(
         print("loading from", filename)
         return pd.read_csv(filename, **kwargs)
 
-    def _read_feather(filename, **kwargs):
-        filename = filename.format(name=name)
-        return pd.read_feather(os.path.join(edb_directory, filename), **kwargs)
-
-    def _to_feather(df, filename, **kwargs):
-        filename = filename.format(name=name)
-        return df.to_feather(os.path.join(edb_directory, filename), **kwargs)
-
-    def _read_pickle(filename, **kwargs):
-        filename = filename.format(name=name)
-        return pd.read_pickle(os.path.join(edb_directory, filename))
-
-    def _to_pickle(df, filename, **kwargs):
-        filename = filename.format(name=name)
-        return df.to_pickle(os.path.join(edb_directory, filename))
-
-    def _file_exists(filename):
-        filename = filename.format(name=name)
-        return os.path.exists(os.path.join(edb_directory, filename))
-
     coefficients = _read_csv(
         coefficients_file,
         index_col="coefficient_name",
@@ -229,15 +221,24 @@ def location_choice_model(
 
     # read alternative values either as csv or feather file
     alt_path = observation_path(Path(edb_directory) / alt_values_file.format(name=name))
-    alt_values_fea_file = alt_values_file.replace(".csv", ".fea")
-    if os.path.exists(
-        os.path.join(edb_directory, alt_values_fea_file.format(name=name))
-    ):
-        alt_values = _read_feather(alt_values_fea_file)
-    else:
-        alt_values = read_observations(alt_path)
-        if alt_values_to_feather:
-            _to_feather(df=alt_values, filename=alt_values_fea_file)
+    feather = alt_path.with_suffix(".fea")
+    # Some legacy bundles retained only the Feather file.
+    if not alt_path.exists() and feather.exists():
+        alt_path = feather
+    chunked = alts_in_cv_format and chunking_size is not None
+    use_feather = alt_path != feather and (alt_values_to_feather or feather.exists())
+    fingerprint = source_key(alt_path) if chunked or use_feather else None
+    feather_key = f"observations-v1:{fingerprint}"
+    alt_values = read_cache(feather, feather_key) if use_feather else None
+    if alt_values is None:
+        alt_values = (
+            pd.read_feather(alt_path)
+            if alt_path == feather
+            else read_observations(alt_path)
+        )
+        if use_feather and alt_values_to_feather:
+            write_cache(feather, alt_values, feather_key)
+
     chooser_data = read_observations(
         Path(edb_directory) / chooser_file.format(name=name)
     )
@@ -342,18 +343,14 @@ def location_choice_model(
         # Older unlabeled caches contain positional names tied to the
         # specification order. Only reuse caches retaining expression text.
         x_ca_pickle_file = "{name}_x_ca_raw.pkl" if unlabeled else "{name}_x_ca.pkl"
-        if chunking_size == None:
+        cache = Path(edb_directory) / x_ca_pickle_file.format(name=name)
+        key = f"location-cv-v1:{fingerprint}"
+        x_ca = read_cache(cache, key) if chunked else None
+        if not chunked:
             x_ca = cv_to_ca(
                 alt_values.set_index([chooser_index_name, alt_values.columns[1]])
             )
-        elif _file_exists(x_ca_pickle_file):
-            # if pickle file from previous x_ca processing exist, load it to save time
-            time_start = datetime.now()
-            x_ca = _read_pickle(x_ca_pickle_file)
-            print(
-                f"x_ca data loaded from {name}_x_ca.fea - time elapsed {(datetime.now() - time_start).total_seconds()}"
-            )
-        else:
+        elif x_ca is None:
             time_start = datetime.now()
             # calculate num_chunks based on chunking_size (or max number of rows per chunk)
             num_chunks = max(1, int(len(alt_values) / chunking_size))
@@ -376,7 +373,7 @@ def location_choice_model(
                 i = i + 1
             x_ca = pd.concat(x_ca_list, axis=0)
             # save final x_ca result as pickle file to save time for future data loading
-            _to_pickle(df=x_ca, filename=x_ca_pickle_file)
+            write_cache(cache, x_ca, key)
             print(
                 f"x_ca compute done - time elapsed {(datetime.now() - time_start).total_seconds()}"
             )

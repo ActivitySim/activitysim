@@ -3,15 +3,15 @@ from __future__ import annotations
 import glob
 import logging
 import os
-import pickle
 from datetime import datetime
 from pathlib import Path
 
 import pandas as pd
 import yaml
 
-from activitysim.core.edb_tables import read_observations
+from activitysim.core.edb_tables import observation_path, read_observations
 
+from .conversion_cache import read_cache, source_key, write_cache
 from .general import (
     apply_coefficients,
     cv_to_ca,
@@ -46,6 +46,7 @@ def interaction_simulate_data(
     chooser_data_files="{segment_name}/{name}_choosers_combined.csv",
     alt_values_files="{segment_name}/{name}_alternatives_combined.csv",
     segment_subset=(),
+    cache_conversions=False,
 ):
     edb_directory = edb_directory.format(name=name)
 
@@ -118,6 +119,7 @@ def interaction_simulate_data(
     coefficients = {}
     chooser_data = {}
     alt_values = {}
+    conversion_keys = {}
 
     segment_names = [s["NAME"] for s in settings["SPEC_SEGMENTS"]]
     if len(segment_subset) > 0:
@@ -136,10 +138,12 @@ def interaction_simulate_data(
         chooser_data[segment_name] = read_observations(
             root / chooser_data_files.format(name=name, segment_name=segment_name)
         )
-        alt_values[segment_name] = read_observations(
-            root / alt_values_files.format(name=name, segment_name=segment_name),
-            comment="#",
+        source = observation_path(
+            root / alt_values_files.format(name=name, segment_name=segment_name)
         )
+        if cache_conversions:
+            conversion_keys[segment_name] = f"frequency-cv-v1:{source_key(source)}"
+        alt_values[segment_name] = read_observations(source, comment="#")
 
     # Single-process runs share a spec. Multiprocessing writes a separate
     # editable copy and snapshot in each segment. Never select a sibling's
@@ -170,6 +174,7 @@ def interaction_simulate_data(
         chooser_data=chooser_data,
         coefficients=coefficients,
         alt_values=alt_values,
+        conversion_keys=conversion_keys,
         spec=spec,
         shared_spec=shared,
         specs=specs,
@@ -210,49 +215,17 @@ def unavail(model, dataset):
     return unavailable_alternatives(dataset, unavail_data_cols(model))
 
 
-# FIXME move all this to larch/general.py? see ActititySim issue #686
-def _read_feather(filename, name, edb_directory, **kwargs):
-    filename = filename.format(name=name)
-    return pd.read_feather(os.path.join(edb_directory, filename), **kwargs)
-
-
-def _to_feather(df, filename, name, edb_directory, **kwargs):
-    filename = filename.format(name=name)
-    return df.to_feather(os.path.join(edb_directory, filename), **kwargs)
-
-
-def _read_pickle(filename, name, edb_directory, **kwargs):
-    filename = filename.format(name=name)
-    return pd.read_pickle(os.path.join(edb_directory, filename), **kwargs)
-
-
-def _to_pickle(df, filename, name, edb_directory, **kwargs):
-    filename = filename.format(name=name)
-    return df.to_pickle(os.path.join(edb_directory, filename), **kwargs)
-
-
-def _file_exists(filename, name, edb_directory):
-    filename = filename.format(name=name)
-    return os.path.exists(os.path.join(edb_directory, filename))
-
-
-def get_x_ca_df(alt_values, name, edb_directory, num_chunks):
+def get_x_ca_df(alt_values, name, edb_directory, num_chunks, *, key=None):
     def split(a, n):
         k, m = divmod(len(a), n)
         return (a[i * k + min(i, m) : (i + 1) * k + min(i + 1, m)] for i in range(n))
 
     # process x_ca with cv_to_ca with or without chunking
-    x_ca_pickle_file = "{name}_x_ca.pkl"
+    cache = Path(edb_directory) / f"{name}_x_ca.pkl"
     if num_chunks == 1:
-        x_ca = cv_to_ca(alt_values)
-    elif _file_exists(x_ca_pickle_file, name, edb_directory):
-        # if pickle file from previous x_ca processing exist, load it to save time
-        time_start = datetime.now()
-        x_ca = _read_pickle(x_ca_pickle_file, name, edb_directory)
-        print(
-            f"x_ca data loaded from {name}_x_ca.fea - time elapsed {(datetime.now() - time_start).total_seconds()}"
-        )
-    else:
+        return cv_to_ca(alt_values)
+    x_ca = read_cache(cache, key)
+    if x_ca is None:
         time_start = datetime.now()
         # calculate num_chunks based on chunking_size (or max number of rows per chunk)
         chunking_size = round(len(alt_values) / num_chunks, 3)
@@ -271,7 +244,7 @@ def get_x_ca_df(alt_values, name, edb_directory, num_chunks):
             )
         x_ca = pd.concat(x_ca_list, axis=0)
         # save final x_ca result as pickle file to save time for future data loading
-        _to_pickle(x_ca, x_ca_pickle_file, name, edb_directory)
+        write_cache(cache, x_ca, key)
         print(
             f"x_ca compute done - time elapsed {(datetime.now() - time_start).total_seconds()}"
         )
@@ -306,6 +279,7 @@ def nonmand_tour_freq_model(
         name="non_mandatory_tour_frequency",
         edb_directory=edb_directory,
         segment_subset=segment_subset,
+        cache_conversions=alts_in_cv_format and num_chunks != 1,
     )
 
     settings = data.settings
@@ -362,6 +336,7 @@ def nonmand_tour_freq_model(
                 name=segment_name,
                 edb_directory=edb_directory.format(name="non_mandatory_tour_frequency"),
                 num_chunks=num_chunks,
+                key=data.conversion_keys.get(segment_name),
             )
             # Match the alternative dimension in d_co before merging.
             x_ca.index = x_ca.index.set_names(["person_id", "alt_id"])

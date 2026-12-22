@@ -13,13 +13,16 @@ pytest.importorskip("larch")
 
 
 @pytest.mark.parametrize(
-    "wide,segmented", [(False, False), (True, False), (False, True)]
+    "wide,segmented,chunks",
+    [(False, False, 1), (True, False, 1), (True, False, 2), (False, True, 1)],
 )
 @pytest.mark.parametrize("use_alias", [False, True])
 @pytest.mark.parametrize(
     "condition", ["tours == [1] & max_tours == 0", "@df.tours > df.max_tours"]
 )
-def test_edited_frequency_availability(tmp_path, wide, segmented, use_alias, condition):
+def test_edited_frequency_availability(
+    tmp_path, wide, segmented, chunks, use_alias, condition
+):
     name = "non_mandatory_tour_frequency"
     segment = tmp_path / "worker"
     segment.mkdir()
@@ -77,9 +80,15 @@ def test_edited_frequency_availability(tmp_path, wide, segmented, use_alias, con
         )
         shutil.copyfile(other / f"{name}_SPEC.original.csv", other / f"{name}_SPEC.csv")
 
-    models = component_model(
-        "nonmand_tour_freq", edb_directory=str(tmp_path), alts_in_cv_format=wide
-    )
+    def load():
+        return component_model(
+            "nonmand_tour_freq",
+            edb_directory=str(tmp_path),
+            alts_in_cv_format=wide,
+            num_chunks=chunks,
+        )
+
+    models = load()
     if segmented:
         np.testing.assert_array_equal(
             models["student"].datatree.root_dataset["_avail_"], [[1, 1], [1, 1]]
@@ -89,6 +98,15 @@ def test_edited_frequency_availability(tmp_path, wide, segmented, use_alias, con
         model.datatree.root_dataset["_avail_"], [[1, 0], [1, 1]]
     )
     assert model.loglike() == pytest.approx(-np.log(2))
+    if chunks > 1:
+        assert (tmp_path / "worker_x_ca.pkl").exists()
+        table = segment / f"{name}_alternatives_combined.csv"
+        # Change the first worker's tour count and keep every label intact.
+        tours = "__asim_temp_tours" if use_alias else "tours"
+        table.write_text(table.read_text().replace(f"1,{tours},0,1", f"1,{tours},0,0"))
+        np.testing.assert_array_equal(
+            load()["worker"].datatree.root_dataset["_avail_"], [[1, 1], [1, 1]]
+        )
 
 
 def test_wide_scheduling(tmp_path):
@@ -170,6 +188,29 @@ def test_scheduling_availability(tmp_path, expression, expected):
             path.write_text(path.read_text().replace("term,,", "_term,,"))
     model = schedule_choice_model("schedule", edb_directory=str(tmp_path))
     np.testing.assert_array_equal(model.dataset["av"], expected)
+
+
+@pytest.mark.parametrize("parameter", ["limit", "-999", "-999.0", "-9.99e2"])
+def test_schedule_prohibition_parameter(tmp_path, parameter):
+    from activitysim.estimation.larch.scheduling import schedule_choice_model
+
+    (tmp_path / "schedule_model_settings.yaml").write_text("{}")
+    (tmp_path / "schedule_coefficients.csv").write_text(
+        "coefficient_name,value,constrain\nlimit,-901,T\ncoef,0.1,F\n"
+    )
+    (tmp_path / "schedule_choosers_combined.csv").write_text(
+        "tour_id,override_choice,model_choice\n1,0,0\n2,1,1\n"
+    )
+    (tmp_path / "schedule_alternatives_combined.csv").write_text(
+        "tour_id,tdd,distance,term\n1,0,1,0\n1,1,0,0\n2,0,3,0\n2,1,2,0\n"
+    )
+    for suffix, expr in [("original.csv", "distance > 99"), ("csv", "distance == 0")]:
+        (tmp_path / f"schedule_SPEC.{suffix}").write_text(
+            "Label,Description,Expression,Coefficient\n"
+            f"term,,{expr},{parameter}\ndist,,distance,coef\n"
+        )
+    model = schedule_choice_model("schedule", edb_directory=str(tmp_path))
+    np.testing.assert_array_equal(model.dataset["av"], [[1, 0], [1, 1]])
 
 
 def test_segmented_scheduling_prohibitions(tmp_path):

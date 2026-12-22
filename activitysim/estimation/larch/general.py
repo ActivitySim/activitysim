@@ -6,6 +6,7 @@ import logging
 import os
 import tokenize
 from collections import Counter
+from decimal import Decimal, InvalidOperation
 from io import StringIO
 from itertools import zip_longest
 from pathlib import Path
@@ -198,6 +199,7 @@ def original_expressions(edb_directory, name, *, spec, strip_apostrophes=False):
         original = remove_apostrophes(original, ["Label"])
     spec.attrs["original_historical"] = _historical_bindings(original, temps)
     if "Label" not in original:
+        spec.attrs["original_unlabeled"] = tuple(original.loc[~temps, "Expression"])
         return None
     return {
         str(label).strip(): expression
@@ -440,6 +442,15 @@ def _translate_expression(
             return column(node.id)
 
     return ast.unparse(Translator().visit(tree))
+
+
+def is_unavailable_parameter(parameter):
+    """Match the literal sentinel even when blank CSV cells force float inference."""
+    try:
+        return Decimal(str(parameter)) == -999
+    except InvalidOperation:
+        # A symbolic coefficient remains a parameter even if its value is -999.
+        return False
 
 
 def unavailable_alternatives(dataset, terms):

@@ -16,6 +16,7 @@ from .general import (
     linear_utility_from_spec,
     original_expressions,
     remove_apostrophes,
+    utility_rows,
 )
 
 try:
@@ -116,7 +117,7 @@ def interaction_simulate_data(
         spec_file,
         comment="#",
     )
-    spec = remove_apostrophes(spec, ["Label"])
+    spec = utility_rows(remove_apostrophes(spec, ["Label"]))
     # alt_names = list(spec.columns[3:])
     # alt_codes = np.arange(1, len(alt_names) + 1)
     # alt_names_to_codes = dict(zip(alt_names, alt_codes))
@@ -163,18 +164,16 @@ def unavail_data_cols(model):
     return [i.data for i in model.utility_ca if i.param in locks]
 
 
-def unavail(model, x_ca):
-    lock_data = unavail_data_cols(model)
-    # intialize unavail to False array of same length as x_ca
-    unav = pd.Series(False, index=x_ca.index)
-    if len(lock_data):
-        unav = x_ca[lock_data[0]] > 0
-        for j in lock_data[1:]:
-            unav |= x_ca[j] > 0
-    else:
-        # no unavailability parameters are included
-        return pd.DataFrame(0, index=x_ca.index, columns=["_avail_"])
-    return unav
+def unavail(model, dataset):
+    """Combine prohibitive utility terms, including newly evaluated expressions."""
+    tree = dataset.dc.as_tree()
+    unavailable = dataset["_avail_"] != 1
+    for term in unavail_data_cols(model):
+        # Stored columns are read directly. For edited terms Sharrow must
+        # resolve the same chooser and alternative inputs used in utility.
+        values = tree.get_expr(str(term), dtype="float64")
+        unavailable = unavailable | (values > 0)
+    return unavailable
 
 
 # FIXME move all this to larch/general.py? see ActititySim issue #686
@@ -296,7 +295,10 @@ def nonmand_tour_freq_model(
     alt_def = alt_def[~alt_def.index.duplicated(keep="first")]
 
     stored = original_expressions(
-        data.edb_directory, "non_mandatory_tour_frequency", strip_apostrophes=True
+        data.edb_directory,
+        "non_mandatory_tour_frequency",
+        spec=spec,
+        strip_apostrophes=True,
     )
     m = {}
     for segment_name in segment_names:
@@ -344,10 +346,12 @@ def nonmand_tour_freq_model(
             x_co,
             alts=alt_def.index.rename("alt_id"),
         )
-        x_ca["_avail_"] = ~unavail(segment_model, x_ca)
+        # Only observed chooser-alternative rows can be available after unstacking.
+        x_ca["_avail_"] = True
         # we set crack to False here so that we do not dissolve zero variance IDCAs
         d_ca = lx.Dataset.construct.from_idca(x_ca, crack=False)
         d = d_ca.merge(d_co)
+        d["_avail_"] = ~unavail(segment_model, d)
         m[segment_name].datatree = d
         m[segment_name].availability_ca_var = "_avail_"
 

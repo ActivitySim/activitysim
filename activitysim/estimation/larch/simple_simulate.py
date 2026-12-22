@@ -16,6 +16,7 @@ from .general import (
     dict_of_linear_utility_from_spec,
     original_expressions,
     remove_apostrophes,
+    utility_rows,
 )
 
 try:
@@ -88,7 +89,7 @@ def read_spec(filename: str | os.PathLike) -> pd.DataFrame:
     # remove temp rows from spec, ASim uses them to calculate the other values written
     # to the EDB, but they are not actually part of the utility function themselves.
     spec = spec.loc[~spec.Expression.isna()]
-    spec = spec.loc[~spec.Expression.str.startswith("_")].copy()
+    spec = utility_rows(spec)
 
     return spec
 
@@ -211,7 +212,7 @@ def simple_simulate_model(
         expr_col="Expression",
         constants=settings.get("CONSTANTS"),
         stored_expressions=original_expressions(
-            data.edb_directory, name, strip_apostrophes=True
+            data.edb_directory, name, spec=spec, strip_apostrophes=True
         ),
     )
 

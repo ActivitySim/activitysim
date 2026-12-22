@@ -34,7 +34,7 @@ def school_edb(tmp_path):
         "coefficient_name,value,constrain\ncoef_new,-0.5,F\n"
     )
 
-    def build(expression, label="new_term", **columns):
+    def build(expression, label="new_term", availability_expression=None, **columns):
         (tmp_path / "school_location_SPEC.csv").write_text(
             "Label,Description,Expression,highschool\n"
             "local_dist,,_DIST@skims['DIST'],1\n"
@@ -43,7 +43,11 @@ def school_edb(tmp_path):
         pd.DataFrame(
             dict(person_id=[1, 1, 2, 2], alt_dest=[10, 20, 10, 20], **columns)
         ).to_csv(tmp_path / "school_location_alternatives_combined.csv", index=False)
-        return component_model("school_location", edb_directory=str(tmp_path))
+        return component_model(
+            "school_location",
+            edb_directory=str(tmp_path),
+            availability_expression=availability_expression,
+        )
 
     return build
 
@@ -61,6 +65,7 @@ DISTANCE = [1, 4, 3, 2]
         ("@(df['income_segment']==1) * distance", [1, 4, 0, 0]),
         ("@(df['income_segment']==1) * _DIST", [1, 4, 0, 0]),
         ("@(income_segment==1) * _DIST", [1, 4, 0, 0]),
+        ("_DIST * 2", [2, 8, 6, 4]),
         ("@np.log1p(_DIST)", np.log1p(DISTANCE)),
         (
             "@(df.income_segment == LOW_INCOME) * np.log1p(df.distance)",
@@ -112,11 +117,13 @@ def test_edit_stored_expression(school_edb, tmp_path):
     assert snapshot.read_bytes() == source.read_bytes()
 
     changed = school_edb(edited, **inputs)
+    # Use an independent, precomputed reference with no stale snapshot.
+    assert snapshot.read_bytes() == source.read_bytes()
+    snapshot.unlink()
     reference = school_edb(edited, label="precomputed", precomputed=DISTANCE)
     assert changed.loglike() != pytest.approx(baseline.loglike())
     np.testing.assert_array_equal(changed.utility(), reference.utility())
     assert changed.loglike() == pytest.approx(reference.loglike())
-    assert snapshot.read_bytes() == source.read_bytes()
 
 
 def test_legacy_bundle_uses_stored_label(school_edb):
@@ -132,7 +139,9 @@ def test_unchanged_stored_expression(school_edb, tmp_path):
     expression = "@skims['DIST']"
     spec = tmp_path / "school_location_SPEC.original.csv"
     spec.write_text(
-        "Label,Description,Expression,highschool\nnew_term,,@skims['DIST'],old_coef\n"
+        "Label,Description,Expression,highschool\n"
+        "local_dist,,_DIST@skims['DIST'],1\n"
+        "new_term,,@skims['DIST'],old_coef\n"
     )
     model = school_edb(expression, new_term=DISTANCE)
     assert np.isfinite(model.loglike())
@@ -141,6 +150,71 @@ def test_unchanged_stored_expression(school_edb, tmp_path):
 def test_changed_expression_missing_input(school_edb, tmp_path):
     """A stale column must not hide a missing input in the replacement."""
     spec = tmp_path / "school_location_SPEC.original.csv"
-    spec.write_text("Label,Description,Expression,highschool\nnew_term,,1,coef_new\n")
+    spec.write_text(
+        "Label,Description,Expression,highschool\n"
+        "local_dist,,_DIST@skims['DIST'],1\n"
+        "new_term,,1,coef_new\n"
+    )
     with pytest.raises(NameError, match="new_term.*_DIST"):
         school_edb("@df.income_segment * _DIST", new_term=DISTANCE)
+
+
+@pytest.mark.parametrize("label", ["income_segment", "distance"])
+def test_new_label_matches_input(school_edb, tmp_path, label):
+    reference = school_edb("@df.distance * 2", new_term=[2, 8, 6, 4])
+    spec = tmp_path / "school_location_SPEC.csv"
+    spec.with_suffix(".original.csv").write_bytes(spec.read_bytes())
+    model = school_edb("@df.distance * 2", label, distance=DISTANCE)
+    np.testing.assert_array_equal(model.utility(), reference.utility())
+    assert model.loglike() == pytest.approx(reference.loglike())
+
+
+@pytest.mark.parametrize("key", [None, "custom_rule"])
+def test_edited_location_availability(school_edb, tmp_path, key):
+    label = key or "util_no_attractions"
+    old = {label: [0, 0, 0, 0]}
+    school_edb("@df.distance > 9", label, key, distance=DISTANCE, **old)
+    spec = tmp_path / "school_location_SPEC.csv"
+    spec.with_suffix(".original.csv").write_bytes(spec.read_bytes())
+    model = school_edb(
+        "@df.distance > df.income_segment + 1", label, key, distance=DISTANCE, **old
+    )
+    np.testing.assert_array_equal(
+        model.datatree.root_dataset["_avail_"], [[1, 0], [1, 1]]
+    )
+    assert model.loglike() == pytest.approx(-np.log(2))
+
+
+@pytest.mark.parametrize(
+    "replacement", ["_DIST@skims['DIST'] * 2", "_OTHER@skims['DIST']", ""]
+)
+def test_changed_temporary_is_rejected(school_edb, tmp_path, replacement):
+    school_edb("@_DIST", _DIST=DISTANCE, new_term=DISTANCE)
+    spec = tmp_path / "school_location_SPEC.csv"
+    original = spec.read_text()
+    spec.with_suffix(".original.csv").write_text(original)
+    spec.write_text(original.replace("_DIST@skims['DIST']", replacement))
+    with pytest.raises(ValueError, match="school_location.*_DIST.*regenerate"):
+        component_model("school_location", edb_directory=str(tmp_path))
+
+
+def test_edited_availability_preserves_unsampled_zones(school_edb, tmp_path):
+    # The first student has only one sampled school. The second slot in
+    # the rectangular Larch arrays must stay unavailable after reevaluation.
+    school_edb(
+        "@df.distance > 9",
+        "util_no_attractions",
+        distance=DISTANCE,
+        util_no_attractions=[0, 0, 0, 0],
+    )
+    table = tmp_path / "school_location_alternatives_combined.csv"
+    pd.read_csv(table).drop(index=1).to_csv(table, index=False)
+    spec = tmp_path / "school_location_SPEC.csv"
+    spec.with_suffix(".original.csv").write_bytes(spec.read_bytes())
+    spec.write_text(
+        spec.read_text().replace("@df.distance > 9", "@df.income_segment > 2")
+    )
+    model = component_model("school_location", edb_directory=str(tmp_path))
+    np.testing.assert_array_equal(
+        model.datatree.root_dataset["_avail_"], [[1, 0], [1, 1]]
+    )

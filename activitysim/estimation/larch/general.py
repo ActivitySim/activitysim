@@ -4,6 +4,7 @@ import ast
 import keyword
 import logging
 import os
+from itertools import zip_longest
 from pathlib import Path
 from typing import Mapping
 
@@ -119,23 +120,59 @@ def str_repr(x):
     return x
 
 
-def original_expressions(edb_directory, name, *, strip_apostrophes=False):
-    """Read the simulation-time label definitions independently of the editable spec."""
+def _temporary_rows(spec):
+    # A leading underscore alone can be a reference, e.g. _DIST * 2.
+    return spec.Expression.str.match(r"^\s*_\w*\s*@", na=False)
+
+
+def utility_rows(spec):
+    """Exclude simulation assignments but remember their definitions for validation."""
+    temps = _temporary_rows(spec)
+    result = spec.loc[~temps].copy()
+    # Retain repeated assignments in order, including in specs without labels.
+    result.attrs["temporary_definitions"] = tuple(spec.loc[temps, "Expression"])
+    return result
+
+
+def original_expressions(edb_directory, name, *, spec, strip_apostrophes=False):
+    """Read stored definitions. None means label provenance is unavailable."""
     source = Path(edb_directory) / f"{name}_SPEC.original.csv"
     if not source.exists():
-        # Older EDBs have no record of the expressions behind their labels.
-        return {}
+        return None
     original = pd.read_csv(source, comment="#")
+    temps = _temporary_rows(original)
+    before = tuple(original.loc[temps, "Expression"])
+    after = spec.attrs["temporary_definitions"]
+    if before != after:
+        for old, new in zip_longest(before, after):
+            if old != new:
+                target = (old or new).split("@", 1)[0].strip()
+                raise ValueError(
+                    f"{name}: temporary variable {target!r} changed "
+                    f"({old!r} to {new!r}). Estimation cannot reevaluate temporary "
+                    "assignments. Restore the original definition or regenerate "
+                    "the estimation data bundle with the revised specification."
+                )
+
     if "Label" not in original:
-        return {}
+        return None
     if strip_apostrophes:
         original = remove_apostrophes(original, ["Label"])
     return {
         str(label).strip(): expression
-        for label, expression in original[["Label", "Expression"]]
+        for label, expression in original.loc[~temps, ["Label", "Expression"]]
         .dropna()
         .itertuples(index=False)
     }
+
+
+def resolve_expression(label, expression, columns, constants, stored_expressions):
+    """Reuse a stored term only when the snapshot confirms its provenance."""
+    if label in columns and (
+        stored_expressions is None or stored_expressions.get(label) == expression
+    ):
+        return label
+    return _translate_expression(expression, label, columns, constants)
 
 
 def _translate_expression(expression, label, columns, constants=None):
@@ -273,18 +310,13 @@ def linear_utility_from_spec(
 
         _p = spec.loc[i, p_col]
         if _x is not None and (_x not in ignore_x) and not pd.isna(_p):
-            # A stored column is stale if the modeler changed its expression.
-            # Compare by label so reordering rows or editing coefficients is safe.
-            if x_validator is not None and (
-                _x not in x_validator
-                or (
-                    stored_expressions
-                    and _x in stored_expressions
-                    and stored_expressions[_x] != spec.loc[i, expr_col]
-                )
-            ):
-                _x = _translate_expression(
-                    spec.loc[i, expr_col], _x, x_validator, constants
+            if x_validator is not None:
+                _x = resolve_expression(
+                    _x,
+                    spec.loc[i, expr_col],
+                    x_validator,
+                    constants,
+                    stored_expressions,
                 )
 
             # process coefficients when they are multiples instead of raw names

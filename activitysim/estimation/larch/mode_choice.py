@@ -69,7 +69,9 @@ def mode_choice_model(
         purpose: lx.Model(graph=tree, title=purpose, compute_engine="numba")
         for purpose in purposes
     }
-    stored = original_expressions(data.edb_directory, name, strip_apostrophes=True)
+    stored = original_expressions(
+        data.edb_directory, name, spec=spec, strip_apostrophes=True
+    )
     for alt_code, alt_name in tree.elemental_names().items():
         # Read in base utility function for this alt_name
         u = linear_utility_from_spec(

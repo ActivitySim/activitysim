@@ -13,6 +13,7 @@ from .general import (
     dict_of_linear_utility_from_spec,
     original_expressions,
     remove_apostrophes,
+    utility_rows,
 )
 
 try:
@@ -123,7 +124,7 @@ def stop_frequency_data(
         )
         seg_coefficients.append(coeffs_)
         spec = pd.read_csv(seg_subdir / "stop_frequency_SPEC_.csv", comment="#")
-        spec = remove_apostrophes(spec, ["Label"])
+        spec = utility_rows(remove_apostrophes(spec, ["Label"]))
         # spec.iloc[:, 3:] = spec.iloc[:, 3:].applymap(lambda x: f"{x}_{seg_purpose}" if not pd.isna(x) else x)
         seg_spec.append(spec)
 
@@ -216,7 +217,10 @@ def stop_frequency_model(
 
         segment = settings["SPEC_SEGMENTS"][n]["primary_purpose"]
         stored = original_expressions(
-            data.edb_directory / segment, "stop_frequency", strip_apostrophes=True
+            data.edb_directory / segment,
+            "stop_frequency",
+            spec=spec,
+            strip_apostrophes=True,
         )
         m.utility_co = dict_of_linear_utility_from_spec(
             spec,

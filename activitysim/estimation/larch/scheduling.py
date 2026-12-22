@@ -19,6 +19,7 @@ from .general import (
     original_expressions,
     remove_apostrophes,
     str_repr,
+    utility_rows,
 )
 
 try:
@@ -88,7 +89,7 @@ def schedule_choice_model(
 
     # remove temp rows from spec, ASim uses them to calculate the other values written
     # to the EDB, but they are not actually part of the utility function themselves.
-    spec = spec.loc[~spec.Expression.str.startswith("_")].copy()
+    spec = utility_rows(spec)
 
     include_settings = settings.get("include_settings")
     if include_settings:
@@ -113,7 +114,7 @@ def schedule_choice_model(
     else:
         raise ValueError("cannot find Label or Expression in spec file")
 
-    stored = original_expressions(edb_directory, name)
+    stored = original_expressions(edb_directory, name, spec=spec)
     columns = set(chooser_data.columns) | set(alt_values.columns)
     if alts_in_cv_format:
         columns.update(alt_values.iloc[:, 1])

@@ -45,7 +45,15 @@ For labeled utility terms, edit `{name}_SPEC.csv` and leave
 used to generate the bundle. When you reload a model, the reader compares the
 expression for each label with its original text. Changing an expression makes
 the reader evaluate it again using the bundle's data. Changing only the
-coefficient or moving the row allows it to reuse the stored values.
+coefficient or moving a utility row allows it to reuse the stored values.
+A new label uses its expression even if the label matches an input column.
+
+You can use a stored temporary variable in a new utility expression, such as
+`@(df['income_segment'] == 1) * _DIST`. Leave the temporary assignments
+(such as `_DIST@skims['DIST']`) in their original order and keep their
+definitions unchanged. When the original file is available, the reader rejects
+changes to those assignments. To change one, edit the simulation specification
+and regenerate the bundle.
 
 Older bundles without the original file still load by label. If you change an
 expression in one of these bundles, give it a new, unused label so the reader

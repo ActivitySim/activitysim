@@ -20,7 +20,9 @@ from .general import (
     linear_utility_from_spec,
     original_expressions,
     remove_apostrophes,
+    resolve_expression,
     str_repr,
+    utility_rows,
 )
 
 try:
@@ -137,8 +139,8 @@ def location_choice_model(
         If True, the alternatives are in CV format. The default is False.
     availability_expression : str, optional
         The name of the availability expression. This is the "Label" from the
-        spec file that identifies an expression that evaluates truthy (non-zero)
-        if the alternative is available, and falsey otherwise.  If not provided,
+        spec file that identifies an expression that evaluates to one for
+        an unavailable alternative and zero otherwise.  If not provided,
         the code will attempt to infer the availability expression from the
         expressions, but this is not reliable. The default is None.
     """
@@ -201,7 +203,8 @@ def location_choice_model(
     # remove temp rows from spec, ASim uses them to calculate the other values written
     # to the EDB, but they are not actually part of the utility function themselves.
     spec = spec.loc[~spec.Expression.isna()]
-    spec = spec.loc[~spec.Expression.str.startswith("_")].copy()
+    spec = utility_rows(spec)
+    stored = original_expressions(edb_directory, name, spec=spec)
 
     settings_file = settings_file.format(name=name)
     with open(os.path.join(edb_directory, settings_file), "r") as yf:
@@ -413,38 +416,6 @@ def location_choice_model(
     x_ca_1["_original_zone_id"] = original_zone_ids
     choice_def = {"choice_ca_var": "override_choice == _original_zone_id"}
 
-    # Availability of choice zones
-    if availability_expression is not None and availability_expression in x_ca_1:
-        av = (
-            x_ca_1[availability_expression]
-            .apply(lambda x: False if x == 1 else True)
-            .astype(np.int8)
-            .to_xarray()
-        )
-    elif "util_no_attractions" in x_ca_1:
-        av = (
-            x_ca_1["util_no_attractions"]
-            .apply(lambda x: False if x == 1 else True)
-            .astype(np.int8)
-            .to_xarray()
-        )
-    elif "@df['size_term']==0" in x_ca_1:
-        av = (
-            x_ca_1["@df['size_term']==0"]
-            .apply(lambda x: False if x == 1 else True)
-            .astype(np.int8)
-            .to_xarray()
-        )
-    elif expression_labels is not None and "@df['size_term']==0" in expression_labels:
-        av = (
-            x_ca_1[expression_labels["@df['size_term']==0"]]
-            .apply(lambda x: False if x == 1 else True)
-            .astype(np.int8)
-            .to_xarray()
-        )
-    else:
-        av = None
-
     assert len(x_co) > 0, "Empty chooser dataframe"
     assert len(x_ca_1) > 0, "Empty alternatives dataframe"
 
@@ -457,7 +428,34 @@ def location_choice_model(
     d_ca = lx.Dataset.construct.from_idca(x_ca_1)
     d_co = lx.Dataset.construct.from_idco(x_co)
     d = d_ca.merge(d_co)
-    if av is not None:
+    # A value of one flags an unavailable alternative. Check the editable
+    # spec before using a cached indicator, just as for a utility term.
+    candidates = [availability_expression, "util_no_attractions", "@df['size_term']==0"]
+    if expression_labels is not None:
+        candidates.append(expression_labels.get("@df['size_term']==0"))
+    av_label = next(
+        (
+            key
+            for key in candidates
+            if key is not None and (key in x_ca_1 or key in spec.Label.values)
+        ),
+        None,
+    )
+    if av_label is not None:
+        definitions = spec.loc[spec.Label == av_label, "Expression"]
+        rule = av_label
+        if not definitions.empty:
+            rule = resolve_expression(
+                av_label, definitions.iloc[0], d, settings.get("CONSTANTS"), stored
+            )
+        if rule in x_ca_1:
+            av = x_ca_1[rule].ne(1).astype(np.int8).to_xarray()
+        else:
+            # Evaluate on the same merged chooser/alternative dataset as Larch.
+            # Do not make padding for shorter choice sets available.
+            flags = d.dc.as_tree().get_expr(rule, allow_native=False, dtype="float64")
+            present = x_ca_1["_original_zone_id"].to_xarray().notnull()
+            av = (present & (flags != 1)).astype(np.int8)
         d["_avail_"] = av
 
     m = lx.Model(datatree=d, compute_engine="numba")
@@ -470,7 +468,6 @@ def location_choice_model(
         root_id = -1
     m.initialize_graph(alternative_codes=d.dc.altids(), root_id=root_id)
 
-    stored = original_expressions(edb_directory, name)
     if len(spec.columns) == 4 and all(
         spec.columns == ["Label", "Description", "Expression", "coefficient"]
     ):
@@ -535,7 +532,7 @@ def location_choice_model(
     apply_coefficients(size_coef, m, minimum=-6, maximum=6)
 
     m.choice_def(choice_def)
-    if av is not None:
+    if av_label is not None:
         m.availability_ca_var = "_avail_"
     else:
         m.availability_any = True

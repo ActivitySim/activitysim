@@ -256,3 +256,60 @@ def test_mixed_frequency_layout(tmp_path, suffix):
         )
     with pytest.raises(ValueError, match="Ambiguous.*SPEC"):
         interaction_simulate_data(edb_directory=str(tmp_path))
+
+
+@pytest.mark.parametrize(
+    "first_shared,second_shared",
+    [(True, True), (False, False), (True, False), (False, True)],
+)
+def test_empty_frequency_segment(tmp_path, first_shared, second_shared):
+    """A segment with no current choosers must not reuse prior observations."""
+    from activitysim.core.frequency_bundle import BUNDLE, stage_frequency_bundle
+
+    def generate(shared, segments):
+        with stage_frequency_bundle(tmp_path) as staging:
+            for segment in segments:
+                folder = staging / BUNDLE / segment
+                folder.mkdir(parents=True)
+                inputs = folder.parent if shared else folder
+                (inputs / f"{BUNDLE}_model_settings.yaml").write_text(
+                    "SPEC_SEGMENTS: [{NAME: worker}, {NAME: student}]\n"
+                )
+                (inputs / f"{BUNDLE}_alternatives.csv").write_text(
+                    "alt_id,tours\n0,0\n1,1\n"
+                )
+                for ext in ("csv", "original.csv"):
+                    (inputs / f"{BUNDLE}_SPEC.{ext}").write_text(
+                        "Label,Description,Expression,worker,student\nterm,,tours,coef,coef\n"
+                    )
+                (folder / f"{BUNDLE}_coefficients_{segment}.csv").write_text(
+                    "coefficient_name,value,constrain\ncoef,0.1,F\n"
+                )
+                (folder / f"{BUNDLE}_choosers_combined.csv").write_text(
+                    "person_id,override_choice\n1,0\n2,1\n"
+                )
+                (folder / f"{BUNDLE}_alternatives_combined.csv").write_text(
+                    "person_id,alt_id,tours,term\n1,0,0,0\n1,1,1,1\n2,0,0,0\n2,1,1,1\n"
+                )
+
+    root = tmp_path / BUNDLE
+
+    def load(subset=()):
+        return component_model(
+            "nonmand_tour_freq", edb_directory=str(root), segment_subset=subset
+        )
+
+    generate(first_shared, ["student", "worker"])
+    assert set(load()) == {"worker", "student"}
+    edited = root / "student" / f"{BUNDLE}_coefficients_student.csv"
+    edited.write_text("saved edit")
+    generate(second_shared, ["worker"])
+    assert edited.read_text() == "saved edit"
+    assert set(load()) == {"worker"}
+    with pytest.raises(ValueError, match="No observations.*student"):
+        load(["student"])
+    if not second_shared:
+        generate(True, ["worker"])
+        assert set(load()) == {"worker"}
+    generate(second_shared, ["worker", "student"])
+    assert set(load()) == {"worker", "student"}

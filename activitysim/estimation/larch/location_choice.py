@@ -489,8 +489,10 @@ def location_choice_model(
     if av_label is not None and original_label in x_ca_1:
         # Reuse both the indicator and its utility column after a pure rename,
         # even when the source skim is unavailable. Return the edited spec intact.
-        utility_spec = spec.replace({"Label": {av_label: original_label}})
-        av_label = original_label
+        # Binding history is keyed by the edited label. Only look up the
+        # original label when consulting the snapshot and its cached values.
+        utility_spec = spec.copy()
+        utility_spec.attrs["cache_labels"] = {av_label: original_label}
 
     # Preserve the legacy Larch availability convention when there was
     # never a recognized rule. Deleting a rule only opens sampled pairs.

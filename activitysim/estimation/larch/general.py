@@ -230,13 +230,15 @@ def resolve_expression(
     key = expression if spec.attrs.get("unlabeled") else label
     historical = spec.attrs.get("historical", {}).get(key, {})
     original = spec.attrs.get("original_historical")
-    moved = original is not None and original.get(key, {}) != historical
+    cached = spec.attrs.get("cache_labels", {}).get(label, label)
+    original_key = expression if spec.attrs.get("unlabeled") else cached
+    moved = original is not None and original.get(original_key, {}) != historical
     if (
         not moved
-        and label in columns
-        and (stored_expressions is None or stored_expressions.get(label) == expression)
+        and cached in columns
+        and (stored_expressions is None or stored_expressions.get(cached) == expression)
     ):
-        return label
+        return cached
     if historical:
         raise ValueError(
             f"Cannot evaluate {label!r} ({expression}): the EDB only stores the "

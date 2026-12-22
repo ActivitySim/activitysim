@@ -2,13 +2,28 @@
 
 from __future__ import annotations
 
+import json
 from contextlib import contextmanager
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from .edb_tables import publish_tables
+from .edb_tables import observation_path, publish_tables
 
 BUNDLE = "non_mandatory_tour_frequency"
+
+
+_SEGMENTS = "active_segments.json"
+
+
+def active_segments(root):
+    """Return the published segment names, or None for a legacy bundle."""
+    path = root / _SEGMENTS
+    if not path.is_file():
+        return None
+    names = json.loads(path.read_text())
+    if not isinstance(names, list) or not all(isinstance(n, str) and n for n in names):
+        raise ValueError(f"Invalid frequency segment list in {path}")
+    return set(names)
 
 
 @contextmanager
@@ -44,6 +59,17 @@ def _superseded_inputs(source, target):
     # Unrecognized copies must be resolved by the modeler.
     folders = [p for p in target.glob("*") if p.is_dir()] if shared else [target]
     for folder in folders:
+        # A segment can stay empty for several runs before switching to
+        # shared inputs. Its last published observation pair identifies it
+        # even when it has already left the active list.
+        known = (
+            not shared
+            or (source / folder.name).is_dir()
+            or all(
+                observation_path(folder / f"{BUNDLE}_{kind}_combined.csv").is_file()
+                for kind in ("choosers", "alternatives")
+            )
+        )
         for suffix in (
             "SPEC.csv",
             "SPEC.original.csv",
@@ -74,7 +100,7 @@ def _superseded_inputs(source, target):
                     and (d / path.name).read_bytes() == path.read_bytes()
                     for d in incoming
                 )
-            if folder.is_symlink() or (shared and not (source / folder.name).is_dir()):
+            if folder.is_symlink() or not known:
                 clean = False
             if not clean:
                 raise ValueError(
@@ -108,4 +134,8 @@ def _publish(source, target):
             if not incoming.is_file() and mapping.exists():
                 obsolete.add(mapping)
 
+    # Empty segments produce no directory. Keep any prior files for the
+    # modeler, but publish membership atomically with the new observations.
+    names = sorted(p.name for p in source.iterdir() if p.is_dir())
+    (source / _SEGMENTS).write_text(json.dumps(names) + "\n")
     publish_tables(source, target, source.parent / "previous", obsolete)

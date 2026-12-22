@@ -217,6 +217,8 @@ def test_frequency_failure_rolls_back(tmp_path, monkeypatch):
     old = root / "worker" / f"{BUNDLE}_choosers_combined.parquet"
     old.parent.mkdir()
     old.write_bytes(b"previous")
+    manifest = root / "active_segments.json"
+    manifest.write_text('["worker", "student"]')
     original = Path.replace
 
     def fail_publication(path, target):
@@ -234,6 +236,7 @@ def test_frequency_failure_rolls_back(tmp_path, monkeypatch):
     assert (root / f"{BUNDLE}_SPEC.csv").read_text() == "old"
     assert list(root.glob("*/*")) == [old]
     assert old.read_bytes() == b"previous"
+    assert manifest.read_text() == '["worker", "student"]'
 
 
 @pytest.mark.parametrize(

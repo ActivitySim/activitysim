@@ -10,6 +10,7 @@ import pandas as pd
 import yaml
 
 from activitysim.core.edb_tables import observation_path, read_observations
+from activitysim.core.frequency_bundle import active_segments
 
 from .conversion_cache import read_cache, source_key, write_cache
 from .general import (
@@ -52,6 +53,17 @@ def interaction_simulate_data(
 
     # Never let a previous shared generation silently mask segment edits.
     root = Path(edb_directory)
+    active = active_segments(root)
+
+    def segment_files(pattern):
+        # Inactive directories can still contain settings and lookups from
+        # a previous run. Never use them as a fallback for the current run.
+        return [
+            path
+            for path in glob.glob(pattern)
+            if active is None or Path(path).parent.name in active
+        ]
+
     filename = Path(spec_file.format(name=name))
     settings_path = Path(settings_file.format(name=name))
     alternatives = Path(alt_def_file.format(name=name))
@@ -88,13 +100,13 @@ def interaction_simulate_data(
         search_glob = os.path.join(
             edb_directory, "*", filename.with_suffix(".parquet").name
         )
-        files = glob.glob(search_glob)
+        files = segment_files(search_glob)
         if files:
             print("loading from", files[0])
             return pd.read_parquet(files[0], **kwargs)
         # otherwise try to load csv from a subdirectory
         search_glob = os.path.join(edb_directory, "*", filename.name)
-        files = glob.glob(search_glob)
+        files = segment_files(search_glob)
         if files:
             print("loading from", files[0])
             return pd.read_csv(files[0], **kwargs)
@@ -104,7 +116,7 @@ def interaction_simulate_data(
     settings_file_resolved = os.path.join(edb_directory, settings_file)
     if not os.path.exists(settings_file_resolved):
         search_glob = os.path.join(edb_directory, "*", settings_file)
-        settings_files = glob.glob(search_glob)
+        settings_files = segment_files(search_glob)
         if not settings_files:
             raise FileNotFoundError(f"Settings file {settings_file} not found")
         else:
@@ -127,6 +139,15 @@ def interaction_simulate_data(
             set(segment_names)
         ), f"{segment_subset} is not a subset of {segment_names}"
         segment_names = segment_subset
+    if active is not None:
+        empty = set(segment_subset).difference(active)
+        if empty:
+            raise ValueError(
+                f"No observations in the current frequency bundle for {sorted(empty)}"
+            )
+        segment_names = [s for s in segment_names if s in active]
+        if not segment_names:
+            raise ValueError(f"No active frequency segments in {root}")
 
     for segment_name in segment_names:
         print(f"Loading EDB for {segment_name} segment")
@@ -283,12 +304,7 @@ def nonmand_tour_freq_model(
     )
 
     settings = data.settings
-    segment_names = [s["NAME"] for s in settings["SPEC_SEGMENTS"]]
-    if len(segment_subset) > 0:
-        assert set(segment_subset).issubset(
-            set(segment_names)
-        ), f"{segment_subset} is not a subset of {segment_names}"
-        segment_names = segment_subset
+    segment_names = list(data.specs)
     if condense_parameters:
         data.relabel_coef = {}
         for segment in segment_names:

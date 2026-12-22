@@ -77,6 +77,10 @@ do not need to add them to the specification.
 For non-mandatory tour frequency, a multiprocess run writes a specification
 and snapshot in each segment directory. Edit the copy in each segment you
 want to change. A single-process run uses a shared specification.
+The generated `active_segments.json` lists the segments in the current run.
+The reader skips empty segments even if their older files remain on disk.
+Requesting one explicitly with `segment_subset` raises an error. Legacy
+bundles without this file continue to use the configured segment list.
 
 Regenerating a bundle replaces its generated inputs, including edited
 specifications and their snapshots. Save any edits you want to keep outside

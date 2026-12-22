@@ -716,3 +716,38 @@ def test_historical_temporary(school_edb, tmp_path, legacy):
         with pytest.raises(ValueError, match="term.*final binding.*_DIST"):
             evaluate(term.replace("@_DIST", "@_DIST + 1") + middle + last)
         np.testing.assert_array_equal(evaluate(middle + last + term), 6 * base)
+
+
+@pytest.mark.parametrize("explicit", [None, "restricted"])
+def test_renamed_historical_availability(school_edb, tmp_path, explicit):
+    """A renamed indicator keeps its cached binding only at the same position."""
+    school_edb(
+        "distance",
+        distance=DISTANCE,
+        _DIST=np.multiply(DISTANCE, 2),
+        util_no_attractions=[0, 1, 1, 0],
+    )
+    path = tmp_path / "school_location_SPEC.csv"
+    first = "Label,Description,Expression,highschool\na,,_DIST@df.distance,1\n"
+    last = "b,,_DIST@_DIST * 2,1\n"
+    rule = "util_no_attractions,,@_DIST > 2,coef_new\n"
+    renamed = rule.replace("util_no_attractions", "restricted")
+    snapshot = path.with_suffix(".original.csv")
+
+    def load(rows):
+        path.write_text(first + rows)
+        return component_model(
+            "school_location",
+            edb_directory=str(tmp_path),
+            availability_expression=explicit,
+        )
+
+    snapshot.write_text(first + rule + last)
+    model = load(renamed + last)
+    np.testing.assert_array_equal(model.dataset["av"], [[1, 0], [0, 1]])
+    np.testing.assert_array_equal(model.utility()[:, :2], [[0, -np.inf], [-np.inf, 0]])
+    moved = load(last + renamed)
+    np.testing.assert_array_equal(moved.dataset["av"], [[1, 0], [0, 0]])
+    snapshot.write_text(first + last + rule)
+    with pytest.raises(ValueError, match="restricted.*final binding"):
+        load(renamed + last)

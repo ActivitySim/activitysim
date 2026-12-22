@@ -250,3 +250,46 @@ def test_unlabeled_wide_location(school_edb, tmp_path):
         "school_location", edb_directory=str(tmp_path), alts_in_cv_format=True
     )
     np.testing.assert_array_equal(model.utility(), reference.utility())
+
+
+@pytest.mark.parametrize(
+    "expression",
+    [
+        "income_segment == 1 & distance > 2",
+        "income_segment == 1 | distance > 2",
+        "(income_segment == 1) & (distance > 2)",
+        "income_segment == 1 & ~(distance <= 2) | distance == 3",
+        "income_segment == 1 and not (distance <= 2)",
+        "1 < distance <= 3",
+        "@(df.income_segment == 1) & (df.distance > 2)",
+        # Bitwise AND binds more tightly than comparison in Python.
+        "@df.distance & 1 == 0",
+    ],
+)
+def test_expression_precedence(school_edb, expression):
+    """Compare with the evaluator used by the simulation for each syntax."""
+    from activitysim.core.fast_eval import fast_eval
+
+    df = pd.DataFrame(dict(income_segment=[1, 1, 2, 2], distance=DISTANCE))
+    if expression.startswith("@"):
+        expected = eval(expression[1:], {"df": df})
+    else:
+        expected = fast_eval(df, expression)
+    model = school_edb(expression, distance=DISTANCE)
+    np.testing.assert_array_equal(
+        model.utility()[:, :2], -0.5 * expected.to_numpy().reshape(2, 2)
+    )
+
+
+def test_expression_preserves_quoted_operators():
+    from activitysim.estimation.larch.general import _translate_expression
+
+    translated = _translate_expression(
+        "category == 'A&B' | category == 'C|D'", "flag", {"category"}
+    )
+    assert translated == "(category == 'A&B') | (category == 'C|D')"
+
+
+def test_incomplete_pandas_expression(school_edb):
+    with pytest.raises(ValueError, match="new_term.*distance"):
+        school_edb("distance > 1 & (", distance=DISTANCE)

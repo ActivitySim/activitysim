@@ -98,3 +98,67 @@ def test_wide_scheduling(tmp_path):
     )
     np.testing.assert_array_equal(model.utility(), reference.utility())
     np.testing.assert_array_equal(model.utility()[:, :2], [[-1, -4], [-3, -2]])
+
+
+@pytest.mark.parametrize(
+    "expression,expected",
+    [
+        ("@df.distance == 0", [[1, 0, 1], [1, 1, 0]]),
+        ("@df.distance", [[0, 1, 1], [0, 0, 0]]),
+        ("@df.distance <= 0", [[1, 0, 0], [1, 1, 0]]),
+        ("@df.distance < -1", [[1, 1, 0], [1, 1, 0]]),
+        ("@df.distance > 2", [[1, 1, 1], [0, 1, 0]]),
+        ("distance == 0 | distance > 2", [[1, 0, 1], [0, 1, 0]]),
+        ("@df.group_id == 1", [[0, 0, 0], [1, 1, 0]]),
+        ("distance > 99", [[1, 1, 1], [1, 1, 0]]),
+    ],
+)
+def test_scheduling_availability(tmp_path, expression, expected):
+    """Check the mask directly, including padding, before any doctor repairs."""
+    from activitysim.estimation.larch.scheduling import schedule_choice_model
+
+    (tmp_path / "schedule_model_settings.yaml").write_text("{}")
+    (tmp_path / "schedule_coefficients.csv").write_text(
+        "coefficient_name,value,constrain\nlimit,-999,T\n"
+    )
+    header = "Label,Description,Expression,Coefficient\n"
+    (tmp_path / "schedule_SPEC.original.csv").write_text(
+        header + "term,,distance > 99,limit\n"
+    )
+    (tmp_path / "schedule_SPEC.csv").write_text(header + f"term,,{expression},limit\n")
+    (tmp_path / "schedule_choosers_combined.csv").write_text(
+        "tour_id,override_choice,model_choice,group_id\n1,0,0,1\n2,1,1,2\n"
+    )
+    (tmp_path / "schedule_alternatives_combined.csv").write_text(
+        "tour_id,tdd,distance,term\n1,0,1,0\n1,1,0,0\n1,2,-2,0\n2,0,3,0\n2,1,2,0\n"
+    )
+    model = schedule_choice_model("schedule", edb_directory=str(tmp_path))
+    np.testing.assert_array_equal(model.dataset["av"], expected)
+
+
+def test_segmented_scheduling_prohibitions(tmp_path):
+    """An edited rule applies only within its segment, alongside stored rules."""
+    from activitysim.estimation.larch.scheduling import schedule_choice_model
+
+    (tmp_path / "schedule_model_settings.yaml").write_text(
+        "SEGMENT_IDS: {student: 1, worker: 2}\nCHOOSER_SEGMENT_COLUMN_NAME: group_id\n"
+    )
+    (tmp_path / "schedule_coefficients.csv").write_text(
+        "coefficient_name,value,constrain\nlimit,-999,T\n"
+    )
+    header = "Label,Description,Expression,student,worker\n"
+    original = (
+        header + "first,,distance > 99,limit,\nsecond,,distance > 2,limit,limit\n"
+    )
+    (tmp_path / "schedule_SPEC.original.csv").write_text(original)
+    (tmp_path / "schedule_SPEC.csv").write_text(
+        original.replace("distance > 99", "distance == 0")
+    )
+    (tmp_path / "schedule_choosers_combined.csv").write_text(
+        "tour_id,override_choice,model_choice,group_id\n1,0,0,1\n2,1,1,2\n"
+    )
+    (tmp_path / "schedule_alternatives_combined.csv").write_text(
+        "tour_id,tdd,distance,first,second\n1,0,1,0,0\n1,1,0,0,0\n2,0,3,0,1\n2,1,0,0,0\n"
+    )
+    model = schedule_choice_model("schedule", edb_directory=str(tmp_path))
+    np.testing.assert_array_equal(model.dataset["av"], [[1, 0], [0, 1]])

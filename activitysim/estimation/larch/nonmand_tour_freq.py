@@ -16,6 +16,7 @@ from .general import (
     linear_utility_from_spec,
     original_expressions,
     remove_apostrophes,
+    unavailable_alternatives,
     utility_rows,
 )
 
@@ -183,14 +184,7 @@ def unavail_data_cols(model):
 
 def unavail(model, dataset):
     """Combine prohibitive utility terms, including newly evaluated expressions."""
-    tree = dataset.dc.as_tree()
-    unavailable = dataset["_avail_"] != 1
-    for term in unavail_data_cols(model):
-        # Stored columns are read directly. For edited terms Sharrow must
-        # resolve the same chooser and alternative inputs used in utility.
-        values = tree.get_expr(str(term), dtype="float64")
-        unavailable = unavailable | (values > 0)
-    return unavailable
+    return unavailable_alternatives(dataset, unavail_data_cols(model))
 
 
 # FIXME move all this to larch/general.py? see ActititySim issue #686

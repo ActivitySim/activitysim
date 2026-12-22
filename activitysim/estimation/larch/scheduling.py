@@ -20,6 +20,7 @@ from .general import (
     original_expressions,
     remove_apostrophes,
     str_repr,
+    unavailable_alternatives,
     utility_rows,
 )
 
@@ -211,16 +212,18 @@ def schedule_choice_model(
         joint_avail = "mode_choice_logsum_available"
         d_ca[joint_avail] = d_ca["mode_choice_logsum"].notnull()
     elif len(unavail_data):
-        joint_unavail = "|".join(f"({i}>0)" for i in unavail_data)
-        joint_avail = f"~({joint_unavail})"
+        # Keep the observed pairs even when Larch collapses invariant
+        # variables to chooser-only arrays during dataset construction.
+        joint_avail = "_avail_"
+        d_ca[joint_avail] = pd.Series(1, index=x_ca.index).to_xarray()
     else:
         joint_avail = None
 
     # d = DataFrames(co=x_co, ca=x_ca, av=joint_avail)  # larch 5.7
     d_co = lx.Dataset.construct.from_idco(x_co)
     d = d_ca.merge(d_co)
-    # if joint_avail is not None:
-    #     d["_avail_"] = joint_avail
+    if unavail_data:
+        d[joint_avail] = ~unavailable_alternatives(d, unavail_data)
 
     m.datatree = d
     m.choice_co_code = "override_choice_plus1"

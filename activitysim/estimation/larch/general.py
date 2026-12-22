@@ -4,6 +4,8 @@ import ast
 import keyword
 import logging
 import os
+import tokenize
+from io import StringIO
 from itertools import zip_longest
 from pathlib import Path
 from typing import Mapping
@@ -175,14 +177,45 @@ def resolve_expression(label, expression, columns, constants, stored_expressions
     return _translate_expression(expression, label, columns, constants)
 
 
+def _parse_utility_expression(source):
+    """Preserve the simulation's choice of Python or pandas precedence."""
+    if source.startswith("@"):
+        return ast.parse(source[1:].strip(), mode="eval")
+
+    # Like pandas.eval, give & and | the precedence of and and or. Tokenize
+    # first so quoted column names and string literals remain untouched.
+    # Sharrow's compiled engine ignores its pandas parser option.
+    operators = {"&": "and", "|": "or"}
+    tokens = tokenize.generate_tokens(StringIO(source).readline)
+    normalized = tokenize.untokenize(
+        (tokenize.NAME, operators[token.string])
+        if token.type == tokenize.OP and token.string in operators
+        else (token.type, token.string)
+        for token in tokens
+    )
+    tree = ast.parse(normalized, mode="eval")
+
+    class ElementwiseOperators(ast.NodeTransformer):
+        def visit_BoolOp(self, node):
+            # Restore elementwise operators after grouping. ast.unparse
+            # will insert the parentheses required by Python precedence.
+            op = ast.BitAnd if isinstance(node.op, ast.And) else ast.BitOr
+            result = self.visit(node.values[0])
+            for value in node.values[1:]:
+                result = ast.BinOp(result, op(), self.visit(value))
+            return result
+
+    return ElementwiseOperators().visit(tree)
+
+
 def _translate_expression(expression, label, columns, constants=None):
     """Translate an uncached ActivitySim term to a Larch data expression."""
-    source = expression.strip().removeprefix("@").strip()
+    source = expression.strip()
     context = f"Cannot evaluate {label!r} ({expression})"
     try:
-        tree = ast.parse(source, mode="eval")
-    except SyntaxError as err:
-        raise ValueError(f"{context}: {err.msg}") from err
+        tree = _parse_utility_expression(source)
+    except (SyntaxError, tokenize.TokenError) as err:
+        raise ValueError(f"{context}: {err.args[0]}") from err
 
     # Function names belong to Sharrow. Their arguments, including method
     # receivers such as _DIST in _DIST.clip(...), still need translation.
@@ -277,6 +310,18 @@ def _translate_expression(expression, label, columns, constants=None):
             return column(node.id)
 
     return ast.unparse(Translator().visit(tree))
+
+
+def unavailable_alternatives(dataset, terms):
+    """Exclude unsampled alternatives and positive prohibitive utility terms."""
+    tree = dataset.dc.as_tree()
+    unavailable = dataset["_avail_"] != 1
+    for term in terms:
+        # Resolve the entire expression before testing its sign. Appending
+        # "> 0" to "distance == 0" would create a chained comparison.
+        values = tree.get_expr(str(term), dtype="float64")
+        unavailable = unavailable | (values > 0)
+    return unavailable
 
 
 def linear_utility_from_spec(

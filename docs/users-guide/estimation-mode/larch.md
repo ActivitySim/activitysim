@@ -64,11 +64,19 @@ For non-mandatory tour frequency, a multiprocess run writes a specification
 and snapshot in each segment directory. Edit the copy in each segment you
 want to change. A single-process run uses a shared specification.
 
+Regenerating a bundle replaces its generated inputs, including edited
+specifications and their snapshots. Save any edits you want to keep outside
+the output directory before rerunning estimation mode.
+
 ### Expressions you can evaluate from a bundle
 
 Larch and Sharrow evaluate a utility term one observation at a time. Use
 columns with valid Python identifiers, referenced by name, `df.distance` or
-`df['distance']`. A leading `@` is optional. Bare names can also refer to
+`df['distance']`. As in simulation, expressions
+beginning with `@` use Python operator precedence. Without `@`, comparisons
+bind more tightly than `&` and `|` as in pandas. For example,
+`income_segment == 1 & distance > 2` has the same grouping as
+`@(df.income_segment == 1) & (df.distance > 2)`. Bare names can also refer to
 scalar model constants. Use an explicit `df` reference if a column and a
 constant share a name.
 

@@ -265,16 +265,23 @@ def test_sp_pkl():
 
 def check_multiprocess_expressions(single, multi):
     """Coalescing must copy each snapshot once and concatenate temporary values."""
-    snapshots = list(multi.rglob("*_SPEC.original.csv"))
-    assert multi / "school_location/school_location_SPEC.original.csv" in snapshots
-    for snapshot in snapshots:
+    # Derive the expected files from the single-process run, so a missing
+    # snapshot (or an entire missing segment) cannot silently pass the test.
+    expected = {}
+    for source in single.rglob("*_SPEC.original.csv"):
+        directory = multi / source.parent.relative_to(single)
+        if source.parent.name == "non_mandatory_tour_frequency":
+            # Each segment gets its own copy of the shared specification.
+            for segment in source.parent.iterdir():
+                if segment.is_dir():
+                    expected[directory / segment.name / source.name] = source
+        else:
+            expected[directory / source.name] = source
+    assert multi / "school_location/school_location_SPEC.original.csv" in expected
+    assert set(multi.rglob("*_SPEC.original.csv")) == set(expected)
+    for snapshot, source in expected.items():
         editable = snapshot.with_name(snapshot.name.replace(".original.csv", ".csv"))
-        assert snapshot.read_bytes() == editable.read_bytes()
-        reference = single / editable.relative_to(multi)
-        if not reference.exists():
-            # Nonmandatory frequency shares one spec in single-process runs.
-            reference = reference.parent.parent / reference.name
-        assert snapshot.read_bytes() == reference.read_bytes()
+        assert snapshot.read_bytes() == editable.read_bytes() == source.read_bytes()
 
     def distances(bundle):
         table = bundle / "school_location/school_location_alternatives_combined.parquet"

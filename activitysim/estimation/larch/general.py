@@ -89,7 +89,7 @@ def cv_to_ca(alt_values, dtype="float64", required_labels=None):
     x_ca.columns = x_ca.columns.droplevel(0)
 
     if required_labels is not None:
-        reqrd = set(required_labels.to_numpy())
+        reqrd = set(required_labels)
         drop_cols = [c for c in x_ca.columns if c not in reqrd]
         x_ca = x_ca.drop(drop_cols, axis=1).astype(dtype)
 
@@ -198,6 +198,55 @@ def _translate_expression(expression, label, columns, constants=None):
         return ast.Name(id=name, ctx=ast.Load())
 
     class Translator(ast.NodeTransformer):
+        def visit_Call(self, node):
+            if not isinstance(node.func, ast.Attribute):
+                return self.generic_visit(node)
+            if node.func.attr in {"fillna", "map", "groupby", "rolling", "shift"}:
+                raise ValueError(
+                    f"{context}: unsupported pandas method {node.func.attr!r}. "
+                    "Precompute the input in the estimation data bundle."
+                )
+            if node.func.attr != "astype":
+                return self.generic_visit(node)
+
+            # Sharrow evaluates one scalar at a time. Translate the dtype before
+            # visiting names so int and float aren't mistaken for EDB columns.
+            if len(node.args) == 1 and not node.keywords:
+                dtype = node.args[0]
+            elif (
+                not node.args
+                and len(node.keywords) == 1
+                and node.keywords[0].arg == "dtype"
+            ):
+                dtype = node.keywords[0].value
+            else:
+                raise ValueError(f"{context}: astype requires a single numeric dtype")
+            name = ast.unparse(dtype)
+            if isinstance(dtype, ast.Constant) and isinstance(dtype.value, str):
+                name = dtype.value
+            elif name.startswith("np."):
+                name = name[3:]
+            name = {"int": "int64", "float": "float64", "bool": "bool_"}.get(name, name)
+            if name not in {
+                "int8",
+                "int16",
+                "int32",
+                "int64",
+                "uint8",
+                "uint16",
+                "uint32",
+                "uint64",
+                "float32",
+                "float64",
+                "bool_",
+            }:
+                raise ValueError(f"{context}: unsupported astype dtype {name!r}")
+            return ast.Call(
+                func=ast.Attribute(ast.Name("np", ast.Load()), name, ast.Load()),
+                args=[self.visit(node.func.value)],
+                keywords=[],
+            )
+
         def visit_Subscript(self, node):
             if isinstance(node.value, ast.Name) and node.value.id == "df":
                 key = node.slice

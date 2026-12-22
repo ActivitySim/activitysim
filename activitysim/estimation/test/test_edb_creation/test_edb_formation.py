@@ -1,9 +1,12 @@
+from __future__ import annotations
+
 import os
-import pandas as pd
+from pathlib import Path
+
 import numpy as np
+import pandas as pd
 import pandas.testing as pdt
 import yaml
-
 
 configs_estimation_dir = (
     "activitysim/estimation/test/test_edb_creation/configs_estimation"
@@ -260,11 +263,39 @@ def test_sp_pkl():
     regress_EDBs("output_single_parquet", output_dir, "pkl")
 
 
+def check_multiprocess_expressions(single, multi):
+    """Coalescing must copy each snapshot once and concatenate temporary values."""
+    snapshots = list(multi.rglob("*_SPEC.original.csv"))
+    assert multi / "school_location/school_location_SPEC.original.csv" in snapshots
+    for snapshot in snapshots:
+        editable = snapshot.with_name(snapshot.name.replace(".original.csv", ".csv"))
+        assert snapshot.read_bytes() == editable.read_bytes()
+        reference = single / editable.relative_to(multi)
+        if not reference.exists():
+            # Nonmandatory frequency shares one spec in single-process runs.
+            reference = reference.parent.parent / reference.name
+        assert snapshot.read_bytes() == reference.read_bytes()
+
+    def distances(bundle):
+        table = bundle / "school_location/school_location_alternatives_combined.parquet"
+        return (
+            pd.read_parquet(table)
+            .set_index(["person_id", "alt_dest"])["_DIST"]
+            .sort_index()
+        )
+
+    pdt.assert_series_equal(distances(single), distances(multi), check_exact=True)
+
+
 def test_mp_parquet():
     # multiprocess = True, fileformat = "parquet"
     output_dir = "output_multiprocess_parquet"
     launch_est_example(output_dir, True, "parquet")
     regress_EDBs("output_single_parquet", output_dir, "parquet")
+    check_multiprocess_expressions(
+        Path(base_output_dir, "output_single_parquet", "estimation_data_bundle"),
+        Path(base_output_dir, output_dir, "estimation_data_bundle"),
+    )
 
 
 if __name__ == "__main__":

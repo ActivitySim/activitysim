@@ -278,7 +278,7 @@ def location_choice_model(
     if label_column_name == "Expression":
         spec.insert(0, "Label", spec["Expression"].map(expression_labels))
         if alts_in_cv_format:
-            alt_values["variable"] = alt_values["variable"].map(expression_labels)
+            alt_values["variable"] = alt_values["variable"].replace(expression_labels)
         else:
             alt_values = alt_values.rename(columns=expression_labels)
         label_column_name = "Label"

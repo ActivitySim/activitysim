@@ -65,6 +65,10 @@ DISTANCE = [1, 4, 3, 2]
         ("@(df['income_segment']==1) * distance", [1, 4, 0, 0]),
         ("@(df['income_segment']==1) * _DIST", [1, 4, 0, 0]),
         ("@(income_segment==1) * _DIST", [1, 4, 0, 0]),
+        ("@(df.distance > 2).astype(int)", [0, 1, 1, 0]),
+        ("@(df.distance / 2).astype(np.int32)", [0, 2, 1, 1]),
+        ("@df.distance.astype('float32') / 2", [0.5, 2, 1.5, 1]),
+        ("@(_DIST - 1).astype(dtype=bool)", [0, 1, 1, 1]),
         ("_DIST * 2", [2, 8, 6, 4]),
         ("@np.log1p(_DIST)", np.log1p(DISTANCE)),
         (
@@ -218,3 +222,31 @@ def test_edited_availability_preserves_unsampled_zones(school_edb, tmp_path):
     np.testing.assert_array_equal(
         model.datatree.root_dataset["_avail_"], [[1, 0], [1, 1]]
     )
+
+
+@pytest.mark.parametrize(
+    "method,reason",
+    [
+        ("astype('object')", "unsupported astype dtype"),
+        ("astype(int, copy=False)", "single numeric dtype"),
+        ("fillna(0)", "unsupported pandas method"),
+    ],
+)
+def test_unsupported_method(school_edb, method, reason):
+    with pytest.raises(ValueError, match=f"new_term.*df.distance.*{reason}"):
+        school_edb(f"@df.distance.{method}", distance=DISTANCE)
+
+
+def test_unlabeled_wide_location(school_edb, tmp_path):
+    """Assigning synthetic labels must preserve raw variables in legacy bundles."""
+    reference = school_edb("@df.distance * 2", distance=DISTANCE)
+    (tmp_path / "school_location_SPEC.csv").write_text(
+        "Description,Expression,highschool\n,@df.distance * 2,coef_new\n"
+    )
+    (tmp_path / "school_location_alternatives_combined.csv").write_text(
+        "person_id,variable,10,20\n1,distance,1,4\n2,distance,3,2\n"
+    )
+    model = component_model(
+        "school_location", edb_directory=str(tmp_path), alts_in_cv_format=True
+    )
+    np.testing.assert_array_equal(model.utility(), reference.utility())

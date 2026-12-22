@@ -45,7 +45,7 @@ def interaction_simulate_data(
 ):
     edb_directory = edb_directory.format(name=name)
 
-    def _read_csv(filename, **kwargs):
+    def _read_csv(filename, *, search_segments=True, **kwargs):
         filename = Path(edb_directory).joinpath(filename.format(name=name))
         if filename.with_suffix(".parquet").exists():
             print("loading from", filename.with_suffix(".parquet"))
@@ -55,6 +55,8 @@ def interaction_simulate_data(
         if filename.exists():
             print("loading from", filename)
             return pd.read_csv(filename, **kwargs)
+        if not search_segments:
+            raise FileNotFoundError(filename)
         # if the file does not exist, try to load parquet from a subdirectory
         search_glob = os.path.join(
             edb_directory, "*", filename.with_suffix(".parquet").name
@@ -113,11 +115,24 @@ def interaction_simulate_data(
             comment="#",
         )
 
-    spec = _read_csv(
-        spec_file,
-        comment="#",
-    )
-    spec = utility_rows(remove_apostrophes(spec, ["Label"]))
+    # Single-process runs share a spec. Multiprocessing writes a separate
+    # editable copy and snapshot in each segment. Never select a sibling's
+    # file via the generic glob fallback when reading an edited spec.
+    root = Path(edb_directory)
+    filename = Path(spec_file.format(name=name))
+    shared = (root / filename).exists() or (
+        root / filename.with_suffix(".parquet")
+    ).exists()
+    specs = {}
+    for segment in segment_names:
+        if shared and specs:
+            specs[segment] = specs[segment_names[0]]
+            continue
+        path = filename if shared else Path(segment) / filename
+        raw = _read_csv(str(path), comment="#", search_segments=False)
+        specs[segment] = utility_rows(remove_apostrophes(raw, ["Label"]))
+    # Preserve data.spec for callers working with the shared specification.
+    spec = specs[segment_names[0]]
     # alt_names = list(spec.columns[3:])
     # alt_codes = np.arange(1, len(alt_names) + 1)
     # alt_names_to_codes = dict(zip(alt_names, alt_codes))
@@ -132,6 +147,8 @@ def interaction_simulate_data(
         coefficients=coefficients,
         alt_values=alt_values,
         spec=spec,
+        shared_spec=shared,
+        specs=specs,
         alt_def=alt_def,
     )
 
@@ -282,10 +299,13 @@ def nonmand_tour_freq_model(
         ), f"{segment_subset} is not a subset of {segment_names}"
         segment_names = segment_subset
     if condense_parameters:
-        data.relabel_coef = link_same_value_coefficients(
-            segment_names, data.coefficients, data.spec
-        )
-    spec = data.spec
+        data.relabel_coef = {}
+        for segment in segment_names:
+            data.relabel_coef.update(
+                link_same_value_coefficients(
+                    [segment], data.coefficients, data.specs[segment]
+                )
+            )
     coefficients = data.coefficients
     chooser_data = data.chooser_data
     alt_values = data.alt_values
@@ -294,34 +314,21 @@ def nonmand_tour_freq_model(
     # deduplicate rows in alt_def
     alt_def = alt_def[~alt_def.index.duplicated(keep="first")]
 
-    stored = original_expressions(
-        data.edb_directory,
-        "non_mandatory_tour_frequency",
-        spec=spec,
-        strip_apostrophes=True,
-    )
     m = {}
     for segment_name in segment_names:
+        directory = data.edb_directory
+        if not data.shared_spec:
+            directory = directory / segment_name
+        spec = data.specs[segment_name]
+        stored = original_expressions(
+            directory, "non_mandatory_tour_frequency", spec=spec, strip_apostrophes=True
+        )
         print(f"Creating larch model for {segment_name}")
         segment_model = m[segment_name] = lx.Model(compute_engine="numba")
         # One of the alternatives is coded as 0, so
         # we need to explicitly initialize the MNL nesting graph
         # and set to root_id to a value other than zero.
         segment_model.initialize_graph(alternative_codes=alt_def.index, root_id=9999)
-
-        # Utility specifications
-        segment_model.utility_ca = linear_utility_from_spec(
-            spec,
-            x_col="Label",
-            p_col=segment_name,
-            x_validator=set(chooser_data[segment_name].columns)
-            | set(alt_values[segment_name].columns),
-            expr_col="Expression",
-            constants=settings.get("CONSTANTS"),
-            stored_expressions=stored,
-        )
-        apply_coefficients(coefficients[segment_name], segment_model)
-        segment_model.choice_co_code = "override_choice"
 
         # Attach Data
         x_co = (
@@ -339,8 +346,23 @@ def nonmand_tour_freq_model(
                 edb_directory=edb_directory.format(name="non_mandatory_tour_frequency"),
                 num_chunks=num_chunks,
             )
+            # Match the alternative dimension in d_co before merging.
+            x_ca.index = x_ca.index.set_names(["person_id", "alt_id"])
         else:
             x_ca = alt_values[segment_name].set_index(["person_id", "alt_id"])
+
+        # Utility specifications
+        segment_model.utility_ca = linear_utility_from_spec(
+            spec,
+            x_col="Label",
+            p_col=segment_name,
+            x_validator=set(x_co.columns) | set(x_ca.columns),
+            expr_col="Expression",
+            constants=settings.get("CONSTANTS"),
+            stored_expressions=stored,
+        )
+        apply_coefficients(coefficients[segment_name], segment_model)
+        segment_model.choice_co_code = "override_choice"
 
         d_co = lx.Dataset.construct.from_idco(
             x_co,

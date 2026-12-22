@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import ast
 import os
 from pathlib import Path
 from typing import Collection
@@ -115,9 +116,8 @@ def schedule_choice_model(
         raise ValueError("cannot find Label or Expression in spec file")
 
     stored = original_expressions(edb_directory, name, spec=spec)
-    columns = set(chooser_data.columns) | set(alt_values.columns)
-    if alts_in_cv_format:
-        columns.update(alt_values.iloc[:, 1])
+    alt_columns = alt_values.iloc[:, 1] if alts_in_cv_format else alt_values.columns
+    columns = set(chooser_data.columns) | set(alt_columns)
     m = lx.Model(compute_engine="numba")
     if len(spec.columns) == 4 and (
         [c.lower() for c in spec.columns]
@@ -168,9 +168,19 @@ def schedule_choice_model(
     x_co = chooser_data.set_index(chooser_index_name).dropna(axis=1, how="all")
     alt_values.fillna(0, inplace=True)
     if alts_in_cv_format:
+        # Legacy wide files can include nonnumeric metadata. Keep the inputs
+        # referenced by translated terms without casting every variable to float.
+        required = set(spec[label_column_name])
+        for term in m.utility_ca:
+            expression = str(term.data)
+            if expression not in columns:
+                tree = ast.parse(expression, mode="eval")
+                required.update(n.id for n in ast.walk(tree) if isinstance(n, ast.Name))
+            else:
+                required.add(expression)
         x_ca = cv_to_ca(
             alt_values.set_index([chooser_index_name, alt_values.columns[1]]),
-            required_labels=spec[label_column_name],
+            required_labels=required,
         )
     else:
         # the alternative code is "tdd"

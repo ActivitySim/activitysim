@@ -430,3 +430,40 @@ def test_estimation_retains_interaction_temporaries(state):
         short_distance=[1, 0, 0, 2], _DIST=df.distance, _near=df.distance < 3
     )
     pd.testing.assert_frame_equal(written, expected)
+
+
+def test_estimation_reassigned_and_colliding_temporaries(state):
+    """Store the last temporary binding without replacing IDs or utility terms."""
+    estimator = Mock()
+    estimator.get_alt_id.return_value = "_id"
+    df = pd.DataFrame(
+        {"_id": [10, 20], "distance": [1, 4]},
+        index=pd.Index([1, 1], name="person_id"),
+    )
+    spec = pd.DataFrame(
+        {"coefficient": [1.0, 1.0, 1.0, 1.0, -2.0]},
+        index=pd.MultiIndex.from_tuples(
+            [
+                ("_DIST@df.distance", "initial"),
+                ("_DIST@_DIST * 2", "revised"),
+                ("_id@_DIST + 1", "temporary_id"),
+                ("_term@_DIST + 2", "temporary_term"),
+                ("@_id + _term", "_term"),
+            ],
+            names=["Expression", "Label"],
+        ),
+    )
+    utilities, _ = interaction_simulate.eval_interaction_utilities(
+        state,
+        spec,
+        df,
+        locals_d=None,
+        trace_label="test_edb",
+        trace_rows=None,
+        estimator=estimator,
+    )
+    written = estimator.write_interaction_expression_values.call_args.args[0]
+    pd.testing.assert_frame_equal(
+        written, df[["_id"]].assign(_term=[7, 19], _DIST=[2, 8])
+    )
+    np.testing.assert_array_equal(utilities.utility, [-14, -38])

@@ -60,17 +60,30 @@ expression in one of these bundles, give it a new, unused label so the reader
 evaluates it again. Check that all inputs are available. For example, older
 school location bundles may contain distance bands but omit `_DIST`.
 
-The Larch tools for model estimation now allow users to modify the model
-specification files, and then re-estimate the model, including existing and new
-parameters. The revised model specification files must rely on the same data
-that has already been written out to the EDB, but the user can add new
-expressions to the specification to transform the data, or to create new
-variables. This is particularly useful for creating new piecewise linear
-transformations, or for creating new categorical variables from continuous
-variables. The user can also add new variables to the specification that are not
-in the EDB, but this will require re-running ActivitySim in estimation mode to
-write a new EDB. Examples for how to re-specify the model specification files
-are included in [selected example notebooks](#examples-that-include-re-specification).
+For non-mandatory tour frequency, a multiprocess run writes a specification
+and snapshot in each segment directory. Edit the copy in each segment you
+want to change. A single-process run uses a shared specification.
+
+### Expressions you can evaluate from a bundle
+
+Larch and Sharrow evaluate a utility term one observation at a time. Use
+columns with valid Python identifiers, referenced by name, `df.distance` or
+`df['distance']`. A leading `@` is optional. Bare names can also refer to
+scalar model constants. Use an explicit `df` reference if a column and a
+constant share a name.
+
+Supported examples include arithmetic, comparisons, elementwise operations
+such as `np.log1p(_DIST)`, and numeric casts such as
+`@(df.distance > 2).astype(int)` or `@df.distance.astype('float32')`.
+Casts take a single dtype. Use boolean, signed or unsigned integers of
+8, 16, 32 or 64 bits, or 32- or 64-bit floats. Check for missing values
+before casting to integers.
+
+Arbitrary pandas operations, nullable extension types, and simulation-only
+objects such as skim wrappers are unavailable. For example, compute a group
+mean before writing the bundle, then reference the resulting column in the
+utility term. See the [example notebooks](#examples-that-include-re-specification)
+for more ways to revise a specification.
 
 ## Maximum Likelihood Estimation
 
@@ -135,19 +148,14 @@ to be overspecified, see the Larch documentation
 
 ## Recreating Temporary Variables
 
-When writing out estimation data bundles, ActivitySim may omit certain temporary
-variables included in a model spec. For example, in the example workplace
-location choice model, the spec creates a temporary variable
-["_DIST"](https://github.com/ActivitySim/activitysim-prototype-mtc/blob/7da9d6d6deca670cc4701fea749a270ab6fe77aa/configs/workplace_location.csv#L2)
-which is then reused in several subsequent expressions. When the model's
-estimation data bundle is written out, the "_DIST" variable may not be
-included[^1]. This is not a problem when simply re-estimating the parameters of
-the current model specification, as all the piecewise linear transformations
-that use "_DIST" are included. However, if the user wanted to change those
-piecewise linear transformations (e.g. by moving the breakpoints), the absence
-of the "_DIST" value will be relevant.
+New interaction bundles retain temporary variables such as `_DIST` under
+their assignment names. If a name is assigned repeatedly, the bundle retains
+its final value. Existing identifiers and labeled utility columns take
+precedence when names collide.
 
-[^1]: Future versions of ActivitySim may include these values in the EDB output.
+Older bundles may contain only the piecewise distance terms used by the
+original specification. You can still estimate those terms directly. To
+change the breakpoints, you need the underlying distance.
 
 If the missing temporary value can be reconstructed from the data that *is*
 included in the EDB, it can be added back into the model's data. For example,

@@ -15,7 +15,8 @@ pytest.importorskip("larch")
 @pytest.mark.parametrize(
     "wide,segmented", [(False, False), (True, False), (False, True)]
 )
-def test_edited_frequency_availability(tmp_path, wide, segmented):
+@pytest.mark.parametrize("use_alias", [False, True])
+def test_edited_frequency_availability(tmp_path, wide, segmented, use_alias):
     name = "non_mandatory_tour_frequency"
     segment = tmp_path / "worker"
     segment.mkdir()
@@ -42,6 +43,24 @@ def test_edited_frequency_availability(tmp_path, wide, segmented):
     (spec_dir / f"{name}_SPEC.csv").write_text(
         header + "prohibited,,@df.tours > df.max_tours,limit,limit\n"
     )
+    if use_alias:
+        # Values and temporary mappings are always per segment, even when
+        # the editable specification is shared by all segments.
+        (segment / f"{name}_temporary_columns.yaml").write_text(
+            "_tours: __asim_temp_tours\n"
+        )
+        table = segment / f"{name}_alternatives_combined.csv"
+        table.write_text(
+            table.read_text()
+            .replace(",tours,", ",__asim_temp_tours,")
+            .replace("prohibited", "_tours")
+        )
+        for path in spec_dir.glob("*_SPEC*.csv"):
+            path.write_text(
+                path.read_text()
+                .replace("prohibited", "_tours")
+                .replace("df.tours", "_tours")
+            )
     if segmented:
         # A second segment retains the original term. Loading either copy
         # for both segments would silently assign the wrong availability.
@@ -106,6 +125,7 @@ def test_wide_scheduling(tmp_path):
         ("@df.distance == 0", [[1, 0, 1], [1, 1, 0]]),
         ("@df.distance", [[0, 1, 1], [0, 0, 0]]),
         ("@df.distance <= 0", [[1, 0, 0], [1, 1, 0]]),
+        ("@_term < -1", [[1, 1, 0], [1, 1, 0]]),
         ("@df.distance < -1", [[1, 1, 0], [1, 1, 0]]),
         ("@df.distance > 2", [[1, 1, 1], [0, 1, 0]]),
         ("distance == 0 | distance > 2", [[1, 0, 1], [0, 1, 0]]),
@@ -132,6 +152,16 @@ def test_scheduling_availability(tmp_path, expression, expected):
     (tmp_path / "schedule_alternatives_combined.csv").write_text(
         "tour_id,tdd,distance,term\n1,0,1,0\n1,1,0,0\n1,2,-2,0\n2,0,3,0\n2,1,2,0\n"
     )
+    if expression.startswith("@_term"):
+        (tmp_path / "schedule_temporary_columns.yaml").write_text(
+            "_term: __asim_temp_term\n"
+        )
+        table = tmp_path / "schedule_alternatives_combined.csv"
+        table.write_text(
+            table.read_text().replace("distance,term", "__asim_temp_term,_term")
+        )
+        for path in tmp_path.glob("*_SPEC*.csv"):
+            path.write_text(path.read_text().replace("term,,", "_term,,"))
     model = schedule_choice_model("schedule", edb_directory=str(tmp_path))
     np.testing.assert_array_equal(model.dataset["av"], expected)
 

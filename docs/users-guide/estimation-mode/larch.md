@@ -158,8 +158,16 @@ to be overspecified, see the Larch documentation
 
 New interaction bundles retain temporary variables such as `_DIST` under
 their assignment names. If a name is assigned repeatedly, the bundle retains
-its final value. Existing identifiers and labeled utility columns take
-precedence when names collide.
+its final value. If the assignment name already identifies an ID or a
+labeled utility column, the writer preserves that column and stores the
+temporary under a unique name. The optional `{name}_temporary_columns.yaml`
+file records these mappings. Keep it with the bundle and leave it unchanged.
+
+For example, if both a temporary and a utility label are called `_DIST`,
+use `_DIST` for the temporary and `df['_DIST']` for the cached utility column.
+The expression `@_DIST - df['_DIST']` accesses both values. Bundles written
+before these mappings were recorded may lack the temporary. Regenerate the
+bundle if you need that value.
 
 Older bundles may contain only the piecewise distance terms used by the
 original specification. You can still estimate those terms directly. To
@@ -225,7 +233,22 @@ ways, it is possible that the automatic detection will not always work as expect
 It is a good idea to check the
 [choice and availability summary](https://larch.driftless.xyz/dev/user-guide/analysis.html#choice-and-availability-summary)
 on the Larch model to confirm that the availability of alternatives is being
-processes as expected.
+processed as expected.
+
+For location choice, removing `util_no_attractions` from a specification
+with an original snapshot removes its restriction. Only sampled alternatives
+are eligible. The reader recognizes a pure rename when exactly one new label
+has the original expression. When changing both the label and expression,
+pass the new label explicitly, for example
+`component_model("school_location", availability_expression="restricted")`.
+A value of one in that column excludes the alternative. If you remove the
+rule while adding unrelated terms, pass `availability_expression=False` to
+allow all sampled alternatives. Legacy bundles without a snapshot continue
+to use stored indicators by name.
+
+Mode-choice models apply the coefficient template for each purpose before
+using terms with a `-999` parameter to determine availability. For these
+terms, new and edited expressions use the same syntax as utility expressions.
 
 ## Components that have Related Models
 

@@ -406,15 +406,29 @@ def eval_interaction_utilities(
                     "eval_interaction_utilities write_interaction_expression_values %s"
                     % trace_label
                 )
+                # Keep identifiers and cached labels addressable by their original
+                # names. Reserve all targets up front, including later assignments.
+                aliases = {}
+                reserved = set(expression_values_df) | set(df.columns) | {df.index.name}
+                reserved.update(temporary_values)
                 for target, values in temporary_values.items():
-                    # Preserve existing IDs and utility labels on name collisions.
+                    column = target
+                    if target in expression_values_df or target == df.index.name:
+                        base = f"__asim_temp{target}"
+                        column = base
+                        suffix = 1
+                        while column in reserved:
+                            column = f"{base}_{suffix}"
+                            suffix += 1
+                        aliases[target] = column
+                        reserved.add(column)
                     # Use row order because chooser indices may be repeated.
-                    if target not in expression_values_df:
-                        expression_values_df.insert(
-                            len(expression_values_df.columns),
-                            target,
-                            values.values if isinstance(values, pd.Series) else values,
-                        )
+                    expression_values_df.insert(
+                        len(expression_values_df.columns),
+                        column,
+                        values.values if isinstance(values, pd.Series) else values,
+                    )
+                estimator.record_temporary_columns(aliases)
                 estimator.write_interaction_expression_values(expression_values_df)
                 del expression_values_df
 

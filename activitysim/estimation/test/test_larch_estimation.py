@@ -406,13 +406,17 @@ def test_remix_utility(est_data, tmp_path, name, segment, target, source):
             )[segment]
         else:
             model = component_model(name, edb_directory=str(bundle))
+        # Keep a copy because doctor can modify availability in place.
+        parts = list(model) if hasattr(model, "__iter__") else [model]
+        before = [m.dataset["av"].values.copy() for m in parts]
         if name == "trip_destination":
             model.doctor(repair_av_zq="-", repair_nan_utility=True)
         else:
             model.doctor(repair_ch_av="-")
         likelihood = model.loglike()
-        parts = list(model) if hasattr(model, "__iter__") else [model]
-        return likelihood, [(m.utility(), m.dataset["av"].values) for m in parts]
+        return likelihood, [
+            (m.utility(), raw, m.dataset["av"].values) for m, raw in zip(parts, before)
+        ]
 
     if name == "mandatory_tour_scheduling_school":
         # Load a model with a different logsum shape in the same process.
@@ -446,9 +450,10 @@ def test_remix_utility(est_data, tmp_path, name, segment, target, source):
         expected, reference_arrays = evaluate()
         assert actual == pytest.approx(expected, abs=1e-8)
         assert len(arrays) == len(reference_arrays)
-        for (utility, av), (expected_utility, expected_av) in zip(
+        for (utility, raw, av), (expected_utility, expected_raw, expected_av) in zip(
             arrays, reference_arrays
         ):
+            np.testing.assert_array_equal(raw, expected_raw)
             np.testing.assert_array_equal(av, expected_av)
             np.testing.assert_allclose(utility, expected_utility, rtol=1e-6, atol=1e-7)
         data.to_parquet(table, index=False)

@@ -8,8 +8,6 @@ import numpy as np
 import pandas as pd
 import yaml
 
-from activitysim.core.fast_eval import fast_eval
-
 from .general import (
     apply_coefficients,
     construct_nesting_tree,
@@ -43,23 +41,29 @@ def construct_availability(model, chooser_data, alt_codes_to_names):
     -------
     pandas.DataFrame
     """
-    avail = {}
-    for acode, _aname in alt_codes_to_names.items():
-        unavail_cols = list(
-            (
-                chooser_data[i.data]
-                if i.data in chooser_data
-                else fast_eval(chooser_data, i.data)
-            )
-            for i in model.utility_co[acode]
-            if i.param == "-999"
-        )
-        if len(unavail_cols):
-            avail[acode] = sum(unavail_cols) == 0
-        else:
-            avail[acode] = 1
-    avail = pd.DataFrame(avail).astype(np.int8)
-    avail.index = chooser_data.index
+    # Resolve edited terms once per chooser, using the same compiled
+    # expression syntax as utility. Stored terms need no compilation.
+    tree = None
+    evaluated = {}
+    avail = pd.DataFrame(
+        1, index=chooser_data.index, columns=list(alt_codes_to_names), dtype=np.int8
+    )
+    for code in alt_codes_to_names:
+        for term in model.utility_co[code]:
+            if term.param != "-999":
+                continue
+            expression = str(term.data)
+            if expression in chooser_data:
+                values = chooser_data[expression].to_numpy()
+            else:
+                if tree is None:
+                    tree = lx.Dataset.construct.from_idco(chooser_data).dc.as_tree()
+                if expression not in evaluated:
+                    evaluated[expression] = tree.get_expr(
+                        expression, dtype="float64"
+                    ).values
+                values = evaluated[expression]
+            avail.loc[values != 0, code] = 0
     return avail
 
 
@@ -218,17 +222,13 @@ def simple_simulate_model(
 
     apply_coefficients(coefficients, m)
 
+    d = lx.Dataset.construct.from_idco(
+        chooser_data, alts=dict(zip(alt_codes, alt_names, strict=False))
+    )
     if construct_avail:
         avail = construct_availability(m, chooser_data, data.alt_codes_to_names)
-        d = lx.Dataset.construct.from_idco(
-            pd.concat([chooser_data, avail], axis=1),
-            alts=dict(zip(alt_codes, alt_names, strict=False)),
-        )
-    else:
-        avail = True
-        d = lx.Dataset.construct.from_idco(
-            chooser_data, alts=dict(zip(alt_codes, alt_names, strict=False))
-        )
+        d["_avail_"] = ((d.dc.CASEID, d.dc.ALTID), avail.to_numpy())
+        m.availability_ca_var = "_avail_"
 
     m.datatree = d.dc.as_tree("df")
     m.graph = tree

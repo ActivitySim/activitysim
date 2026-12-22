@@ -217,6 +217,7 @@ class Estimator:
         self.settings_name = model_name
         self.estimation_table_recipe = estimation_table_recipe
         self.estimating = True
+        self._temporary_columns = None
         self.settings = settings
 
         # ensure the output data directory exists
@@ -710,6 +711,17 @@ class Estimator:
                 self.write_dict(
                     model_settings, "inherited_model_settings", bundle_directory
                 )
+
+    def record_temporary_columns(self, columns):
+        """Record only renamed temporaries, consistently across chooser chunks."""
+        if self._temporary_columns is None:
+            self._temporary_columns = columns
+            if columns:
+                self.write_dict(columns, "temporary_columns", bundle_directory=False)
+        elif self._temporary_columns != columns:
+            raise EstimationDataError(
+                f"{self.model_name}: inconsistent temporary column names across chunks"
+            )
 
     def write_interaction_expression_values(self, df):
         self.write_table(

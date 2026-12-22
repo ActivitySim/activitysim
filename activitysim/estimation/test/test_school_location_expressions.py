@@ -293,3 +293,151 @@ def test_expression_preserves_quoted_operators():
 def test_incomplete_pandas_expression(school_edb):
     with pytest.raises(ValueError, match="new_term.*distance"):
         school_edb("distance > 1 & (", distance=DISTANCE)
+
+
+def test_removed_availability(school_edb, tmp_path):
+    school_edb("distance", distance=DISTANCE)
+    spec = tmp_path / "school_location_SPEC.csv"
+    spec.with_suffix(".original.csv").write_text(
+        spec.read_text() + "util_no_attractions,,distance > 2,coef_new\n"
+    )
+    table = tmp_path / "school_location_alternatives_combined.csv"
+    pd.read_csv(table).assign(util_no_attractions=[0, 1, 1, 0]).drop(index=1).to_csv(
+        table, index=False
+    )
+    model = component_model("school_location", edb_directory=str(tmp_path))
+    np.testing.assert_array_equal(model.dataset["av"], [[1, 0], [1, 1]])
+    explicit = component_model(
+        "school_location",
+        edb_directory=str(tmp_path),
+        availability_expression="util_no_attractions",
+    )
+    np.testing.assert_array_equal(explicit.dataset["av"], [[1, 0], [0, 1]])
+
+
+def test_renamed_availability(school_edb, tmp_path):
+    """A pure rename still works when the skim input isn't in the EDB."""
+    school_edb(
+        "@skims['DIST'] > 2", "util_no_attractions", util_no_attractions=[0, 1, 1, 0]
+    )
+    spec = tmp_path / "school_location_SPEC.csv"
+    spec.with_suffix(".original.csv").write_bytes(spec.read_bytes())
+    model = school_edb(
+        "@skims['DIST'] > 2", "restricted", util_no_attractions=[0, 1, 1, 0]
+    )
+    np.testing.assert_array_equal(model.dataset["av"], [[1, 0], [0, 1]])
+    with pytest.raises(ValueError, match="availability_expression"):
+        school_edb(
+            "distance > 3",
+            "restricted",
+            distance=DISTANCE,
+            util_no_attractions=[0, 1, 1, 0],
+        )
+    removed = school_edb(
+        "distance > 3",
+        "restricted",
+        False,
+        distance=DISTANCE,
+        util_no_attractions=[0, 1, 1, 0],
+    )
+    np.testing.assert_array_equal(removed.dataset["av"], [[1, 1], [1, 1]])
+    edited = school_edb(
+        "distance > 3",
+        "restricted",
+        "restricted",
+        distance=DISTANCE,
+        util_no_attractions=[0, 1, 1, 0],
+    )
+    np.testing.assert_array_equal(edited.dataset["av"], [[1, 0], [1, 1]])
+
+
+def test_collision_round_trip(school_edb, tmp_path):
+    """A bare temporary and a same-named cached field survive two writer chunks."""
+    from activitysim.core import interaction_simulate, workflow
+
+    name = "school_location"
+    writer_state = Mock()
+    writer_state.settings.multiprocess = False
+    writer_state.filesystem.get_output_dir.return_value = tmp_path
+    recipe = Mock(
+        omnibus_tables={"alternatives_combined": ["interaction_expression_values"]},
+        omnibus_tables_append_columns=[],
+    )
+    estimator = Estimator(
+        writer_state,
+        name,
+        name,
+        recipe,
+        Mock(EDB_FILETYPE="csv", SKIP_BUNDLE_WRITE_FOR=[]),
+    )
+    estimator.set_alt_id("alt_dest")
+    state = workflow.State().default_settings()
+    state.settings.check_for_variability = False
+    spec = pd.DataFrame(
+        {"coefficient": [1.0, -0.5, -0.5]},
+        index=pd.MultiIndex.from_tuples(
+            [
+                ("_DIST@df.distance", "local_dist"),
+                ("@df.distance + 10", "_DIST"),
+                ("@df.distance + 20", "__asim_temp_DIST"),
+            ],
+            names=["Expression", "Label"],
+        ),
+    )
+    df = pd.DataFrame(
+        dict(alt_dest=[10, 20, 10, 20], distance=DISTANCE),
+        index=pd.Index([1, 1, 2, 2], name="person_id"),
+    )
+    for chunk in [df.iloc[:2], df.iloc[2:]]:
+        interaction_simulate.eval_interaction_utilities(
+            state,
+            spec,
+            chunk,
+            locals_d=None,
+            trace_label="collision",
+            trace_rows=None,
+            estimator=estimator,
+        )
+    estimator.write_omnibus_table()
+    bundle = tmp_path / name
+    table = pd.read_csv(bundle / "school_location_alternatives_combined.csv")
+    np.testing.assert_array_equal(table["__asim_temp_DIST_1"], DISTANCE)
+    np.testing.assert_array_equal(table["_DIST"], np.add(DISTANCE, 10))
+    np.testing.assert_array_equal(table["__asim_temp_DIST"], np.add(DISTANCE, 20))
+
+    school_edb("distance", distance=DISTANCE)
+    for source in tmp_path.glob("school_location_*"):
+        if not (bundle / source.name).exists():
+            (bundle / source.name).write_bytes(source.read_bytes())
+    original = (
+        "Label,Description,Expression,highschool\n"
+        "local_dist,,_DIST@df.distance,1\n_DIST,,@df.distance + 10,coef_new\n"
+        "__asim_temp_DIST,,@df.distance + 20,coef_new\n"
+    )
+    (bundle / "school_location_SPEC.original.csv").write_text(original)
+    (bundle / "school_location_SPEC.csv").write_text(
+        original + "extra,,@_DIST * 2 + df._DIST,coef_new\n"
+    )
+    model = component_model(name, edb_directory=str(bundle))
+    expected = -0.5 * (5 * np.array(DISTANCE) + 40)
+    np.testing.assert_array_equal(model.utility()[:, :2], expected.reshape(2, 2))
+    (bundle / "school_location_SPEC.csv").write_text(
+        original + "util_no_attractions,,@_DIST > 2,coef_new\n"
+    )
+    restricted = component_model(name, edb_directory=str(bundle))
+    np.testing.assert_array_equal(restricted.dataset["av"], [[1, 0], [0, 1]])
+    (bundle / "school_location_SPEC.csv").write_text(
+        original.replace("_DIST@df.distance", "_DIST@df.distance * 2")
+    )
+    with pytest.raises(ValueError, match="_DIST.*regenerate"):
+        component_model(name, edb_directory=str(bundle))
+
+
+def test_legacy_location_availability(school_edb):
+    """Without a snapshot, stored indicators still apply even without a row."""
+    model = school_edb("distance", distance=DISTANCE, util_no_attractions=[0, 1, 1, 0])
+    np.testing.assert_array_equal(model.dataset["av"], [[1, 0], [0, 1]])
+    with pytest.raises(ValueError, match="unknown_rule"):
+        school_edb(
+            "distance", availability_expression="unknown_rule", distance=DISTANCE
+        )

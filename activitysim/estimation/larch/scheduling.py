@@ -20,6 +20,7 @@ from .general import (
     original_expressions,
     remove_apostrophes,
     str_repr,
+    temporary_columns,
     unavailable_alternatives,
     utility_rows,
 )
@@ -117,6 +118,7 @@ def schedule_choice_model(
         raise ValueError("cannot find Label or Expression in spec file")
 
     stored = original_expressions(edb_directory, name, spec=spec)
+    aliases = temporary_columns(edb_directory, name)
     alt_columns = alt_values.iloc[:, 1] if alts_in_cv_format else alt_values.columns
     columns = set(chooser_data.columns) | set(alt_columns)
     m = lx.Model(compute_engine="numba")
@@ -133,6 +135,7 @@ def schedule_choice_model(
             expr_col="Expression",
             constants=settings.get("CONSTANTS"),
             stored_expressions=stored,
+            aliases=aliases,
         )
     elif (
         len(spec.columns) == 4
@@ -149,6 +152,7 @@ def schedule_choice_model(
             expr_col="Expression",
             constants=settings.get("CONSTANTS"),
             stored_expressions=stored,
+            aliases=aliases,
         )
     else:
         m.utility_ca = linear_utility_from_spec(
@@ -160,6 +164,7 @@ def schedule_choice_model(
             expr_col="Expression",
             constants=settings.get("CONSTANTS"),
             stored_expressions=stored,
+            aliases=aliases,
             segment_id=CHOOSER_SEGMENT_COLUMN_NAME,
         )
 

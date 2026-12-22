@@ -272,23 +272,24 @@ def _is_shared_edb_file(name):
     )
 
 
-def _validate_edb_specs(workers):
+def _validate_edb_metadata(workers):
     """Check provenance within a model or segment before publishing any data."""
-    specs = {
+    metadata = {
         path.name
         for worker in workers
-        for path in worker.glob("*.csv")
-        if "spec" in path.name.lower()
+        for path in worker.iterdir()
+        if (path.suffix == ".csv" and "spec" in path.name.lower())
+        or path.name.endswith("_temporary_columns.yaml")
     }
-    for name in sorted(specs):
+    for name in sorted(metadata):
         reference = workers[0] / name
         for worker in workers:
             source = worker / name
             if not source.is_file():
-                raise ValueError(f"Missing estimation specification {source}")
+                raise ValueError(f"Missing estimation metadata {source}")
             if not filecmp.cmp(reference, source, shallow=False):
                 raise ValueError(
-                    f"Conflicting estimation specifications {reference} and {source}"
+                    f"Conflicting estimation metadata {reference} and {source}"
                 )
 
         # Older workers may all lack snapshots. If a snapshot exists, every
@@ -327,7 +328,7 @@ def _coalesce_estimation_data_bundles(state):
     # Check every segment first. A mismatch in a later segment must leave
     # the previous generation and all worker directories intact for diagnosis.
     for workers in bundles.values():
-        _validate_edb_specs(workers)
+        _validate_edb_metadata(workers)
 
     for bundle, workers in bundles.items():
         tables = defaultdict(list)
@@ -357,9 +358,16 @@ def _coalesce_estimation_data_bundles(state):
             for path in Path(staging).iterdir():
                 path.replace(bundle / path.name)
 
-        # A legacy generation must not inherit a newer run's provenance.
+        # Collision mappings are emitted only when needed. Regenerating
+        # without a collision must clear the previous generation's mapping.
         for name in shared:
             if name.endswith("_SPEC.csv"):
+                mapping = bundle / (
+                    name.removesuffix("_SPEC.csv") + "_temporary_columns.yaml"
+                )
+                if mapping.name not in shared:
+                    mapping.unlink(missing_ok=True)
+                # A legacy generation must not inherit a newer run's provenance.
                 snapshot = (bundle / name).with_suffix(".original.csv")
                 if snapshot.name not in shared:
                     snapshot.unlink(missing_ok=True)

@@ -464,6 +464,12 @@ def test_estimation_reassigned_and_colliding_temporaries(state):
     )
     written = estimator.write_interaction_expression_values.call_args.args[0]
     pd.testing.assert_frame_equal(
-        written, df[["_id"]].assign(_term=[7, 19], _DIST=[2, 8])
+        written,
+        df[["_id"]].assign(
+            _term=[7, 19], _DIST=[2, 8], __asim_temp_id=[3, 9], __asim_temp_term=[4, 10]
+        ),
+    )
+    estimator.record_temporary_columns.assert_called_once_with(
+        {"_id": "__asim_temp_id", "_term": "__asim_temp_term"}
     )
     np.testing.assert_array_equal(utilities.utility, [-14, -38])

@@ -109,3 +109,23 @@ def test_legacy_workers_do_not_inherit_stale_snapshot(tmp_path, coalesce):
     coalesce()
     assert "_DIST@df.distance * 2" in (bundle / "model_SPEC.csv").read_text()
     assert not (bundle / "model_SPEC.original.csv").exists()
+
+
+def test_temporary_mapping_regeneration(tmp_path, coalesce):
+    bundle = tmp_path / "model"
+    name = "model_temporary_columns.yaml"
+    write_workers(bundle, 1)
+    workers = sorted(bundle.glob("mp_households_*"))
+    mapping = "_DIST: __asim_temp_DIST\n"
+    (workers[0] / name).write_text(mapping)
+    with pytest.raises(ValueError, match=name):
+        coalesce()
+    (workers[1] / name).write_text("_DIST: __asim_temp_DIST_1\n")
+    with pytest.raises(ValueError, match=name):
+        coalesce()
+    (workers[1] / name).write_text(mapping)
+    coalesce()
+    assert (bundle / name).read_text() == mapping
+    write_workers(bundle, 2)
+    coalesce()
+    assert not (bundle / name).exists()

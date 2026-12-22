@@ -12,6 +12,7 @@ from typing import Mapping
 
 import numpy as np
 import pandas as pd
+import yaml
 
 try:
     # Larch is an optional dependency, and we don't want to fail when importing
@@ -168,13 +169,29 @@ def original_expressions(edb_directory, name, *, spec, strip_apostrophes=False):
     }
 
 
-def resolve_expression(label, expression, columns, constants, stored_expressions):
+def temporary_columns(directory, name):
+    """Read optional aliases for temporaries that share a name with an EDB field."""
+    path = Path(directory) / f"{name}_temporary_columns.yaml"
+    if not path.exists():
+        return {}
+    aliases = yaml.safe_load(path.read_text())
+    if not isinstance(aliases, dict) or not all(
+        isinstance(key, str) and isinstance(value, str)
+        for key, value in aliases.items()
+    ):
+        raise ValueError(f"Invalid temporary column mapping in {path}")
+    return aliases
+
+
+def resolve_expression(
+    label, expression, columns, constants, stored_expressions, aliases=None
+):
     """Reuse a stored term only when the snapshot confirms its provenance."""
     if label in columns and (
         stored_expressions is None or stored_expressions.get(label) == expression
     ):
         return label
-    return _translate_expression(expression, label, columns, constants)
+    return _translate_expression(expression, label, columns, constants, aliases)
 
 
 def _parse_utility_expression(source):
@@ -208,7 +225,7 @@ def _parse_utility_expression(source):
     return ElementwiseOperators().visit(tree)
 
 
-def _translate_expression(expression, label, columns, constants=None):
+def _translate_expression(expression, label, columns, constants=None, aliases=None):
     """Translate an uncached ActivitySim term to a Larch data expression."""
     source = expression.strip()
     context = f"Cannot evaluate {label!r} ({expression})"
@@ -296,6 +313,10 @@ def _translate_expression(expression, label, columns, constants=None):
         def visit_Name(self, node):
             if node in functions or node.id in ("np", "main"):
                 return node
+            # Only bare temporary names refer to the assignment. An explicit
+            # df reference still addresses the original field in the bundle.
+            if aliases and node.id in aliases:
+                return column(aliases[node.id])
             # Explicit df references above always select a column, even if
             # the model defines a constant with the same name.
             if constants and node.id in constants:
@@ -334,6 +355,7 @@ def linear_utility_from_spec(
     expr_col=None,
     constants=None,
     stored_expressions=None,
+    aliases=None,
 ):
     """
     Create a linear function from a spec DataFrame.
@@ -370,6 +392,8 @@ def linear_utility_from_spec(
         Scalar model constants available to new expressions.
     stored_expressions : Mapping, optional
         Original expression text by label, when recorded by the EDB writer.
+    aliases : Mapping, optional
+        Stored column names for colliding temporary assignments.
 
     Returns
     -------
@@ -389,6 +413,7 @@ def linear_utility_from_spec(
                 expr_col=expr_col,
                 constants=constants,
                 stored_expressions=stored_expressions,
+                aliases=aliases,
             ) * X(f"{segment_id}=={str_repr(segval)}")
         return sum(partial_utility.values())
     parts = []
@@ -411,6 +436,7 @@ def linear_utility_from_spec(
                     x_validator,
                     constants,
                     stored_expressions,
+                    aliases,
                 )
 
             # process coefficients when they are multiples instead of raw names

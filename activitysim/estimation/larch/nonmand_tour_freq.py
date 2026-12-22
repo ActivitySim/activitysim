@@ -16,6 +16,7 @@ from .general import (
     linear_utility_from_spec,
     original_expressions,
     remove_apostrophes,
+    temporary_columns,
     unavailable_alternatives,
     utility_rows,
 )
@@ -354,6 +355,9 @@ def nonmand_tour_freq_model(
             expr_col="Expression",
             constants=settings.get("CONSTANTS"),
             stored_expressions=stored,
+            aliases=temporary_columns(
+                data.edb_directory / segment_name, "non_mandatory_tour_frequency"
+            ),
         )
         apply_coefficients(coefficients[segment_name], segment_model)
         segment_model.choice_co_code = "override_choice"

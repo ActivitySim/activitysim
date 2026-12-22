@@ -18,8 +18,12 @@ import pyarrow.csv as csv
 import pyarrow.parquet as parquet
 
 from activitysim.core import configuration, workflow
-from activitysim.core.edb_tables import publish_tables
-from activitysim.core.estimation import EstimationConfig, estimation_enabled
+from activitysim.core.edb_tables import observation_path, publish_tables
+from activitysim.core.estimation import (
+    ESTIMATION_TABLE_RECIPES,
+    EstimationConfig,
+    estimation_enabled,
+)
 from activitysim.core.frequency_bundle import BUNDLE, stage_frequency_bundle
 from activitysim.core.steps._decode import _apply_decode_filter, _decode_output_column
 from activitysim.core.workflow.checkpoint import CHECKPOINT_NAME
@@ -274,6 +278,49 @@ def _is_shared_edb_file(name):
     )
 
 
+def _validate_edb_observations(bundle_name, workers, settings):
+    """Require complete shards before replacing any bundle or deleting workers."""
+    if bundle_name in getattr(settings, "SKIP_BUNDLE_WRITE_FOR", ()):
+        return
+    recipe = getattr(settings, "estimation_table_types", {}).get(bundle_name)
+    if recipe:
+        tables = ESTIMATION_TABLE_RECIPES[recipe]["omnibus_tables"]
+    else:
+        # For an older bundle without a configured recipe, require the same
+        # observation tables on all contributing workers.
+        tables = {
+            kind
+            for kind in (
+                "values_combined",
+                "choosers_combined",
+                "alternatives_combined",
+            )
+            if any(
+                observation_path(worker / f"{bundle_name}_{kind}.csv").is_file()
+                for worker in workers
+            )
+        }
+        if tables.intersection({"choosers_combined", "alternatives_combined"}):
+            tables.update(("choosers_combined", "alternatives_combined"))
+
+    for table in tables:
+        # Coalescing concatenates by filename. Different formats would produce
+        # two incomplete tables even when every worker provided its own rows.
+        filename = f"{bundle_name}_{table}.csv"
+        expected = None
+        for worker in workers:
+            path = observation_path(worker / filename)
+            if not path.is_file():
+                raise ValueError(
+                    f"Missing estimation observations for {table} in {worker}"
+                )
+            if expected is not None and path.name != expected.name:
+                raise ValueError(
+                    f"Conflicting estimation observation formats: {expected} and {path}"
+                )
+            expected = path
+
+
 def _validate_edb_metadata(workers):
     """Check provenance within a model or segment before publishing any data."""
     metadata = {
@@ -330,8 +377,12 @@ def _coalesce_estimation_data_bundles(state):
 
     # Check every segment first. A mismatch in a later segment must leave
     # the previous generation and all worker directories intact for diagnosis.
-    for workers in bundles.values():
+    for bundle, workers in bundles.items():
         _validate_edb_metadata(workers)
+        # Segmented models use the top-level bundle name in their recipes
+        # and observation filenames. Empty segments have no worker shards.
+        bundle_name = bundle.relative_to(edb_dir).parts[0]
+        _validate_edb_observations(bundle_name, workers, estimation_settings)
 
     frequency = Path(edb_dir) / BUNDLE
     segments = {

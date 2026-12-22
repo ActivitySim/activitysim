@@ -290,3 +290,74 @@ def test_coalesce_observation_formats(tmp_path, coalesce):
     coalesce()
     assert not (root / "model_values_combined.parquet").exists()
     assert pd.read_csv(root / "model_values_combined.csv").value.tolist() == [2, 2]
+
+
+@pytest.mark.parametrize(
+    "missing",
+    ["choosers_combined", "alternatives_combined", "both", "values_combined", "format"],
+)
+def test_incomplete_worker_preserves_all_outputs(tmp_path, coalesce, missing):
+    """A bad segment must fail before any model is published."""
+    bundle = tmp_path / "school_location"
+    settings = output.EstimationConfig.read_settings_file.return_value
+    simple = missing == "values_combined"
+    settings.estimation_table_types = {
+        "school_location": "simple_simulate"
+        if simple
+        else "interaction_sample_simulate"
+    }
+    other = tmp_path / "other"
+    write_workers(other, 1)
+    (other / "observations.csv").write_text("previous")
+    folder = bundle / "segment"
+    write_workers(folder, 2)
+    tables = (
+        ["values_combined"]
+        if simple
+        else ["choosers_combined", "alternatives_combined"]
+    )
+    for worker in sorted(folder.iterdir()):
+        for table in tables:
+            if worker.name.endswith("_1") and missing in (table, "both"):
+                continue
+            path = worker / f"school_location_{table}.csv"
+            if worker.name.endswith("_1") and missing == "format":
+                pd.DataFrame({"id": [1]}).to_parquet(path.with_suffix(".parquet"))
+            else:
+                path.write_text("id\n1\n")
+
+    def contents():
+        return {p: p.read_bytes() for p in tmp_path.rglob("*") if p.is_file()}
+
+    before = contents()
+    with pytest.raises(ValueError, match="(Missing|Conflicting).*mp_households_1"):
+        coalesce()
+    assert contents() == before
+
+
+def test_skipped_observations(tmp_path, coalesce):
+    """The writer intentionally omits omnibus tables for skipped bundles."""
+    settings = output.EstimationConfig.read_settings_file.return_value
+    settings.estimation_table_types = {"model": "interaction_simulate"}
+    settings.SKIP_BUNDLE_WRITE_FOR = ["model"]
+    write_workers(tmp_path / "model", 1)
+    coalesce()
+    assert (tmp_path / "model/model_SPEC.csv").exists()
+
+
+def test_frequency_segment_absent_on_one_worker(tmp_path, coalesce):
+    """Only workers that had choosers for this segment must contribute."""
+    from activitysim.core.frequency_bundle import BUNDLE, active_segments
+
+    settings = output.EstimationConfig.read_settings_file.return_value
+    settings.estimation_table_types = {BUNDLE: "interaction_simulate"}
+    root = tmp_path / BUNDLE
+    for segment, count in [("student", 1), ("worker", 2)]:
+        for i in range(count):
+            worker = root / segment / f"mp_households_{i}"
+            _frequency_inputs(worker, "spec")
+            for table in ["choosers_combined", "alternatives_combined"]:
+                (worker / f"{BUNDLE}_{table}.csv").write_text(f"id\n{i}\n")
+    coalesce()
+    assert active_segments(root) == {"student", "worker"}
+    assert len(pd.read_csv(root / "student" / f"{BUNDLE}_choosers_combined.csv")) == 1

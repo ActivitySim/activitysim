@@ -16,7 +16,10 @@ pytest.importorskip("larch")
     "wide,segmented", [(False, False), (True, False), (False, True)]
 )
 @pytest.mark.parametrize("use_alias", [False, True])
-def test_edited_frequency_availability(tmp_path, wide, segmented, use_alias):
+@pytest.mark.parametrize(
+    "condition", ["tours == [1] & max_tours == 0", "@df.tours > df.max_tours"]
+)
+def test_edited_frequency_availability(tmp_path, wide, segmented, use_alias, condition):
     name = "non_mandatory_tour_frequency"
     segment = tmp_path / "worker"
     segment.mkdir()
@@ -41,7 +44,7 @@ def test_edited_frequency_availability(tmp_path, wide, segmented, use_alias):
         header + "prohibited,,tours > 1,limit,limit\n"
     )
     (spec_dir / f"{name}_SPEC.csv").write_text(
-        header + "prohibited,,@df.tours > df.max_tours,limit,limit\n"
+        header + f"prohibited,,{condition},limit,limit\n"
     )
     if use_alias:
         # Values and temporary mappings are always per segment, even when
@@ -60,6 +63,7 @@ def test_edited_frequency_availability(tmp_path, wide, segmented, use_alias):
                 path.read_text()
                 .replace("prohibited", "_tours")
                 .replace("df.tours", "_tours")
+                .replace("tours == [1]", "_tours == [1]")
             )
     if segmented:
         # A second segment retains the original term. Loading either copy
@@ -122,6 +126,8 @@ def test_wide_scheduling(tmp_path):
 @pytest.mark.parametrize(
     "expression,expected",
     [
+        ("distance == [0]", [[1, 0, 1], [1, 1, 0]]),
+        ("_term == [-2]", [[1, 1, 0], [1, 1, 0]]),
         ("@df.distance == 0", [[1, 0, 1], [1, 1, 0]]),
         ("@df.distance", [[0, 1, 1], [0, 0, 0]]),
         ("@df.distance <= 0", [[1, 0, 0], [1, 1, 0]]),
@@ -152,7 +158,7 @@ def test_scheduling_availability(tmp_path, expression, expected):
     (tmp_path / "schedule_alternatives_combined.csv").write_text(
         "tour_id,tdd,distance,term\n1,0,1,0\n1,1,0,0\n1,2,-2,0\n2,0,3,0\n2,1,2,0\n"
     )
-    if expression.startswith("@_term"):
+    if expression.startswith(("@_term", "_term")):
         (tmp_path / "schedule_temporary_columns.yaml").write_text(
             "_term: __asim_temp_term\n"
         )

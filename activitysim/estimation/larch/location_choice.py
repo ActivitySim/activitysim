@@ -305,22 +305,14 @@ def location_choice_model(
     else:
         raise ValueError("cannot find Label or Expression in spec file")
 
-    expression_labels = None
-    if label_column_name == "Expression":
-        expression_labels = {
-            expr: f"variable_label{n:04d}"
-            for n, expr in enumerate(spec.Expression.to_numpy())
-        }
-
     # Remove shadow pricing and pre-existing size expression for re-estimation
     spec = spec.set_index(label_column_name).drop(index=indexes_to_drop).reset_index()
 
-    if label_column_name == "Expression":
-        spec.insert(0, "Label", spec["Expression"].map(expression_labels))
-        if alts_in_cv_format:
-            alt_values["variable"] = alt_values["variable"].replace(expression_labels)
-        else:
-            alt_values = alt_values.rename(columns=expression_labels)
+    unlabeled = label_column_name == "Expression"
+    if unlabeled:
+        # Allocate labels after merging the data, when all reserved names
+        # are known. Keep the coefficient columns in their usual positions.
+        spec.insert(0, "Label", None)
         label_column_name = "Label"
 
     if name == "trip_destination":
@@ -342,7 +334,9 @@ def location_choice_model(
         # This format is inefficient and deprecated as of ActivitySim version 1.4.
 
         # process x_ca with cv_to_ca with or without chunking
-        x_ca_pickle_file = "{name}_x_ca.pkl"
+        # Older unlabeled caches contain positional names tied to the
+        # specification order. Only reuse caches retaining expression text.
+        x_ca_pickle_file = "{name}_x_ca_raw.pkl" if unlabeled else "{name}_x_ca.pkl"
         if chunking_size == None:
             x_ca = cv_to_ca(
                 alt_values.set_index([chooser_index_name, alt_values.columns[1]])
@@ -357,7 +351,7 @@ def location_choice_model(
         else:
             time_start = datetime.now()
             # calculate num_chunks based on chunking_size (or max number of rows per chunk)
-            num_chunks = int(len(alt_values) / chunking_size)
+            num_chunks = max(1, int(len(alt_values) / chunking_size))
             id_col_name = alt_values.columns[0]
             all_ids = list(alt_values[id_col_name].unique())
             split_ids = list(split(all_ids, num_chunks))
@@ -468,6 +462,22 @@ def location_choice_model(
     d_ca = lx.Dataset.construct.from_idca(x_ca_1)
     d_co = lx.Dataset.construct.from_idco(x_co)
     d = d_ca.merge(d_co)
+    expression_labels = None
+    if unlabeled:
+        # Match by complete expression, never row position. Xarray aliases
+        # share the underlying data and leave raw inputs available to new terms.
+        expression_labels = {}
+        number = 0
+        for expression in spec.Expression.unique():
+            while f"variable_label{number:04d}" in d:
+                number += 1
+            label = f"variable_label{number:04d}"
+            number += 1
+            expression_labels[expression] = label
+            if expression in x_ca_1:
+                d[label] = d[expression]
+        spec["Label"] = spec.Expression.map(expression_labels)
+
     # A value of one flags an unavailable alternative. Check the editable
     # spec before using a cached indicator, just as for a utility term.
     av_label, original_label = _availability_rule(

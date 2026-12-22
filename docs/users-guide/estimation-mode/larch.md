@@ -61,6 +61,12 @@ expression in one of these bundles, give it a new, unused label so the reader
 evaluates it again. Check that all inputs are available. For example, older
 school location bundles may contain distance bands but omit `_DIST`.
 
+For location choice specifications without a `Label` column, the reader
+matches the complete expression to a stored alternative field. You can
+reorder terms and use a retained field such as `distance` in a new expression
+such as `@df.distance * 2`. The reader generates internal labels, so you
+do not need to add them to the specification.
+
 For non-mandatory tour frequency, a multiprocess run writes a specification
 and snapshot in each segment directory. Edit the copy in each segment you
 want to change. A single-process run uses a shared specification.
@@ -85,6 +91,14 @@ bind more tightly than `&` and `|` as in pandas. For example,
 `@(df.income_segment == 1) & (df.distance > 2)`. Bare names can also refer to
 scalar model constants. Use an explicit `df` reference if a column and a
 constant share a name.
+
+In expressions without `@`, `distance == [1, 2]` means
+`distance in [1, 2]`, and `distance != [1, 2]` means
+`distance not in [1, 2]`. Use literal numbers, strings or booleans in a
+list or tuple. Quote the expression field in a CSV if it contains commas.
+Python comparisons such as `@df.distance == [1, 2]` can compare values
+by position. Precompute such comparisons before estimation, or use
+`distance in [1, 2]` if you want a membership test.
 
 Supported examples include arithmetic, comparisons, elementwise operations
 such as `np.log1p(_DIST)`, and numeric casts such as

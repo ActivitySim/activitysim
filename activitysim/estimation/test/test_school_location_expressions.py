@@ -462,3 +462,168 @@ def test_legacy_location_availability(school_edb):
         school_edb(
             "distance", availability_expression="unknown_rule", distance=DISTANCE
         )
+
+
+@pytest.mark.parametrize("wide", [False, True])
+@pytest.mark.parametrize("snapshot", [False, True])
+def test_unlabeled_retained_input(school_edb, tmp_path, wide, snapshot):
+    """Reordered cached terms and new terms may refer to the same raw field."""
+    table = tmp_path / "school_location_alternatives_combined.csv"
+    skim = "@skims['TIME']"
+    fields = pd.DataFrame(
+        {
+            "person_id": [1, 1, 2, 2],
+            "alt_dest": [10, 20, 10, 20],
+            "distance": DISTANCE,
+            skim: [4, 3, 2, 1],
+            "variable_label0000": [10, 20, 30, 40],
+        }
+    )
+    if wide:
+        fields = (
+            fields.melt(["person_id", "alt_dest"])
+            .pivot(index=["person_id", "variable"], columns="alt_dest", values="value")
+            .reset_index()
+        )
+    fields.to_csv(table, index=False)
+    spec = tmp_path / "school_location_SPEC.csv"
+    header = "Description,Expression,highschool\n"
+    if snapshot:
+        spec.with_suffix(".original.csv").write_text(
+            header + f",{skim},coef_new\n,distance,coef_new\n,distance + 1,coef_new\n"
+        )
+    spec.write_text(
+        header + f",distance,coef_new\n,@df.distance * 2,coef_new\n,{skim},coef_new\n"
+        ",@df['distance'] + variable_label0000,coef_new\n,distance + 3,coef_new\n"
+        ",@df['size_term'].apply(np.log1p),coef_new\n"
+    )
+    model, data = component_model(
+        "school_location",
+        edb_directory=str(tmp_path),
+        alts_in_cv_format=wide,
+        return_data=True,
+    )
+    assert "variable_label0000" not in set(data.spec.Label)
+    # The alias should not duplicate a potentially large alternatives array.
+    dataset = model.datatree.root_dataset
+    label = data.spec.loc[data.spec.Expression == "distance", "Label"].item()
+    assert np.shares_memory(dataset.distance.values, dataset[label].values)
+    expected = 5 * np.array(DISTANCE) + [17, 26, 35, 44]
+    np.testing.assert_array_equal(model.utility()[:, :2], -0.5 * expected.reshape(2, 2))
+
+
+@pytest.mark.parametrize(
+    "expression",
+    [
+        "distance == [1, 2]",
+        "distance != [1, 2]",
+        "distance == []",
+        "distance != [3]",
+        "distance in [1, 2, 1]",
+        "distance not in [1, 2]",
+        "distance == [-1, 2.5, 3]",
+        "distance == [1, 3] & income_segment == 1",
+        "[1, 2] == distance",
+        "distance == (1, 2)",
+    ],
+)
+def test_membership(school_edb, expression):
+    from activitysim.core.fast_eval import fast_eval
+
+    df = pd.DataFrame(dict(distance=DISTANCE, income_segment=[1, 1, 2, 2]))
+    expected = fast_eval(df, expression).to_numpy().reshape(2, 2)
+    model = school_edb(expression, distance=DISTANCE)
+    np.testing.assert_array_equal(model.utility()[:, :2], -0.5 * expected)
+
+
+@pytest.mark.parametrize(
+    "expression",
+    [
+        "@df.distance == [1, 2]",
+        "distance == [[1]]",
+        "distance < [1, 2]",
+        "distance == [income_segment]",
+        "distance == [1, 2] == 1",
+    ],
+)
+def test_invalid_membership(school_edb, expression):
+    with pytest.raises(ValueError, match="new_term.*distance.*collection"):
+        school_edb(expression, distance=DISTANCE)
+
+
+def test_unlabeled_chunked_cache(school_edb, tmp_path):
+    """A positional pickle from an older reader cannot identify edited terms."""
+    spec = tmp_path / "school_location_SPEC.csv"
+    header = "Description,Expression,highschool\n"
+    spec.write_text(header + ",distance,coef_new\n,@df.distance * 2,coef_new\n")
+    (tmp_path / "school_location_alternatives_combined.csv").write_text(
+        "person_id,variable,10,20\n1,distance,1,4\n2,distance,3,2\n"
+    )
+    pd.DataFrame({"variable_label0000": [99]}).to_pickle(
+        tmp_path / "school_location_x_ca.pkl"
+    )
+
+    def load():
+        return component_model(
+            "school_location",
+            edb_directory=str(tmp_path),
+            alts_in_cv_format=True,
+            chunking_size=100,
+        )
+
+    model = load()
+    np.testing.assert_array_equal(
+        model.utility()[:, :2], -1.5 * np.array(DISTANCE).reshape(2, 2)
+    )
+    spec.write_text(header + ",distance * 3,coef_new\n,distance,coef_new\n")
+    np.testing.assert_array_equal(
+        load().utility()[:, :2], -2 * np.array(DISTANCE).reshape(2, 2)
+    )
+
+
+def test_unlabeled_availability(school_edb, tmp_path):
+    (tmp_path / "school_location_SPEC.csv").write_text(
+        "Description,Expression,highschool\n,distance,coef_new\n,@df['size_term']==0,coef_new\n"
+    )
+    (tmp_path / "school_location_alternatives_combined.csv").write_text(
+        "person_id,alt_dest,distance,@df['size_term']==0\n1,10,1,0\n1,20,4,1\n2,10,3,1\n2,20,2,0\n"
+    )
+    model = component_model("school_location", edb_directory=str(tmp_path))
+    np.testing.assert_array_equal(model.dataset["av"], [[1, 0], [0, 1]])
+
+
+@pytest.mark.parametrize(
+    "expression",
+    [
+        "kind == ['A&B', 'D']",
+        "kind != ['A&B', 'D']",
+        "distance != [1, 2.5]",
+        "distance == []",
+        "distance not in []",
+        "distance == [1, 2] | distance == 3",
+        "distance == [True, False]",
+        "(distance == [1, 2]) & ~(distance == [2])",
+        "kind == ['C', 1]",
+    ],
+)
+def test_membership_missing_and_strings(expression):
+    import larch as lx
+
+    from activitysim.core.fast_eval import fast_eval
+    from activitysim.estimation.larch.general import _translate_expression
+
+    frame = pd.DataFrame(
+        {"kind": ["A&B", "B", "C", "D"], "distance": [1.0, np.nan, 2.5, 3.0]}
+    )
+    expected = fast_eval(frame, expression)
+    tree = lx.Dataset.construct.from_idco(frame).dc.as_tree()
+    term = _translate_expression(expression, "test", frame)
+    np.testing.assert_array_equal(tree.get_expr(term).values, expected)
+
+
+def test_membership_constant_and_alias(school_edb, tmp_path):
+    (tmp_path / "school_location_temporary_columns.yaml").write_text("_DIST: saved\n")
+    model = school_edb(
+        "_DIST + LOW_INCOME == [2, 3]", saved=DISTANCE, _DIST=[0, 0, 0, 0]
+    )
+    np.testing.assert_array_equal(model.utility()[:, :2], [[-0.5, 0], [0, -0.5]])

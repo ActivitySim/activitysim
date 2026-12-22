@@ -18,7 +18,11 @@ lx = pytest.importorskip("larch")
 @pytest.mark.parametrize("size", [1, 2])
 @pytest.mark.parametrize(
     "expression",
-    ["age >= 21 & age < 65", "@(df['age'].astype(int) >= 21) & (df.age < 65)"],
+    [
+        "age == [21, 40, 64]",
+        "age >= 21 & age < 65",
+        "@(df['age'].astype(int) >= 21) & (df.age < 65)",
+    ],
 )
 def test_cdap_person_expression(size, expression):
     alts = generate_alternatives(size)

@@ -252,6 +252,61 @@ def _translate_expression(
         return ast.Name(id=column_prefix + name, ctx=ast.Load())
 
     class Translator(ast.NodeTransformer):
+        def visit_Compare(self, node):
+            # pandas.eval treats equality with a list or tuple as Series.isin.
+            # Python-prefixed comparisons can instead be positional, which a
+            # scalar Sharrow expression cannot reproduce.
+            collections = (ast.List, ast.Tuple)
+            if not any(
+                isinstance(x, collections) for x in [node.left, *node.comparators]
+            ):
+                return self.generic_visit(node)
+            if len(node.ops) != 1 or source.startswith("@"):
+                raise ValueError(
+                    f"{context}: unsupported chained or Python collection comparison. "
+                    "Precompute the result or use a pandas membership expression."
+                )
+            op = node.ops[0]
+            field, items = node.left, node.comparators[0]
+            if isinstance(field, collections) and isinstance(op, (ast.Eq, ast.NotEq)):
+                field, items = items, field
+            if (
+                not isinstance(items, collections)
+                or isinstance(field, collections)
+                or not isinstance(op, (ast.Eq, ast.NotEq, ast.In, ast.NotIn))
+            ):
+                raise ValueError(f"{context}: unsupported collection comparison")
+
+            # Numba needs homogeneous tuples. Group mixed numeric literals
+            # without rounding large integers through a float conversion.
+            groups = {}
+            for item in items.elts:
+                try:
+                    value = ast.literal_eval(item)
+                except (ValueError, TypeError):
+                    value = None
+                if not isinstance(value, (bool, int, float, str)):
+                    raise ValueError(
+                        f"{context}: expected a collection of literal scalars"
+                    )
+                groups.setdefault(type(value), []).append(item)
+            field = self.visit(field)
+            negate = isinstance(op, (ast.NotEq, ast.NotIn))
+            tests = [
+                ast.Compare(
+                    field,
+                    [ast.NotIn() if negate else ast.In()],
+                    [ast.Tuple(group, ast.Load())],
+                )
+                for group in groups.values() or [[]]
+            ]
+            result = tests[0]
+            for test in tests[1:]:
+                result = ast.BinOp(
+                    result, ast.BitAnd() if negate else ast.BitOr(), test
+                )
+            return result
+
         def visit_Call(self, node):
             if not isinstance(node.func, ast.Attribute):
                 return self.generic_visit(node)

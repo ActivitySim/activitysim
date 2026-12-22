@@ -39,7 +39,13 @@ def mode_bundle(tmp_path):
 
 
 @pytest.mark.parametrize(
-    "expr", ["@df.age.astype(int) < 18", "@np.log1p(df.age) < 3", "age < 18 & age > 10"]
+    "expr",
+    [
+        "@df.age.astype(int) < 18",
+        "@np.log1p(df.age) < 3",
+        "age < 18 & age > 10",
+        '"age == [15, 17]"',
+    ],
 )
 @pytest.mark.parametrize("simple", [True, False])
 def test_edited_availability(mode_bundle, expr, simple):

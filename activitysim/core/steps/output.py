@@ -18,6 +18,7 @@ import pyarrow.csv as csv
 import pyarrow.parquet as parquet
 
 from activitysim.core import configuration, workflow
+from activitysim.core.edb_tables import publish_tables
 from activitysim.core.estimation import EstimationConfig, estimation_enabled
 from activitysim.core.frequency_bundle import BUNDLE, stage_frequency_bundle
 from activitysim.core.steps._decode import _apply_decode_filter, _decode_output_column
@@ -382,8 +383,7 @@ def _write_edb_bundle(bundle, workers):
         concat_and_write_edb(tables, staging)
         for path in shared.values():
             shutil.copy(path, staging)
-        for path in Path(staging).iterdir():
-            path.replace(bundle / path.name)
+        publish_tables(Path(staging), bundle, Path(staging) / "previous")
 
     # Collision mappings are emitted only when needed. Regenerating
     # without a collision must clear the previous generation's mapping.

@@ -10,6 +10,8 @@ from pathlib import Path
 import pandas as pd
 import yaml
 
+from activitysim.core.edb_tables import read_observations
+
 from .general import (
     apply_coefficients,
     cv_to_ca,
@@ -131,11 +133,11 @@ def interaction_simulate_data(
             index_col="coefficient_name",
             comment="#",
         )
-        chooser_data[segment_name] = _read_csv(
-            chooser_data_files.format(name=name, segment_name=segment_name),
+        chooser_data[segment_name] = read_observations(
+            root / chooser_data_files.format(name=name, segment_name=segment_name)
         )
-        alt_values[segment_name] = _read_csv(
-            alt_values_files.format(name=name, segment_name=segment_name),
+        alt_values[segment_name] = read_observations(
+            root / alt_values_files.format(name=name, segment_name=segment_name),
             comment="#",
         )
 

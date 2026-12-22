@@ -45,7 +45,8 @@ For labeled utility terms, edit `{name}_SPEC.csv` and leave
 used to generate the bundle. When you reload a model, the reader compares the
 expression for each label with its original text. Changing an expression makes
 the reader evaluate it again using the bundle's data. Changing only the
-coefficient or moving a utility row allows it to reuse the stored values.
+coefficient or moving a utility row without crossing an assignment it
+depends on allows the reader to reuse the stored values.
 A new label uses its expression even if the label matches an input column.
 
 You can use a stored temporary variable in a new utility expression, such as
@@ -55,6 +56,12 @@ definitions unchanged. When the original file is available, the reader rejects
 changes to those assignments. To change one, edit the simulation specification
 and regenerate the bundle. If a temporary and an input column share a
 name, reference the temporary as `_DIST` and the input as `df._DIST`.
+
+When a temporary is assigned more than once, only its final value is
+stored. An unchanged cached term can still use an earlier assignment.
+To evaluate a new or edited term using an earlier value, give that value
+a distinct name in the simulation specification and regenerate the bundle.
+A term moved past the final assignment uses the final value.
 
 Older bundles without the original file still load by label. If you change an
 expression in one of these bundles, give it a new, unused label so the reader
@@ -79,6 +86,11 @@ non-mandatory tour frequency inputs before removing superseded copies.
 If it cannot verify that they are unmodified, or if a bundle already
 contains both layouts, save your edits and regenerate in a clean output
 directory.
+
+Keep one format for each generated observation table. Regeneration
+retires superseded CSV, Parquet and pickle copies. If several copies
+already exist, the reader asks you to resolve the ambiguity before
+loading the observations. Only load pickles from trusted sources.
 
 ### Expressions you can evaluate from a bundle
 

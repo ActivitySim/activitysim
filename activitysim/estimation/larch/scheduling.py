@@ -9,6 +9,7 @@ import numpy as np
 import pandas as pd
 import yaml
 
+from activitysim.core.edb_tables import read_observations
 from activitysim.core.fast_eval import fast_eval
 
 from .general import (
@@ -87,8 +88,12 @@ def schedule_choice_model(
         )
 
     spec = _read_csv(spec_file, comment="#")
-    alt_values = _read_csv(alt_values_file)
-    chooser_data = _read_csv(chooser_file)
+    alt_values = read_observations(
+        Path(edb_directory) / alt_values_file.format(name=name)
+    )
+    chooser_data = read_observations(
+        Path(edb_directory) / chooser_file.format(name=name)
+    )
 
     # remove temp rows from spec, ASim uses them to calculate the other values written
     # to the EDB, but they are not actually part of the utility function themselves.

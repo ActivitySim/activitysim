@@ -7,6 +7,8 @@ import numpy as np
 import pandas as pd
 import yaml
 
+from activitysim.core.edb_tables import read_observations
+
 from .general import (
     apply_coefficients,
     construct_nesting_tree,
@@ -138,30 +140,9 @@ def stop_frequency_data(
         seg_alt_names_to_codes.append(alt_names_to_codes)
         seg_alt_codes_to_names.append(alt_codes_to_names)
 
-        # load parquet if available, otherwise pickle, or if all else fails csv
-        if (
-            (seg_subdir / chooser_data_file.format(name=name))
-            .with_suffix(".parquet")
-            .exists()
-        ):
-            chooser_data = pd.read_parquet(
-                (seg_subdir / chooser_data_file.format(name=name)).with_suffix(
-                    ".parquet"
-                ),
-            ).set_index(values_index_col)
-        elif (
-            (seg_subdir / chooser_data_file.format(name=name))
-            .with_suffix(".pkl")
-            .exists()
-        ):
-            chooser_data = pd.read_pickle(
-                (seg_subdir / chooser_data_file.format(name=name)).with_suffix(".pkl"),
-            ).set_index(values_index_col)
-        else:
-            chooser_data = pd.read_csv(
-                seg_subdir / chooser_data_file.format(name=name),
-                index_col=values_index_col,
-            )
+        chooser_data = read_observations(
+            seg_subdir / chooser_data_file.format(name=name)
+        ).set_index(values_index_col)
         seg_chooser_data.append(chooser_data)
 
     return Dict(

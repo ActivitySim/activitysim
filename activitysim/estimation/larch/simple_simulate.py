@@ -9,6 +9,8 @@ import numpy as np
 import pandas as pd
 import yaml
 
+from activitysim.core.edb_tables import read_observations
+
 from .general import (
     apply_coefficients,
     construct_nesting_tree,
@@ -157,8 +159,8 @@ def simple_simulate_data(
         alt_names_to_codes = dict(zip(alt_names, alt_codes, strict=False))
         alt_codes_to_names = dict(zip(alt_codes, alt_names, strict=False))
 
-        chooser_data = _read_csv(
-            chooser_data_file,
+        chooser_data = read_observations(
+            Path(edb_directory) / chooser_data_file.format(name=name)
         ).set_index(values_index_col)
 
     except Exception:

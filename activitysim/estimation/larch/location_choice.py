@@ -12,6 +12,8 @@ import numpy as np
 import pandas as pd
 import yaml
 
+from activitysim.core.edb_tables import observation_path, read_observations
+
 from .general import (
     apply_coefficients,
     construct_nesting_tree,
@@ -226,16 +228,19 @@ def location_choice_model(
     spec = _read_csv(spec_file, comment="#")
 
     # read alternative values either as csv or feather file
+    alt_path = observation_path(Path(edb_directory) / alt_values_file.format(name=name))
     alt_values_fea_file = alt_values_file.replace(".csv", ".fea")
     if os.path.exists(
         os.path.join(edb_directory, alt_values_fea_file.format(name=name))
     ):
         alt_values = _read_feather(alt_values_fea_file)
     else:
-        alt_values = _read_csv(alt_values_file)
+        alt_values = read_observations(alt_path)
         if alt_values_to_feather:
             _to_feather(df=alt_values, filename=alt_values_fea_file)
-    chooser_data = _read_csv(chooser_file)
+    chooser_data = read_observations(
+        Path(edb_directory) / chooser_file.format(name=name)
+    )
     landuse = _read_csv(landuse_file, index_col="zone_id")
     master_size_spec = _read_csv(size_spec_file)
 
@@ -510,6 +515,7 @@ def location_choice_model(
                 settings.get("CONSTANTS"),
                 stored,
                 aliases,
+                spec=utility_spec,
             )
         if rule in x_ca_1:
             flags = x_ca_1[rule].to_xarray()

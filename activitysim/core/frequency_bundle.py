@@ -6,6 +6,8 @@ from contextlib import contextmanager
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
+from .edb_tables import publish_tables
+
 BUNDLE = "non_mandatory_tour_frequency"
 
 
@@ -86,48 +88,24 @@ def _superseded_inputs(source, target):
 def _publish(source, target):
     """Validate the whole transition before replacing any observations or inputs."""
     obsolete = _superseded_inputs(source, target)
-    files = {
-        target / path.relative_to(source): path
-        for path in source.rglob("*")
-        if path.is_file()
-    }
     switching = bool(obsolete)
     # Mappings belong to the observations in each segment in both layouts.
     for segment in source.iterdir():
         if segment.is_dir():
             mapping = target / segment.name / f"{BUNDLE}_temporary_columns.yaml"
+            incoming = segment / mapping.name
             if (
                 switching
                 and mapping.is_file()
                 and (
-                    mapping not in files
-                    or mapping.read_bytes() != files[mapping].read_bytes()
+                    not incoming.is_file()
+                    or mapping.read_bytes() != incoming.read_bytes()
                 )
             ):
                 raise ValueError(
                     f"Cannot verify unmodified mapping {mapping}. Save any edits and regenerate in a clean directory."
                 )
-            if mapping not in files and mapping.exists():
+            if not incoming.is_file() and mapping.exists():
                 obsolete.add(mapping)
 
-    # Keep backups on the same filesystem until all renames succeed.
-    backup = source.parent / "previous"
-    saved = {}
-    published = []
-    try:
-        for path in obsolete.union(files):
-            if path.is_file():
-                old = backup / path.relative_to(target)
-                old.parent.mkdir(parents=True, exist_ok=True)
-                path.replace(old)
-                saved[path] = old
-        for path, new in files.items():
-            path.parent.mkdir(parents=True, exist_ok=True)
-            new.replace(path)
-            published.append(path)
-    except BaseException:
-        for path in published:
-            path.unlink()
-        for path, old in saved.items():
-            old.replace(path)
-        raise
+    publish_tables(source, target, source.parent / "previous", obsolete)

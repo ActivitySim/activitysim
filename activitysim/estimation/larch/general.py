@@ -5,6 +5,7 @@ import keyword
 import logging
 import os
 import tokenize
+from collections import Counter
 from io import StringIO
 from itertools import zip_longest
 from pathlib import Path
@@ -128,11 +129,47 @@ def _temporary_rows(spec):
     return spec.Expression.str.match(r"^\s*_\w*\s*@", na=False)
 
 
+def _historical_bindings(spec, temps):
+    """Identify references whose binding is different from the final EDB value.
+
+    A count per target distinguishes successive assignments while allowing
+    unrelated rows to move. Explicit df references always select raw fields.
+    """
+    remaining = Counter(
+        expr.split("@", 1)[0].strip() for expr in spec.Expression[temps]
+    )
+    bindings = {}
+    if not remaining:
+        return bindings
+    labels = spec.Label if "Label" in spec else spec.Expression
+    for label, expression, assignment in zip(labels, spec.Expression, temps):
+        if assignment:
+            target = expression.split("@", 1)[0].strip()
+            remaining[target] -= 1
+            if not remaining[target]:
+                del remaining[target]
+            if not remaining:
+                break
+        elif isinstance(expression, str) and any(t in expression for t in remaining):
+            try:
+                tree = _parse_utility_expression(expression.strip())
+            except (SyntaxError, tokenize.TokenError):
+                # Cached simulation-only syntax need not be translatable.
+                continue
+            refs = {node.id for node in ast.walk(tree) if isinstance(node, ast.Name)}
+            historical = {t: remaining[t] for t in remaining if t in refs}
+            if historical:
+                bindings[str(label).strip()] = historical
+    return bindings
+
+
 def utility_rows(spec):
     """Exclude simulation assignments but remember their definitions for validation."""
     temps = _temporary_rows(spec)
     result = spec.loc[~temps].copy()
     # Retain repeated assignments in order, including in specs without labels.
+    result.attrs["unlabeled"] = "Label" not in spec
+    result.attrs["historical"] = _historical_bindings(spec, temps)
     result.attrs["temporary_definitions"] = tuple(spec.loc[temps, "Expression"])
     return result
 
@@ -157,10 +194,11 @@ def original_expressions(edb_directory, name, *, spec, strip_apostrophes=False):
                     "the estimation data bundle with the revised specification."
                 )
 
+    if strip_apostrophes and "Label" in original:
+        original = remove_apostrophes(original, ["Label"])
+    spec.attrs["original_historical"] = _historical_bindings(original, temps)
     if "Label" not in original:
         return None
-    if strip_apostrophes:
-        original = remove_apostrophes(original, ["Label"])
     return {
         str(label).strip(): expression
         for label, expression in original.loc[~temps, ["Label", "Expression"]]
@@ -184,13 +222,25 @@ def temporary_columns(directory, name):
 
 
 def resolve_expression(
-    label, expression, columns, constants, stored_expressions, aliases=None
+    label, expression, columns, constants, stored_expressions, aliases=None, *, spec
 ):
-    """Reuse a stored term only when the snapshot confirms its provenance."""
-    if label in columns and (
-        stored_expressions is None or stored_expressions.get(label) == expression
+    """Reuse a stored term only if its definition and temporary bindings match."""
+    key = expression if spec.attrs.get("unlabeled") else label
+    historical = spec.attrs.get("historical", {}).get(key, {})
+    original = spec.attrs.get("original_historical")
+    moved = original is not None and original.get(key, {}) != historical
+    if (
+        not moved
+        and label in columns
+        and (stored_expressions is None or stored_expressions.get(label) == expression)
     ):
         return label
+    if historical:
+        raise ValueError(
+            f"Cannot evaluate {label!r} ({expression}): the EDB only stores the "
+            f"final binding of {', '.join(historical)}. This row precedes a later "
+            "assignment. Restore the cached term or regenerate the bundle."
+        )
     return _translate_expression(expression, label, columns, constants, aliases)
 
 
@@ -496,6 +546,7 @@ def linear_utility_from_spec(
                     constants,
                     stored_expressions,
                     aliases,
+                    spec=spec,
                 )
 
             # process coefficients when they are multiples instead of raw names

@@ -627,3 +627,48 @@ def test_membership_constant_and_alias(school_edb, tmp_path):
         "_DIST + LOW_INCOME == [2, 3]", saved=DISTANCE, _DIST=[0, 0, 0, 0]
     )
     np.testing.assert_array_equal(model.utility()[:, :2], [[-0.5, 0], [0, -0.5]])
+
+
+@pytest.mark.parametrize("ext", ["parquet", "pkl"])
+def test_ambiguous_observations(school_edb, tmp_path, ext):
+    (tmp_path / f"school_location_alternatives_combined.{ext}").write_bytes(b"old")
+    with pytest.raises(ValueError, match="Ambiguous.*alternatives_combined"):
+        school_edb("distance", distance=DISTANCE)
+
+
+@pytest.mark.parametrize("legacy", [True, False])
+def test_historical_temporary(school_edb, tmp_path, legacy):
+    """Only cached terms can use a temporary's intermediate binding."""
+    school_edb(
+        "distance", distance=DISTANCE, term=DISTANCE, _DIST=np.multiply(DISTANCE, 6)
+    )
+    path = tmp_path / "school_location_SPEC.csv"
+    first = "Label,Description,Expression,highschool\na,,_DIST@df.distance,1\n"
+    middle = "b,,_DIST@_DIST * 2,1\n"
+    last = "c,,_DIST@_DIST * 3,1\n"
+    term = "term,,@_DIST,coef_new\n"
+    if not legacy:
+        path.with_suffix(".original.csv").write_text(first + term + middle + last)
+
+    def evaluate(rows):
+        path.write_text(first + rows)
+        return component_model(
+            "school_location", edb_directory=str(tmp_path)
+        ).utility()[:, :2]
+
+    base = -0.5 * np.array(DISTANCE).reshape(2, 2)
+    np.testing.assert_array_equal(evaluate(term + middle + last), base)
+    new = "extra,,@_DIST + 1,coef_new\n"
+    for rows in (new + middle + last, middle + new + last):
+        with pytest.raises(ValueError, match="extra.*final binding.*_DIST"):
+            evaluate(rows)
+    np.testing.assert_array_equal(evaluate(middle + last + new), 6 * base - 0.5)
+    np.testing.assert_array_equal(
+        evaluate("raw,,@df._DIST,coef_new\n" + middle + last), 6 * base
+    )
+    if not legacy:
+        with pytest.raises(ValueError, match="term.*final binding.*_DIST"):
+            evaluate(middle + term + last)
+        with pytest.raises(ValueError, match="term.*final binding.*_DIST"):
+            evaluate(term.replace("@_DIST", "@_DIST + 1") + middle + last)
+        np.testing.assert_array_equal(evaluate(middle + last + term), 6 * base)

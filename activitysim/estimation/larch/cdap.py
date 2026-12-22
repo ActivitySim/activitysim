@@ -12,6 +12,8 @@ import pandas as pd
 import xarray as xr
 import yaml
 
+from activitysim.core.edb_tables import read_observations
+
 from ...abm.models.util import cdap
 from .general import (
     _translate_expression,
@@ -451,7 +453,11 @@ def cdap_data(
     print("Including joint tour utility?:", add_joint)
 
     spec1 = read_csv(spec1_file, comment="#")
-    values = read_csv(chooser_data_file, comment="#")
+    values = read_observations(
+        Path(edb_directory) / chooser_data_file.format(name=name), comment="#"
+    )
+    if values.index.name is not None:
+        values = values.reset_index()
     person_rank = cdap.assign_cdap_rank(
         None,
         persons[persons.household_id.isin(values.household_id)]

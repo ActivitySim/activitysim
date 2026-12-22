@@ -214,6 +214,9 @@ def test_frequency_failure_rolls_back(tmp_path, monkeypatch):
 
     root = tmp_path / BUNDLE
     _frequency_inputs(root, "old")
+    old = root / "worker" / f"{BUNDLE}_choosers_combined.parquet"
+    old.parent.mkdir()
+    old.write_bytes(b"previous")
     original = Path.replace
 
     def fail_publication(path, target):
@@ -225,5 +228,62 @@ def test_frequency_failure_rolls_back(tmp_path, monkeypatch):
     with pytest.raises(OSError, match="publish failed"):
         with stage_frequency_bundle(tmp_path) as staging:
             _frequency_inputs(staging / BUNDLE / "worker", "new")
+            (
+                staging / BUNDLE / "worker" / f"{BUNDLE}_choosers_combined.csv"
+            ).write_text("new")
     assert (root / f"{BUNDLE}_SPEC.csv").read_text() == "old"
-    assert not list(root.glob("*/*"))
+    assert list(root.glob("*/*")) == [old]
+    assert old.read_bytes() == b"previous"
+
+
+@pytest.mark.parametrize(
+    "old,new",
+    [
+        (a, b)
+        for a in ("csv", "pkl", "parquet")
+        for b in ("csv", "pkl", "parquet")
+        if a != b
+    ],
+)
+@pytest.mark.parametrize("shared,updated", [(True, False), (False, True), (True, True)])
+def test_frequency_format_switch(tmp_path, old, new, shared, updated):
+    """Changing format and layout together must retire the previous people."""
+    from activitysim.core.edb_tables import read_observations
+    from activitysim.core.frequency_bundle import BUNDLE, stage_frequency_bundle
+
+    def generate(root, shared_spec, fmt, person):
+        segment = root / BUNDLE / "worker"
+        segment.mkdir(parents=True)
+        _frequency_inputs(segment.parent if shared_spec else segment, "spec")
+        for stem in ("choosers_combined", "alternatives_combined"):
+            table = segment / f"{BUNDLE}_{stem}.{fmt}"
+            df = pd.DataFrame({"person_id": [person]})
+            if fmt == "pkl":
+                df.to_pickle(table)
+            else:
+                getattr(df, "to_" + fmt)(table, index=False)
+
+    generate(tmp_path, shared, old, 1)
+    segment = tmp_path / BUNDLE / "worker"
+    notes = segment / "notes.csv"
+    notes.write_text("keep")
+    with stage_frequency_bundle(tmp_path) as staging:
+        generate(staging, updated, new, 2)
+    for stem in ("choosers_combined", "alternatives_combined"):
+        path = segment / f"{BUNDLE}_{stem}.csv"
+        assert not path.with_suffix("." + old).exists()
+        assert read_observations(path).person_id.tolist() == [2]
+    assert notes.read_text() == "keep"
+
+
+def test_coalesce_observation_formats(tmp_path, coalesce):
+    """Only generated tables participate in format retirement."""
+    root = tmp_path / "model"
+    write_workers(root, 1)
+    (root / "model_values_combined.parquet").write_bytes(b"old")
+    for worker in root.iterdir():
+        if worker.is_dir():
+            (worker / "model_values_combined.csv").write_text("id,value\n1,2\n")
+    coalesce()
+    assert not (root / "model_values_combined.parquet").exists()
+    assert pd.read_csv(root / "model_values_combined.csv").value.tolist() == [2, 2]

@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import collections
 import os
+from decimal import Decimal, InvalidOperation
 from pathlib import Path
 
 import numpy as np
@@ -27,6 +28,15 @@ else:
     from larch.util import Dict
 
 
+def _is_unavailable_parameter(parameter):
+    """Match the literal sentinel even when blank CSV cells force float inference."""
+    try:
+        return Decimal(str(parameter)) == -999
+    except InvalidOperation:
+        # A symbolic coefficient remains a parameter even if its value is -999.
+        return False
+
+
 def construct_availability(model, chooser_data, alt_codes_to_names):
     """
     Construct an availability dataframe based on -999 parameters.
@@ -50,7 +60,7 @@ def construct_availability(model, chooser_data, alt_codes_to_names):
     )
     for code in alt_codes_to_names:
         for term in model.utility_co[code]:
-            if term.param != "-999":
+            if not _is_unavailable_parameter(term.param):
                 continue
             expression = str(term.data)
             if expression in chooser_data:

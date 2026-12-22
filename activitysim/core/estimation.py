@@ -208,10 +208,12 @@ class Estimator:
         model_name: str,
         estimation_table_recipe: EstimationTableRecipeConfig,
         settings: EstimationConfig,
+        output_root=None,
     ):
         logger.info("Initialize Estimator for'%s'" % (model_name,))
 
         self.state = state
+        self.output_root = output_root
         self.bundle_name = bundle_name
         self.model_name = model_name
         self.settings_name = model_name
@@ -303,7 +305,8 @@ class Estimator:
         assert self.model_name is not None
 
         dir = os.path.join(
-            self.state.filesystem.get_output_dir("estimation_data_bundle"),
+            self.output_root
+            or self.state.filesystem.get_output_dir("estimation_data_bundle"),
             self.bundle_name,
         )
 
@@ -860,7 +863,12 @@ class EstimationManager(object):
         self.settings_initialized = True
 
     def begin_estimation(
-        self, state: workflow.State, model_name: str, bundle_name=None
+        self,
+        state: workflow.State,
+        model_name: str,
+        bundle_name=None,
+        *,
+        output_root=None,
     ) -> Estimator | None:
         """
         begin estimating of model_name is specified as model to estimate, otherwise return False
@@ -870,6 +878,8 @@ class EstimationManager(object):
         state : workflow.State
         model_name : str
         bundle_name : str, optional
+        output_root : path, optional
+            Staging directory for publishing multiple segments together.
 
         Returns
         -------
@@ -921,6 +931,7 @@ class EstimationManager(object):
                 **self.estimation_table_recipes[model_estimation_table_type]
             ),
             settings=self.settings,
+            output_root=output_root,
         )
 
         return self.estimating[model_name]

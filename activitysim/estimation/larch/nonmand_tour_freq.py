@@ -47,6 +47,28 @@ def interaction_simulate_data(
 ):
     edb_directory = edb_directory.format(name=name)
 
+    # Never let a previous shared generation silently mask segment edits.
+    root = Path(edb_directory)
+    filename = Path(spec_file.format(name=name))
+    settings_path = Path(settings_file.format(name=name))
+    alternatives = Path(alt_def_file.format(name=name))
+    for variants in (
+        (filename, filename.with_suffix(".parquet")),
+        (settings_path,),
+        (alternatives, alternatives.with_suffix(".parquet")),
+    ):
+        shared_paths = [root / field for field in variants if (root / field).is_file()]
+        if shared_paths and any(
+            path.is_file()
+            for field in variants
+            if not field.is_absolute()
+            for path in root.glob(f"*/{field}")
+        ):
+            raise ValueError(
+                f"Ambiguous non-mandatory frequency bundle: shared {shared_paths[0]} "
+                "and segmented copies exist. Save any edits and regenerate in a clean directory."
+            )
+
     def _read_csv(filename, *, search_segments=True, **kwargs):
         filename = Path(edb_directory).joinpath(filename.format(name=name))
         if filename.with_suffix(".parquet").exists():
@@ -120,8 +142,6 @@ def interaction_simulate_data(
     # Single-process runs share a spec. Multiprocessing writes a separate
     # editable copy and snapshot in each segment. Never select a sibling's
     # file via the generic glob fallback when reading an edited spec.
-    root = Path(edb_directory)
-    filename = Path(spec_file.format(name=name))
     shared = (root / filename).exists() or (
         root / filename.with_suffix(".parquet")
     ).exists()

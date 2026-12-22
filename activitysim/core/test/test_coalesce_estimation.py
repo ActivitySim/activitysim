@@ -129,3 +129,101 @@ def test_temporary_mapping_regeneration(tmp_path, coalesce):
     write_workers(bundle, 2)
     coalesce()
     assert not (bundle / name).exists()
+
+
+def _frequency_inputs(folder, version):
+    """Mirror the shared files emitted once per run or once per worker."""
+    from activitysim.core.frequency_bundle import BUNDLE
+
+    folder.mkdir(parents=True, exist_ok=True)
+    for suffix in ("SPEC.csv", "SPEC.original.csv"):
+        (folder / f"{BUNDLE}_{suffix}").write_text(version)
+    (folder / f"{BUNDLE}_model_settings.yaml").write_text("settings")
+    (folder / f"{BUNDLE}_alternatives.csv").write_text("id,tours\n0,0\n")
+
+
+def test_switch_frequency_layout(tmp_path, coalesce):
+    from activitysim.core.frequency_bundle import BUNDLE, stage_frequency_bundle
+
+    root = tmp_path / BUNDLE
+    _frequency_inputs(root, "old")
+    (root / "notes.csv").write_text("keep")
+    for name in ("worker", "student"):
+        for i in range(2):
+            _frequency_inputs(root / name / f"mp_households_{i}", "new")
+    coalesce()
+    assert not list(root.glob(f"{BUNDLE}_*"))
+    for name in ("worker", "student"):
+        assert (root / name / f"{BUNDLE}_SPEC.csv").read_text() == "new"
+        assert (
+            root / name / f"{BUNDLE}_alternatives.csv"
+        ).read_text() == "id,tours\n0,0\n"
+    with stage_frequency_bundle(tmp_path) as staging:
+        _frequency_inputs(staging / BUNDLE, "latest")
+        for name in ("worker", "student"):
+            (staging / BUNDLE / name).mkdir()
+    assert not list(root.glob(f"*/{BUNDLE}_*"))
+    assert (root / f"{BUNDLE}_SPEC.csv").read_text() == "latest"
+    assert (root / "notes.csv").read_text() == "keep"
+
+
+@pytest.mark.parametrize("shared", [True, False])
+@pytest.mark.parametrize(
+    "edit",
+    [
+        "SPEC.csv",
+        "model_settings.yaml",
+        "alternatives.csv",
+        "missing_snapshot",
+        "mapping",
+        "mixed",
+    ],
+)
+def test_protect_frequency_edits(tmp_path, shared, edit):
+    from activitysim.core.frequency_bundle import BUNDLE, stage_frequency_bundle
+
+    root = tmp_path / BUNDLE
+    old = root if shared else root / "worker"
+    _frequency_inputs(old, "old")
+    if edit == "mixed":
+        _frequency_inputs(root / "worker" if shared else root, "other")
+    elif edit == "mapping":
+        (root / "worker").mkdir(exist_ok=True)
+        (root / "worker" / f"{BUNDLE}_temporary_columns.yaml").write_text("edited")
+    elif edit == "missing_snapshot":
+        (old / f"{BUNDLE}_SPEC.original.csv").unlink()
+    else:
+        (old / f"{BUNDLE}_{edit}").write_text("edited")
+
+    def contents():
+        return {p: p.read_bytes() for p in root.rglob("*") if p.is_file()}
+
+    before = contents()
+    with pytest.raises(ValueError, match="Save any edits"):
+        with stage_frequency_bundle(tmp_path) as staging:
+            new = staging / BUNDLE
+            _frequency_inputs(new / "worker" if shared else new, "new")
+            (new / "worker").mkdir(exist_ok=True)
+    assert contents() == before
+
+
+def test_frequency_failure_rolls_back(tmp_path, monkeypatch):
+    from pathlib import Path
+
+    from activitysim.core.frequency_bundle import BUNDLE, stage_frequency_bundle
+
+    root = tmp_path / BUNDLE
+    _frequency_inputs(root, "old")
+    original = Path.replace
+
+    def fail_publication(path, target):
+        if target == root / "worker" / f"{BUNDLE}_SPEC.csv":
+            raise OSError("publish failed")
+        return original(path, target)
+
+    monkeypatch.setattr(Path, "replace", fail_publication)
+    with pytest.raises(OSError, match="publish failed"):
+        with stage_frequency_bundle(tmp_path) as staging:
+            _frequency_inputs(staging / BUNDLE / "worker", "new")
+    assert (root / f"{BUNDLE}_SPEC.csv").read_text() == "old"
+    assert not list(root.glob("*/*"))

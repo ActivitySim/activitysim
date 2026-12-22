@@ -53,7 +53,8 @@ You can use a stored temporary variable in a new utility expression, such as
 (such as `_DIST@skims['DIST']`) in their original order and keep their
 definitions unchanged. When the original file is available, the reader rejects
 changes to those assignments. To change one, edit the simulation specification
-and regenerate the bundle.
+and regenerate the bundle. If a temporary and an input column share a
+name, reference the temporary as `_DIST` and the input as `df._DIST`.
 
 Older bundles without the original file still load by label. If you change an
 expression in one of these bundles, give it a new, unused label so the reader
@@ -66,7 +67,12 @@ want to change. A single-process run uses a shared specification.
 
 Regenerating a bundle replaces its generated inputs, including edited
 specifications and their snapshots. Save any edits you want to keep outside
-the output directory before rerunning estimation mode.
+the output directory before rerunning estimation mode. When switching
+between single-process and multiprocess runs, ActivitySim checks the
+non-mandatory tour frequency inputs before removing superseded copies.
+If it cannot verify that they are unmodified, or if a bundle already
+contains both layouts, save your edits and regenerate in a clean output
+directory.
 
 ### Expressions you can evaluate from a bundle
 

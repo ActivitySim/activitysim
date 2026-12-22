@@ -68,3 +68,20 @@ def test_new_purpose_specific_availability(mode_bundle, tmp_path):
     work, school = models
     np.testing.assert_array_equal(work.dataset["av"], [[0, 1], [0, 1]])
     np.testing.assert_array_equal(school.dataset["av"], [[1, 1], [1, 1]])
+
+
+@pytest.mark.parametrize("penalty", ["-999", "-999.0", "-9.99e2", "-1000", "coef"])
+def test_numeric_availability(mode_bundle, tmp_path, penalty):
+    """Blank cells force pandas to infer a floating-point penalty column."""
+    directory = mode_bundle("age < 18")
+    (tmp_path / "mode_SPEC.csv").write_text(
+        "Label,Description,Expression,drive,walk\n"
+        f"blocked,,age < 18,{penalty},\ntime,,age,,coef\n"
+    )
+    (tmp_path / "mode_coefficients.csv").write_text(
+        "coefficient_name,value,constrain\ncoef,-999,F\n"
+    )
+    work, school = mode_choice_model("mode", directory)
+    expected = int(penalty in {"-1000", "coef"})
+    for model in (work, school):
+        np.testing.assert_array_equal(model.dataset["av"], [[expected, 1], [1, 1]])

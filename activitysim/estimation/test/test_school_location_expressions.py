@@ -351,7 +351,8 @@ def test_renamed_availability(school_edb, tmp_path):
     np.testing.assert_array_equal(edited.dataset["av"], [[1, 0], [1, 1]])
 
 
-def test_collision_round_trip(school_edb, tmp_path):
+@pytest.mark.parametrize("raw", [None, "interaction", "sample_only"])
+def test_collision_round_trip(school_edb, tmp_path, raw):
     """A bare temporary and a same-named cached field survive two writer chunks."""
     from activitysim.core import interaction_simulate, workflow
 
@@ -363,6 +364,10 @@ def test_collision_round_trip(school_edb, tmp_path):
         omnibus_tables={"alternatives_combined": ["interaction_expression_values"]},
         omnibus_tables_append_columns=[],
     )
+    if raw:
+        from activitysim.core.estimation import ESTIMATION_TABLE_RECIPES
+
+        recipe = Mock(**ESTIMATION_TABLE_RECIPES["interaction_sample_simulate"])
     estimator = Estimator(
         writer_state,
         name,
@@ -388,6 +393,20 @@ def test_collision_round_trip(school_edb, tmp_path):
         dict(alt_dest=[10, 20, 10, 20], distance=DISTANCE),
         index=pd.Index([1, 1, 2, 2], name="person_id"),
     )
+    if raw:
+        df["_DIST"] = df.distance + 10
+        estimator.write_interaction_sample_alternatives(df)
+        if raw == "sample_only":
+            df = df.drop(columns="_DIST")
+        estimator.write_choosers(
+            pd.read_csv(
+                tmp_path / "school_location_choosers_combined.csv",
+                index_col="person_id",
+            )
+        )
+        spec.index = spec.index.set_levels(
+            ["cached" if x == "_DIST" else x for x in spec.index.levels[1]], level=1
+        )
     for chunk in [df.iloc[:2], df.iloc[2:]]:
         interaction_simulate.eval_interaction_utilities(
             state,
@@ -414,6 +433,8 @@ def test_collision_round_trip(school_edb, tmp_path):
         "local_dist,,_DIST@df.distance,1\n_DIST,,@df.distance + 10,coef_new\n"
         "__asim_temp_DIST,,@df.distance + 20,coef_new\n"
     )
+    if raw:
+        original = original.replace("\n_DIST,,", "\ncached,,")
     (bundle / "school_location_SPEC.original.csv").write_text(original)
     (bundle / "school_location_SPEC.csv").write_text(
         original + "extra,,@_DIST * 2 + df._DIST,coef_new\n"

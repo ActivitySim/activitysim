@@ -19,6 +19,7 @@ import pyarrow.parquet as parquet
 
 from activitysim.core import configuration, workflow
 from activitysim.core.estimation import EstimationConfig, estimation_enabled
+from activitysim.core.frequency_bundle import BUNDLE, stage_frequency_bundle
 from activitysim.core.steps._decode import _apply_decode_filter, _decode_output_column
 from activitysim.core.workflow.checkpoint import CHECKPOINT_NAME
 
@@ -280,6 +281,7 @@ def _validate_edb_metadata(workers):
         for path in worker.iterdir()
         if (path.suffix == ".csv" and "spec" in path.name.lower())
         or path.name.endswith("_temporary_columns.yaml")
+        or path.name in {f"{BUNDLE}_alternatives.csv", f"{BUNDLE}_model_settings.yaml"}
     }
     for name in sorted(metadata):
         reference = workers[0] / name
@@ -330,51 +332,72 @@ def _coalesce_estimation_data_bundles(state):
     for workers in bundles.values():
         _validate_edb_metadata(workers)
 
+    frequency = Path(edb_dir) / BUNDLE
+    segments = {
+        path: workers for path, workers in bundles.items() if path.parent == frequency
+    }
+    if segments:
+        with stage_frequency_bundle(edb_dir) as staging:
+            for path, workers in segments.items():
+                segment = staging / BUNDLE / path.name
+                segment.mkdir(parents=True)
+                _write_edb_bundle(segment, workers)
+
     for bundle, workers in bundles.items():
-        tables = defaultdict(list)
-        shared = {}
-        for worker in workers:
-            logger.debug(f"Coalescing {worker}")
-            for path in worker.iterdir():
-                if _is_shared_edb_file(path.name):
-                    shared.setdefault(path.name, path)
-                elif path.suffix == ".csv":
-                    tables[path.name].append(pd.read_csv(path, low_memory=False))
-                elif path.suffix == ".parquet":
-                    tables[path.name].append(pd.read_parquet(path))
-                elif path.suffix == ".pkl":
-                    tables[path.name].append(pd.read_pickle(path))
-                else:
-                    raise ValueError(
-                        f"Unknown file type found {path}, expect csv, parquet, or pkl"
-                    )
-
-        # Finish writing this bundle before replacing any previous files.
-        # Refresh shared inputs even if a modeler edited the previous copy.
-        with TemporaryDirectory(dir=bundle) as staging:
-            concat_and_write_edb(tables, staging)
-            for path in shared.values():
-                shutil.copy(path, staging)
-            for path in Path(staging).iterdir():
-                path.replace(bundle / path.name)
-
-        # Collision mappings are emitted only when needed. Regenerating
-        # without a collision must clear the previous generation's mapping.
-        for name in shared:
-            if name.endswith("_SPEC.csv"):
-                mapping = bundle / (
-                    name.removesuffix("_SPEC.csv") + "_temporary_columns.yaml"
-                )
-                if mapping.name not in shared:
-                    mapping.unlink(missing_ok=True)
-                # A legacy generation must not inherit a newer run's provenance.
-                snapshot = (bundle / name).with_suffix(".original.csv")
-                if snapshot.name not in shared:
-                    snapshot.unlink(missing_ok=True)
-
+        if bundle not in segments:
+            _write_edb_bundle(bundle, workers)
         if estimation_settings.DELETE_MP_SUBDIRS:
             for worker in workers:
                 shutil.rmtree(worker)
+
+
+def _write_edb_bundle(bundle, workers):
+    """Combine one validated set of worker shards."""
+    tables = defaultdict(list)
+    shared = {}
+    for worker in workers:
+        logger.debug(f"Coalescing {worker}")
+        for path in worker.iterdir():
+            # Frequency alternatives are a complete lookup per worker.
+            # Concatenation would duplicate each alternative and change its CSV.
+            if (
+                _is_shared_edb_file(path.name)
+                or path.name == f"{BUNDLE}_alternatives.csv"
+            ):
+                shared.setdefault(path.name, path)
+            elif path.suffix == ".csv":
+                tables[path.name].append(pd.read_csv(path, low_memory=False))
+            elif path.suffix == ".parquet":
+                tables[path.name].append(pd.read_parquet(path))
+            elif path.suffix == ".pkl":
+                tables[path.name].append(pd.read_pickle(path))
+            else:
+                raise ValueError(
+                    f"Unknown file type found {path}, expect csv, parquet, or pkl"
+                )
+
+    # Finish writing this bundle before replacing any previous files.
+    # Refresh shared inputs even if a modeler edited the previous copy.
+    with TemporaryDirectory(dir=bundle) as staging:
+        concat_and_write_edb(tables, staging)
+        for path in shared.values():
+            shutil.copy(path, staging)
+        for path in Path(staging).iterdir():
+            path.replace(bundle / path.name)
+
+    # Collision mappings are emitted only when needed. Regenerating
+    # without a collision must clear the previous generation's mapping.
+    for name in shared:
+        if name.endswith("_SPEC.csv"):
+            mapping = bundle / (
+                name.removesuffix("_SPEC.csv") + "_temporary_columns.yaml"
+            )
+            if mapping.name not in shared:
+                mapping.unlink(missing_ok=True)
+            # A legacy generation must not inherit a newer run's provenance.
+            snapshot = (bundle / name).with_suffix(".original.csv")
+            if snapshot.name not in shared:
+                snapshot.unlink(missing_ok=True)
 
 
 @workflow.step

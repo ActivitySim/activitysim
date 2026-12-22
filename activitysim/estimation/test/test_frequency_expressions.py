@@ -192,3 +192,20 @@ def test_segmented_scheduling_prohibitions(tmp_path):
     )
     model = schedule_choice_model("schedule", edb_directory=str(tmp_path))
     np.testing.assert_array_equal(model.dataset["av"], [[1, 0], [0, 1]])
+
+
+@pytest.mark.parametrize("suffix", ["csv", "parquet"])
+def test_mixed_frequency_layout(tmp_path, suffix):
+    from activitysim.estimation.larch.nonmand_tour_freq import interaction_simulate_data
+
+    name = "non_mandatory_tour_frequency"
+    segment = tmp_path / "worker"
+    segment.mkdir()
+    for folder in (segment, tmp_path):
+        extension = suffix if folder == segment else "csv"
+        (folder / f"{name}_SPEC.{extension}").write_text("conflicting inputs")
+        (folder / f"{name}_model_settings.yaml").write_text(
+            "SPEC_SEGMENTS: [{NAME: worker}]"
+        )
+    with pytest.raises(ValueError, match="Ambiguous.*SPEC"):
+        interaction_simulate_data(edb_directory=str(tmp_path))

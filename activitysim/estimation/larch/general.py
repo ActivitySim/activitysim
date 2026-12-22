@@ -225,7 +225,9 @@ def _parse_utility_expression(source):
     return ElementwiseOperators().visit(tree)
 
 
-def _translate_expression(expression, label, columns, constants=None, aliases=None):
+def _translate_expression(
+    expression, label, columns, constants=None, aliases=None, *, column_prefix=""
+):
     """Translate an uncached ActivitySim term to a Larch data expression."""
     source = expression.strip()
     context = f"Cannot evaluate {label!r} ({expression})"
@@ -245,7 +247,9 @@ def _translate_expression(expression, label, columns, constants=None, aliases=No
             )
         if not name.isidentifier() or keyword.iskeyword(name):
             raise ValueError(f"{context}: unsupported column name {name!r}")
-        return ast.Name(id=name, ctx=ast.Load())
+        # CDAP stores each person's fields under a distinct prefix. Apply
+        # it only to resolved fields, never to constants or string literals.
+        return ast.Name(id=column_prefix + name, ctx=ast.Load())
 
     class Translator(ast.NodeTransformer):
         def visit_Call(self, node):

@@ -409,11 +409,22 @@ def eval_interaction_utilities(
                 # Keep identifiers and cached labels addressable by their original
                 # names. Reserve all targets up front, including later assignments.
                 aliases = {}
-                reserved = set(expression_values_df) | set(df.columns) | {df.index.name}
-                reserved.update(temporary_values)
+                inputs = set(expression_values_df) | set(df.columns) | {df.index.name}
+                # Sampled alternatives can include fields absent from the
+                # interaction frame. They are concatenated first in the EDB.
+                if isinstance(estimator.tables, Mapping):
+                    for table in estimator.omnibus_tables.get(
+                        "alternatives_combined", ()
+                    ):
+                        if (
+                            table != "interaction_expression_values"
+                            and table in estimator.tables
+                        ):
+                            inputs.update(estimator.tables[table].columns)
+                reserved = inputs.union(temporary_values)
                 for target, values in temporary_values.items():
                     column = target
-                    if target in expression_values_df or target == df.index.name:
+                    if target in inputs:
                         base = f"__asim_temp{target}"
                         column = base
                         suffix = 1

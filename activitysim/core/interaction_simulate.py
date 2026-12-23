@@ -246,6 +246,7 @@ def eval_interaction_utilities(
                 alt_id = estimator.get_alt_id()
                 assert alt_id in df.columns
                 expression_values_df = df[[alt_id]]
+                temporary_values = {}
 
                 # FIXME estimation_requires_chooser_id_in_df_column
                 # estimation requires that chooser_id is either in index or a column of interaction_dataset
@@ -303,6 +304,12 @@ def eval_interaction_utilities(
 
                             if trace_eval_results is not None:
                                 trace_eval_results[expr] = v[trace_rows]
+
+                            if estimator:
+                                # New EDB expressions refer to _DIST, for example,
+                                # by its assignment target, not its spec label.
+                                # Keep the final binding if a target is reassigned.
+                                temporary_values[target] = v
 
                             # don't add temps to utility sums
                             # they have a non-zero dummy coefficient to avoid being removed from spec as NOPs
@@ -399,6 +406,40 @@ def eval_interaction_utilities(
                     "eval_interaction_utilities write_interaction_expression_values %s"
                     % trace_label
                 )
+                # Keep identifiers and cached labels addressable by their original
+                # names. Reserve all targets up front, including later assignments.
+                aliases = {}
+                inputs = set(expression_values_df) | set(df.columns) | {df.index.name}
+                # Sampled alternatives can include fields absent from the
+                # interaction frame. They are concatenated first in the EDB.
+                if isinstance(estimator.tables, Mapping):
+                    for table in estimator.omnibus_tables.get(
+                        "alternatives_combined", ()
+                    ):
+                        if (
+                            table != "interaction_expression_values"
+                            and table in estimator.tables
+                        ):
+                            inputs.update(estimator.tables[table].columns)
+                reserved = inputs.union(temporary_values)
+                for target, values in temporary_values.items():
+                    column = target
+                    if target in inputs:
+                        base = f"__asim_temp{target}"
+                        column = base
+                        suffix = 1
+                        while column in reserved:
+                            column = f"{base}_{suffix}"
+                            suffix += 1
+                        aliases[target] = column
+                        reserved.add(column)
+                    # Use row order because chooser indices may be repeated.
+                    expression_values_df.insert(
+                        len(expression_values_df.columns),
+                        column,
+                        values.values if isinstance(values, pd.Series) else values,
+                    )
+                estimator.record_temporary_columns(aliases)
                 estimator.write_interaction_expression_values(expression_values_df)
                 del expression_values_df
 

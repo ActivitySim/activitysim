@@ -2,7 +2,6 @@ from __future__ import annotations
 
 import collections
 import os
-import pickle
 import warnings
 from datetime import datetime
 from pathlib import Path
@@ -12,14 +11,21 @@ import numpy as np
 import pandas as pd
 import yaml
 
+from activitysim.core.edb_tables import observation_path, read_observations
+
+from .conversion_cache import read_cache, source_key, write_cache
 from .general import (
     apply_coefficients,
     construct_nesting_tree,
     cv_to_ca,
     explicit_value_parameters,
     linear_utility_from_spec,
+    original_expressions,
     remove_apostrophes,
+    resolve_expression,
     str_repr,
+    temporary_columns,
+    utility_rows,
 )
 
 try:
@@ -72,6 +78,55 @@ def _suffix_overlapping_chooser_columns(chooser_data, alternative_data):
     return chooser_data.rename(
         columns={name: f"{name}_chooser" for name in overlapping_columns}
     )
+
+
+def _availability_rule(spec, stored, columns, explicit, expression_labels):
+    """Track the active and original labels across a rename or deletion."""
+    if explicit is False:
+        return None, None
+    if expression_labels is not None:
+        explicit = expression_labels.get(explicit, explicit)
+        original = spec.attrs.get("original_unlabeled", ())
+        rule = "@df['size_term']==0"
+        if rule in original and rule not in expression_labels and explicit is None:
+            if set(expression_labels).difference(original):
+                raise ValueError(
+                    f"Availability rule {rule!r} was removed and new terms were "
+                    "added. Set availability_expression to the replacement expression "
+                    "or False to remove the restriction."
+                )
+            return None, rule
+    labels = set(spec.Label)
+    if explicit is not None and explicit not in labels and explicit not in columns:
+        raise ValueError(f"Unknown availability_expression {explicit!r}")
+
+    candidates = ["util_no_attractions", "@df['size_term']==0"]
+    if expression_labels:
+        candidates.append(expression_labels.get("@df['size_term']==0"))
+    removed = None
+    for label in candidates:
+        if label is None:
+            continue
+        if stored is not None and label in stored and label not in labels:
+            # A cached column is not evidence that a deleted rule still applies.
+            # Only new labels can be renames. Existing terms may share the formula.
+            added = spec.loc[~spec.Label.isin(stored)]
+            matches = added.loc[added.Expression == stored[label], "Label"]
+            if explicit in matches.values:
+                return explicit, label
+            if len(matches) == 1 and explicit is None:
+                return matches.iloc[0], label
+            if explicit is None and not added.empty:
+                raise ValueError(
+                    f"Availability rule {label!r} was removed and new terms were "
+                    "added. Set availability_expression to the replacement label "
+                    "or False to remove the restriction."
+                )
+            removed = label
+            continue
+        if explicit is None and (label in labels or label in columns):
+            return label, None
+    return explicit, removed if explicit is None else None
 
 
 def location_choice_model(
@@ -134,12 +189,13 @@ def location_choice_model(
         is None, which processes all rows at once.
     alts_in_cv_format : bool, default False
         If True, the alternatives are in CV format. The default is False.
-    availability_expression : str, optional
+    availability_expression : str or False, optional
         The name of the availability expression. This is the "Label" from the
-        spec file that identifies an expression that evaluates truthy (non-zero)
-        if the alternative is available, and falsey otherwise.  If not provided,
+        spec file that identifies an expression that evaluates to one for
+        an unavailable alternative and zero otherwise.  If not provided,
         the code will attempt to infer the availability expression from the
-        expressions, but this is not reliable. The default is None.
+        expressions, but this is not reliable. Pass False to allow all sampled
+        alternatives. The default is None.
     """
     model_selector = name.replace("_location", "")
     model_selector = model_selector.replace("_destination", "")
@@ -157,26 +213,6 @@ def location_choice_model(
         print("loading from", filename)
         return pd.read_csv(filename, **kwargs)
 
-    def _read_feather(filename, **kwargs):
-        filename = filename.format(name=name)
-        return pd.read_feather(os.path.join(edb_directory, filename), **kwargs)
-
-    def _to_feather(df, filename, **kwargs):
-        filename = filename.format(name=name)
-        return df.to_feather(os.path.join(edb_directory, filename), **kwargs)
-
-    def _read_pickle(filename, **kwargs):
-        filename = filename.format(name=name)
-        return pd.read_pickle(os.path.join(edb_directory, filename))
-
-    def _to_pickle(df, filename, **kwargs):
-        filename = filename.format(name=name)
-        return df.to_pickle(os.path.join(edb_directory, filename))
-
-    def _file_exists(filename):
-        filename = filename.format(name=name)
-        return os.path.exists(os.path.join(edb_directory, filename))
-
     coefficients = _read_csv(
         coefficients_file,
         index_col="coefficient_name",
@@ -184,23 +220,37 @@ def location_choice_model(
     spec = _read_csv(spec_file, comment="#")
 
     # read alternative values either as csv or feather file
-    alt_values_fea_file = alt_values_file.replace(".csv", ".fea")
-    if os.path.exists(
-        os.path.join(edb_directory, alt_values_fea_file.format(name=name))
-    ):
-        alt_values = _read_feather(alt_values_fea_file)
-    else:
-        alt_values = _read_csv(alt_values_file)
-        if alt_values_to_feather:
-            _to_feather(df=alt_values, filename=alt_values_fea_file)
-    chooser_data = _read_csv(chooser_file)
+    alt_path = observation_path(Path(edb_directory) / alt_values_file.format(name=name))
+    feather = alt_path.with_suffix(".fea")
+    # Some legacy bundles retained only the Feather file.
+    if not alt_path.exists() and feather.exists():
+        alt_path = feather
+    chunked = alts_in_cv_format and chunking_size is not None
+    use_feather = alt_path != feather and (alt_values_to_feather or feather.exists())
+    fingerprint = source_key(alt_path) if chunked or use_feather else None
+    feather_key = f"observations-v1:{fingerprint}"
+    alt_values = read_cache(feather, feather_key) if use_feather else None
+    if alt_values is None:
+        alt_values = (
+            pd.read_feather(alt_path)
+            if alt_path == feather
+            else read_observations(alt_path)
+        )
+        if use_feather and alt_values_to_feather:
+            write_cache(feather, alt_values, feather_key)
+
+    chooser_data = read_observations(
+        Path(edb_directory) / chooser_file.format(name=name)
+    )
     landuse = _read_csv(landuse_file, index_col="zone_id")
     master_size_spec = _read_csv(size_spec_file)
 
     # remove temp rows from spec, ASim uses them to calculate the other values written
     # to the EDB, but they are not actually part of the utility function themselves.
     spec = spec.loc[~spec.Expression.isna()]
-    spec = spec.loc[~spec.Expression.str.startswith("_")].copy()
+    spec = utility_rows(spec)
+    stored = original_expressions(edb_directory, name, spec=spec)
+    aliases = temporary_columns(edb_directory, name)
 
     settings_file = settings_file.format(name=name)
     with open(os.path.join(edb_directory, settings_file), "r") as yf:
@@ -261,22 +311,14 @@ def location_choice_model(
     else:
         raise ValueError("cannot find Label or Expression in spec file")
 
-    expression_labels = None
-    if label_column_name == "Expression":
-        expression_labels = {
-            expr: f"variable_label{n:04d}"
-            for n, expr in enumerate(spec.Expression.to_numpy())
-        }
-
     # Remove shadow pricing and pre-existing size expression for re-estimation
     spec = spec.set_index(label_column_name).drop(index=indexes_to_drop).reset_index()
 
-    if label_column_name == "Expression":
-        spec.insert(0, "Label", spec["Expression"].map(expression_labels))
-        if alts_in_cv_format:
-            alt_values["variable"] = alt_values["variable"].map(expression_labels)
-        else:
-            alt_values = alt_values.rename(columns=expression_labels)
+    unlabeled = label_column_name == "Expression"
+    if unlabeled:
+        # Allocate labels after merging the data, when all reserved names
+        # are known. Keep the coefficient columns in their usual positions.
+        spec.insert(0, "Label", None)
         label_column_name = "Label"
 
     if name == "trip_destination":
@@ -298,22 +340,20 @@ def location_choice_model(
         # This format is inefficient and deprecated as of ActivitySim version 1.4.
 
         # process x_ca with cv_to_ca with or without chunking
-        x_ca_pickle_file = "{name}_x_ca.pkl"
-        if chunking_size == None:
+        # Older unlabeled caches contain positional names tied to the
+        # specification order. Only reuse caches retaining expression text.
+        x_ca_pickle_file = "{name}_x_ca_raw.pkl" if unlabeled else "{name}_x_ca.pkl"
+        cache = Path(edb_directory) / x_ca_pickle_file.format(name=name)
+        key = f"location-cv-v1:{fingerprint}"
+        x_ca = read_cache(cache, key) if chunked else None
+        if not chunked:
             x_ca = cv_to_ca(
                 alt_values.set_index([chooser_index_name, alt_values.columns[1]])
             )
-        elif _file_exists(x_ca_pickle_file):
-            # if pickle file from previous x_ca processing exist, load it to save time
-            time_start = datetime.now()
-            x_ca = _read_pickle(x_ca_pickle_file)
-            print(
-                f"x_ca data loaded from {name}_x_ca.fea - time elapsed {(datetime.now() - time_start).total_seconds()}"
-            )
-        else:
+        elif x_ca is None:
             time_start = datetime.now()
             # calculate num_chunks based on chunking_size (or max number of rows per chunk)
-            num_chunks = int(len(alt_values) / chunking_size)
+            num_chunks = max(1, int(len(alt_values) / chunking_size))
             id_col_name = alt_values.columns[0]
             all_ids = list(alt_values[id_col_name].unique())
             split_ids = list(split(all_ids, num_chunks))
@@ -333,7 +373,7 @@ def location_choice_model(
                 i = i + 1
             x_ca = pd.concat(x_ca_list, axis=0)
             # save final x_ca result as pickle file to save time for future data loading
-            _to_pickle(df=x_ca, filename=x_ca_pickle_file)
+            write_cache(cache, x_ca, key)
             print(
                 f"x_ca compute done - time elapsed {(datetime.now() - time_start).total_seconds()}"
             )
@@ -412,38 +452,6 @@ def location_choice_model(
     x_ca_1["_original_zone_id"] = original_zone_ids
     choice_def = {"choice_ca_var": "override_choice == _original_zone_id"}
 
-    # Availability of choice zones
-    if availability_expression is not None and availability_expression in x_ca_1:
-        av = (
-            x_ca_1[availability_expression]
-            .apply(lambda x: False if x == 1 else True)
-            .astype(np.int8)
-            .to_xarray()
-        )
-    elif "util_no_attractions" in x_ca_1:
-        av = (
-            x_ca_1["util_no_attractions"]
-            .apply(lambda x: False if x == 1 else True)
-            .astype(np.int8)
-            .to_xarray()
-        )
-    elif "@df['size_term']==0" in x_ca_1:
-        av = (
-            x_ca_1["@df['size_term']==0"]
-            .apply(lambda x: False if x == 1 else True)
-            .astype(np.int8)
-            .to_xarray()
-        )
-    elif expression_labels is not None and "@df['size_term']==0" in expression_labels:
-        av = (
-            x_ca_1[expression_labels["@df['size_term']==0"]]
-            .apply(lambda x: False if x == 1 else True)
-            .astype(np.int8)
-            .to_xarray()
-        )
-    else:
-        av = None
-
     assert len(x_co) > 0, "Empty chooser dataframe"
     assert len(x_ca_1) > 0, "Empty alternatives dataframe"
 
@@ -456,8 +464,65 @@ def location_choice_model(
     d_ca = lx.Dataset.construct.from_idca(x_ca_1)
     d_co = lx.Dataset.construct.from_idco(x_co)
     d = d_ca.merge(d_co)
-    if av is not None:
-        d["_avail_"] = av
+    expression_labels = None
+    if unlabeled:
+        # Match by complete expression, never row position. Xarray aliases
+        # share the underlying data and leave raw inputs available to new terms.
+        expression_labels = {}
+        number = 0
+        for expression in spec.Expression.unique():
+            while f"variable_label{number:04d}" in d:
+                number += 1
+            label = f"variable_label{number:04d}"
+            number += 1
+            expression_labels[expression] = label
+            if expression in x_ca_1:
+                d[label] = d[expression]
+        spec["Label"] = spec.Expression.map(expression_labels)
+
+    # A value of one flags an unavailable alternative. Check the editable
+    # spec before using a cached indicator, just as for a utility term.
+    av_label, original_label = _availability_rule(
+        spec, stored, x_ca_1, availability_expression, expression_labels
+    )
+    utility_spec = spec
+    if av_label is not None and original_label in x_ca_1:
+        # Reuse both the indicator and its utility column after a pure rename,
+        # even when the source skim is unavailable. Return the edited spec intact.
+        # Binding history is keyed by the edited label. Only look up the
+        # original label when consulting the snapshot and its cached values.
+        utility_spec = spec.copy()
+        utility_spec.attrs["cache_labels"] = {av_label: original_label}
+
+    # Preserve the legacy Larch availability convention when there was
+    # never a recognized rule. Deleting a rule only opens sampled pairs.
+    use_mask = (
+        av_label is not None
+        or original_label is not None
+        or availability_expression is False
+    )
+    if use_mask:
+        present = x_ca_1["_original_zone_id"].to_xarray().notnull()
+    if av_label is not None:
+        definitions = utility_spec.loc[utility_spec.Label == av_label, "Expression"]
+        rule = av_label
+        if not definitions.empty:
+            rule = resolve_expression(
+                av_label,
+                definitions.iloc[0],
+                d,
+                settings.get("CONSTANTS"),
+                stored,
+                aliases,
+                spec=utility_spec,
+            )
+        if rule in x_ca_1:
+            flags = x_ca_1[rule].to_xarray()
+        else:
+            flags = d.dc.as_tree().get_expr(rule, allow_native=False, dtype="float64")
+        present = present & (flags != 1)
+    if use_mask:
+        d["_avail_"] = present.astype(np.int8)
 
     m = lx.Model(datatree=d, compute_engine="numba")
 
@@ -473,12 +538,15 @@ def location_choice_model(
         spec.columns == ["Label", "Description", "Expression", "coefficient"]
     ):
         m.utility_ca = linear_utility_from_spec(
-            spec,
+            utility_spec,
             x_col="Label",
             p_col=spec.columns[-1],
             ignore_x=("local_dist",),
             x_validator=d,
             expr_col="Expression",
+            constants=settings.get("CONSTANTS"),
+            stored_expressions=stored,
+            aliases=aliases,
         )
     elif (
         len(spec.columns) == 4
@@ -487,22 +555,28 @@ def location_choice_model(
         and spec.columns[3] == list(SEGMENT_IDS.values())[0]
     ):
         m.utility_ca = linear_utility_from_spec(
-            spec,
+            utility_spec,
             x_col="Label",
             p_col=spec.columns[-1],
             ignore_x=("local_dist",),
             x_validator=d,
             expr_col="Expression",
+            constants=settings.get("CONSTANTS"),
+            stored_expressions=stored,
+            aliases=aliases,
         )
     else:
         m.utility_ca = linear_utility_from_spec(
-            spec,
+            utility_spec,
             x_col=label_column_name,
             p_col=SEGMENT_IDS,
             ignore_x=("local_dist",),
             segment_id=CHOOSER_SEGMENT_COLUMN_NAME,
             x_validator=d,
             expr_col="Expression",
+            constants=settings.get("CONSTANTS"),
+            stored_expressions=stored,
+            aliases=aliases,
         )
 
     if CHOOSER_SEGMENT_COLUMN_NAME is None:
@@ -527,7 +601,7 @@ def location_choice_model(
     apply_coefficients(size_coef, m, minimum=-6, maximum=6)
 
     m.choice_def(choice_def)
-    if av is not None:
+    if use_mask:
         m.availability_ca_var = "_avail_"
     else:
         m.availability_any = True

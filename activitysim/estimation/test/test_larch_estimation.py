@@ -1,9 +1,12 @@
 from __future__ import annotations
 
+import csv
 import datetime
 import os
+import shutil
 from pathlib import Path
 
+import numpy as np
 import pandas as pd
 import platformdirs
 import pytest
@@ -341,3 +344,156 @@ def test_nonmand_tour_freq_not_condensed(
     for segment_name in m:
         assert len(m[segment_name].pf) == 210
         assert len(m[segment_name].utility_ca) == 210
+
+
+@pytest.mark.parametrize(
+    "name,segment,target,source",
+    [
+        ("auto_ownership", "", "util_drivers_2", "util_drivers_3"),
+        (
+            "atwork_subtour_mode_choice",
+            "",
+            "util_DRIVEALONEFREE_In_vehicle_time",
+            "util_DRIVEALONEFREE_Terminal_time",
+        ),
+        (
+            "mandatory_tour_scheduling_school",
+            "",
+            "util_roundtrip_auto_time_to_work",
+            "duration",
+        ),
+        (
+            "non_mandatory_tour_frequency",
+            "PTYPE_FULL",
+            "util_total_number_of_tours_is_1",
+            "util_shopping_tour",
+        ),
+        (
+            "stop_frequency",
+            "work",
+            "util_number_of_hh_persons",
+            "util_number_of_students_in_hh",
+        ),
+        ("trip_destination", "", "util_distance_inbound", "util_distance_outbound"),
+    ],
+)
+def test_remix_utility(est_data, tmp_path, name, segment, target, source):
+    """Check both an additional row and an edited row against precomputed data."""
+    from activitysim.estimation.larch import component_model
+
+    # The shared example cache may predate the original-spec snapshot. Only
+    # edit private copies and keep the original model's parameter mappings.
+    bundle = shutil.copytree(
+        Path(est_data) / "output/estimation_data_bundle" / name, tmp_path / name
+    )
+    spec_dir = bundle / segment if name == "stop_frequency" else bundle
+    spec = spec_dir / f"{name}_SPEC.csv"
+    snapshot = spec.with_suffix(".original.csv")
+    if not snapshot.exists():
+        shutil.copyfile(spec, snapshot)
+    with spec.open(newline="") as f:
+        rows = list(csv.reader(f))
+    idx = next(i for i, row in enumerate(rows) if row and row[0] == target)
+    table = next((bundle / segment).glob("*_alternatives_combined.parquet"), None)
+    if table is None:
+        table = bundle / segment / f"{name}_values_combined.parquet"
+    data = pd.read_parquet(table)
+
+    def evaluate():
+        if name == "non_mandatory_tour_frequency":
+            model = component_model(
+                "nonmand_tour_freq", edb_directory=str(bundle), segment_subset=[segment]
+            )[segment]
+        else:
+            model = component_model(name, edb_directory=str(bundle))
+        # Keep a copy because doctor can modify availability in place.
+        parts = list(model) if hasattr(model, "__iter__") else [model]
+        before = [m.dataset["av"].values.copy() for m in parts]
+        if name == "trip_destination":
+            model.doctor(repair_av_zq="-", repair_nan_utility=True)
+        else:
+            model.doctor(repair_ch_av="-")
+        likelihood = model.loglike()
+        return likelihood, [
+            (m.utility(), raw, m.dataset["av"].values) for m, raw in zip(parts, before)
+        ]
+
+    if name == "mandatory_tour_scheduling_school":
+        # Load a model with a different logsum shape in the same process.
+        # Its compiled availability rule must not leak into school scheduling.
+        component_model("joint_tour_scheduling").load_data()
+
+    baseline = evaluate()[0]
+    for append in (False, True):
+        revised = rows.copy()
+        row = rows[idx].copy()
+        if append:
+            row[0] = "extra_term"
+            revised.append(row)
+        else:
+            revised[idx] = row
+        row[2] = f"@df['{source}'] * 0.5"
+        with spec.open("w", newline="") as f:
+            csv.writer(f).writerows(revised)
+        actual, arrays = evaluate()
+        assert actual != pytest.approx(baseline)
+
+        if append and name in ("mandatory_tour_scheduling_school", "stop_frequency"):
+            # New labels can also be evaluated in bundles without snapshots.
+            snapshot.unlink()
+            assert evaluate()[0] == actual
+
+        # Emulate a simulation that wrote the revised utility term itself.
+        reference = data.assign(**{row[0]: data[source] * 0.5})
+        reference.to_parquet(table, index=False)
+        shutil.copyfile(spec, snapshot)
+        expected, reference_arrays = evaluate()
+        assert actual == pytest.approx(expected, abs=1e-8)
+        assert len(arrays) == len(reference_arrays)
+        for (utility, raw, av), (expected_utility, expected_raw, expected_av) in zip(
+            arrays, reference_arrays
+        ):
+            np.testing.assert_array_equal(raw, expected_raw)
+            np.testing.assert_array_equal(av, expected_av)
+            np.testing.assert_allclose(utility, expected_utility, rtol=1e-6, atol=1e-7)
+        data.to_parquet(table, index=False)
+        with snapshot.open("w", newline="") as f:
+            csv.writer(f).writerows(rows)
+
+
+def test_remix_cdap(est_data, tmp_path):
+    """CDAP must translate person inputs separately for every household member."""
+    from activitysim.estimation.larch import component_model
+
+    output = Path(est_data) / "output"
+    bundle = shutil.copytree(output / "estimation_data_bundle/cdap", tmp_path / "cdap")
+    table = bundle / "cdap_values_combined.parquet"
+    data = pd.read_parquet(table)
+    data["adult_probe"] = (data.age >= 21).astype(float)
+    data.to_parquet(table, index=False)
+    spec = bundle / "cdap_INDIV_AND_HHSIZE1_SPEC.csv"
+    original = pd.read_csv(spec, comment="#")
+
+    def evaluate(rows):
+        rows.to_csv(spec, index=False)
+        model = component_model(
+            "cdap",
+            edb_directory=str(bundle),
+            households_file=str(output / "final_households.csv"),
+            persons_file=str(output / "final_persons.csv"),
+        )
+        return [m.utility() for m in model]
+
+    baseline = evaluate(original)
+    for append in (False, True):
+        rows = original.copy()
+        idx = len(rows) if append else 0
+        rows.loc[idx] = original.iloc[0]
+        rows.loc[idx, "Expression"] = "@df['age'] >= 21"
+        actual = evaluate(rows)
+        rows.loc[idx, "Expression"] = "adult_probe"
+        expected = evaluate(rows)
+        assert len(actual) == len(expected) == len(baseline)
+        assert any(not np.array_equal(a, b) for a, b in zip(actual, baseline))
+        for a, b in zip(actual, expected):
+            np.testing.assert_array_equal(a, b)

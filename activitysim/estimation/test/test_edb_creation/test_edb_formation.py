@@ -1,9 +1,12 @@
+from __future__ import annotations
+
 import os
-import pandas as pd
+from pathlib import Path
+
 import numpy as np
+import pandas as pd
 import pandas.testing as pdt
 import yaml
-
 
 configs_estimation_dir = (
     "activitysim/estimation/test/test_edb_creation/configs_estimation"
@@ -260,11 +263,46 @@ def test_sp_pkl():
     regress_EDBs("output_single_parquet", output_dir, "pkl")
 
 
+def check_multiprocess_expressions(single, multi):
+    """Coalescing must copy each snapshot once and concatenate temporary values."""
+    # Derive the expected files from the single-process run, so a missing
+    # snapshot (or an entire missing segment) cannot silently pass the test.
+    expected = {}
+    for source in single.rglob("*_SPEC.original.csv"):
+        directory = multi / source.parent.relative_to(single)
+        if source.parent.name == "non_mandatory_tour_frequency":
+            # Each segment gets its own copy of the shared specification.
+            for segment in source.parent.iterdir():
+                if segment.is_dir():
+                    expected[directory / segment.name / source.name] = source
+        else:
+            expected[directory / source.name] = source
+    assert multi / "school_location/school_location_SPEC.original.csv" in expected
+    assert set(multi.rglob("*_SPEC.original.csv")) == set(expected)
+    for snapshot, source in expected.items():
+        editable = snapshot.with_name(snapshot.name.replace(".original.csv", ".csv"))
+        assert snapshot.read_bytes() == editable.read_bytes() == source.read_bytes()
+
+    def distances(bundle):
+        table = bundle / "school_location/school_location_alternatives_combined.parquet"
+        return (
+            pd.read_parquet(table)
+            .set_index(["person_id", "alt_dest"])["_DIST"]
+            .sort_index()
+        )
+
+    pdt.assert_series_equal(distances(single), distances(multi), check_exact=True)
+
+
 def test_mp_parquet():
     # multiprocess = True, fileformat = "parquet"
     output_dir = "output_multiprocess_parquet"
     launch_est_example(output_dir, True, "parquet")
     regress_EDBs("output_single_parquet", output_dir, "parquet")
+    check_multiprocess_expressions(
+        Path(base_output_dir, "output_single_parquet", "estimation_data_bundle"),
+        Path(base_output_dir, output_dir, "estimation_data_bundle"),
+    )
 
 
 if __name__ == "__main__":

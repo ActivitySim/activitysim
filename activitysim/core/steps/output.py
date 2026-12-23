@@ -2,11 +2,14 @@
 # See full license in LICENSE.txt.
 from __future__ import annotations
 
+import filecmp
 import logging
-import sys
 import os
 import shutil
+import sys
+from collections import defaultdict
 from pathlib import Path
+from tempfile import TemporaryDirectory
 
 import numpy as np
 import pandas as pd
@@ -15,9 +18,15 @@ import pyarrow.csv as csv
 import pyarrow.parquet as parquet
 
 from activitysim.core import configuration, workflow
-from activitysim.core.workflow.checkpoint import CHECKPOINT_NAME
-from activitysim.core.estimation import estimation_enabled, EstimationConfig
+from activitysim.core.edb_tables import observation_path, publish_tables
+from activitysim.core.estimation import (
+    ESTIMATION_TABLE_RECIPES,
+    EstimationConfig,
+    estimation_enabled,
+)
+from activitysim.core.frequency_bundle import BUNDLE, stage_frequency_bundle
 from activitysim.core.steps._decode import _apply_decode_filter, _decode_output_column
+from activitysim.core.workflow.checkpoint import CHECKPOINT_NAME
 
 logger = logging.getLogger(__name__)
 
@@ -262,111 +271,184 @@ def concat_and_write_edb(df_concat_dict, write_dir):
             raise ValueError(f"Unknown file type {table_name}")
 
 
+def _is_shared_edb_file(name):
+    """These inputs are copied to each worker, unlike partitioned observations."""
+    return name.endswith((".yaml", "_landuse.csv", "_size_terms.csv")) or (
+        name.endswith(".csv") and ("coef" in name or "spec" in name.lower())
+    )
+
+
+def _validate_edb_observations(bundle_name, workers, settings):
+    """Require complete shards before replacing any bundle or deleting workers."""
+    if bundle_name in getattr(settings, "SKIP_BUNDLE_WRITE_FOR", ()):
+        return
+    recipe = getattr(settings, "estimation_table_types", {}).get(bundle_name)
+    if recipe:
+        tables = ESTIMATION_TABLE_RECIPES[recipe]["omnibus_tables"]
+    else:
+        # For an older bundle without a configured recipe, require the same
+        # observation tables on all contributing workers.
+        tables = {
+            kind
+            for kind in (
+                "values_combined",
+                "choosers_combined",
+                "alternatives_combined",
+            )
+            if any(
+                observation_path(worker / f"{bundle_name}_{kind}.csv").is_file()
+                for worker in workers
+            )
+        }
+        if tables.intersection({"choosers_combined", "alternatives_combined"}):
+            tables.update(("choosers_combined", "alternatives_combined"))
+
+    for table in tables:
+        # Coalescing concatenates by filename. Different formats would produce
+        # two incomplete tables even when every worker provided its own rows.
+        filename = f"{bundle_name}_{table}.csv"
+        expected = None
+        for worker in workers:
+            path = observation_path(worker / filename)
+            if not path.is_file():
+                raise ValueError(
+                    f"Missing estimation observations for {table} in {worker}"
+                )
+            if expected is not None and path.name != expected.name:
+                raise ValueError(
+                    f"Conflicting estimation observation formats: {expected} and {path}"
+                )
+            expected = path
+
+
+def _validate_edb_metadata(workers):
+    """Check provenance within a model or segment before publishing any data."""
+    metadata = {
+        path.name
+        for worker in workers
+        for path in worker.iterdir()
+        if (path.suffix == ".csv" and "spec" in path.name.lower())
+        or path.name.endswith("_temporary_columns.yaml")
+        or path.name in {f"{BUNDLE}_alternatives.csv", f"{BUNDLE}_model_settings.yaml"}
+    }
+    for name in sorted(metadata):
+        reference = workers[0] / name
+        for worker in workers:
+            source = worker / name
+            if not source.is_file():
+                raise ValueError(f"Missing estimation metadata {source}")
+            if not filecmp.cmp(reference, source, shallow=False):
+                raise ValueError(
+                    f"Conflicting estimation metadata {reference} and {source}"
+                )
+
+        # Older workers may all lack snapshots. If a snapshot exists, every
+        # worker must supply it and the editable copy must still be identical.
+        if name.endswith(".original.csv"):
+            editable = reference.with_name(name.removesuffix(".original.csv") + ".csv")
+            if not editable.is_file() or not filecmp.cmp(
+                reference, editable, shallow=False
+            ):
+                raise ValueError(
+                    f"Estimation snapshot {reference} does not match {editable}"
+                )
+
+
 def _coalesce_estimation_data_bundles(state):
-    """
-    In estimation mode, estimation data bundles are written to separate subdirectories for each subprocess.
-    This model will go through each subdirectory and move the files to the parent directory.
-    This will only occur if the lowest level directory contains the multiprocess step names.
-    Only multiprocess step names are used because that's how EDBs are written in estimation mode.
-    """
-
+    """Combine worker outputs separately for each estimation model and segment."""
     logger.info("Coalescing Estimation Data Bundles")
-
     edb_dir = state.filesystem.get_output_dir("estimation_data_bundle")
     estimation_settings = EstimationConfig.read_settings_file(
         state.filesystem, "estimation.yaml", mandatory=True
     )
+    steps = {step.name for step in state.settings.multiprocess_steps}
+    bundles = defaultdict(list)
+    for directory in find_lowest_level_directories(edb_dir):
+        worker = Path(directory)
+        # Only actual worker names are eligible for collection and deletion.
+        # A modeler's directory can contain the step name as a substring.
+        step, _, number = worker.name.rpartition("_")
+        if worker.name in steps or (step in steps and number.isdecimal()):
+            bundles[worker.parent].append(worker)
 
-    lowest_dirs = find_lowest_level_directories(edb_dir)
-
-    multiprocessing_step_names = [
-        step.name for step in state.settings.multiprocess_steps
-    ]
-    lowest_dirs = [
-        dir
-        for dir in lowest_dirs
-        if any(step in dir for step in multiprocessing_step_names)
-    ]
-
-    if len(lowest_dirs) == 0:
+    if not bundles:
         logger.info("No estimation data bundles to coalesce")
         return
 
-    prev_edb = None
-    df_concat_dict = {}
+    # Check every segment first. A mismatch in a later segment must leave
+    # the previous generation and all worker directories intact for diagnosis.
+    for bundle, workers in bundles.items():
+        _validate_edb_metadata(workers)
+        # Segmented models use the top-level bundle name in their recipes
+        # and observation filenames. Empty segments have no worker shards.
+        bundle_name = bundle.relative_to(edb_dir).parts[0]
+        _validate_edb_observations(bundle_name, workers, estimation_settings)
 
-    # loop through each lowest level directory
-    for dir in lowest_dirs:
-        logger.debug(f"Coalescing {dir}")
-        # get the parent directory
-        cur_edb = Path(dir).parent.absolute()
-        if prev_edb is None:
-            prev_edb = cur_edb
+    frequency = Path(edb_dir) / BUNDLE
+    segments = {
+        path: workers for path, workers in bundles.items() if path.parent == frequency
+    }
+    if segments:
+        with stage_frequency_bundle(edb_dir) as staging:
+            for path, workers in segments.items():
+                segment = staging / BUNDLE / path.name
+                segment.mkdir(parents=True)
+                _write_edb_bundle(segment, workers)
 
-        # check if we have moved onto a new EDB
-        is_same_edb = cur_edb == prev_edb
-
-        # if we have moved onto a new EDB, concatenate the dataframes and write the final files
-        if (
-            (not is_same_edb)
-            and (len(df_concat_dict) > 0)
-            # and (len(df_concat_dict[list(df_concat_dict.keys())[0]]) > 1)
-        ):
-            concat_and_write_edb(df_concat_dict, prev_edb)
-
-            # reset edb dir and dictionary
-            prev_edb = cur_edb
-            df_concat_dict = {}
-
-        for i, file in enumerate(os.listdir(dir)):
-
-            # get the file path
-            file_path = os.path.join(dir, file)
-
-            # look for files that are duplicated across subprocesses
-            is_coefs_file = file.endswith(".csv") and "coef" in file
-            is_settings_file = file.endswith(".yaml")
-            is_spec_file = file.endswith(".csv") and ("spec" in file.lower())
-            is_landuse_file = file.endswith("_landuse.csv")
-            is_size_terms_file = file.endswith("_size_terms.csv")
-            is_duplicate_file = (
-                is_coefs_file
-                or is_spec_file
-                or is_settings_file
-                or is_landuse_file
-                or is_size_terms_file
-            )
-
-            if is_duplicate_file and not os.path.exists(os.path.join(cur_edb, file)):
-                # copy the file to the parent directory
-                shutil.copy(file_path, os.path.join(cur_edb, file))
-
-            if not is_duplicate_file:
-                # read file and store in dictionary
-                if file.endswith(".csv"):
-                    df = pd.read_csv(file_path, low_memory=False)
-                elif file.endswith(".parquet"):
-                    df = pd.read_parquet(file_path)
-                elif file.endswith(".pkl"):
-                    df = pd.read_pickle(file_path)
-                else:
-                    raise ValueError(
-                        f"Unknown file type found {file}, expect csv, parquet, or pkl"
-                    )
-
-                if file in df_concat_dict.keys():
-                    df_concat_dict[file].append(df)
-                else:
-                    df_concat_dict[file] = [df]
-
-        # delete the directory now that we have gone through all the files
+    for bundle, workers in bundles.items():
+        if bundle not in segments:
+            _write_edb_bundle(bundle, workers)
         if estimation_settings.DELETE_MP_SUBDIRS:
-            shutil.rmtree(dir)
+            for worker in workers:
+                shutil.rmtree(worker)
 
-    # need to concatenate the last set of dataframes
-    concat_and_write_edb(df_concat_dict, cur_edb)
 
-    return
+def _write_edb_bundle(bundle, workers):
+    """Combine one validated set of worker shards."""
+    tables = defaultdict(list)
+    shared = {}
+    for worker in workers:
+        logger.debug(f"Coalescing {worker}")
+        for path in worker.iterdir():
+            # Frequency alternatives are a complete lookup per worker.
+            # Concatenation would duplicate each alternative and change its CSV.
+            if (
+                _is_shared_edb_file(path.name)
+                or path.name == f"{BUNDLE}_alternatives.csv"
+            ):
+                shared.setdefault(path.name, path)
+            elif path.suffix == ".csv":
+                tables[path.name].append(pd.read_csv(path, low_memory=False))
+            elif path.suffix == ".parquet":
+                tables[path.name].append(pd.read_parquet(path))
+            elif path.suffix == ".pkl":
+                tables[path.name].append(pd.read_pickle(path))
+            else:
+                raise ValueError(
+                    f"Unknown file type found {path}, expect csv, parquet, or pkl"
+                )
+
+    # Finish writing this bundle before replacing any previous files.
+    # Refresh shared inputs even if a modeler edited the previous copy.
+    with TemporaryDirectory(dir=bundle) as staging:
+        concat_and_write_edb(tables, staging)
+        for path in shared.values():
+            shutil.copy(path, staging)
+        publish_tables(Path(staging), bundle, Path(staging) / "previous")
+
+    # Collision mappings are emitted only when needed. Regenerating
+    # without a collision must clear the previous generation's mapping.
+    for name in shared:
+        if name.endswith("_SPEC.csv"):
+            mapping = bundle / (
+                name.removesuffix("_SPEC.csv") + "_temporary_columns.yaml"
+            )
+            if mapping.name not in shared:
+                mapping.unlink(missing_ok=True)
+            # A legacy generation must not inherit a newer run's provenance.
+            snapshot = (bundle / name).with_suffix(".original.csv")
+            if snapshot.name not in shared:
+                snapshot.unlink(missing_ok=True)
 
 
 @workflow.step

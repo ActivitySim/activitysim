@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import ast
 import os
 from pathlib import Path
 from typing import Collection
@@ -8,6 +9,7 @@ import numpy as np
 import pandas as pd
 import yaml
 
+from activitysim.core.edb_tables import read_observations
 from activitysim.core.fast_eval import fast_eval
 
 from .general import (
@@ -15,9 +17,14 @@ from .general import (
     construct_nesting_tree,
     cv_to_ca,
     explicit_value_parameters,
+    is_unavailable_parameter,
     linear_utility_from_spec,
+    original_expressions,
     remove_apostrophes,
     str_repr,
+    temporary_columns,
+    unavailable_alternatives,
+    utility_rows,
 )
 
 try:
@@ -82,12 +89,16 @@ def schedule_choice_model(
         )
 
     spec = _read_csv(spec_file, comment="#")
-    alt_values = _read_csv(alt_values_file)
-    chooser_data = _read_csv(chooser_file)
+    alt_values = read_observations(
+        Path(edb_directory) / alt_values_file.format(name=name)
+    )
+    chooser_data = read_observations(
+        Path(edb_directory) / chooser_file.format(name=name)
+    )
 
     # remove temp rows from spec, ASim uses them to calculate the other values written
     # to the EDB, but they are not actually part of the utility function themselves.
-    spec = spec.loc[~spec.Expression.str.startswith("_")].copy()
+    spec = utility_rows(spec)
 
     include_settings = settings.get("include_settings")
     if include_settings:
@@ -112,6 +123,10 @@ def schedule_choice_model(
     else:
         raise ValueError("cannot find Label or Expression in spec file")
 
+    stored = original_expressions(edb_directory, name, spec=spec)
+    aliases = temporary_columns(edb_directory, name)
+    alt_columns = alt_values.iloc[:, 1] if alts_in_cv_format else alt_values.columns
+    columns = set(chooser_data.columns) | set(alt_columns)
     m = lx.Model(compute_engine="numba")
     if len(spec.columns) == 4 and (
         [c.lower() for c in spec.columns]
@@ -122,6 +137,11 @@ def schedule_choice_model(
             x_col="Label",
             p_col=spec.columns[-1],
             ignore_x=("local_dist",),
+            x_validator=columns,
+            expr_col="Expression",
+            constants=settings.get("CONSTANTS"),
+            stored_expressions=stored,
+            aliases=aliases,
         )
     elif (
         len(spec.columns) == 4
@@ -134,6 +154,11 @@ def schedule_choice_model(
             x_col="Label",
             p_col=spec.columns[-1],
             ignore_x=("local_dist",),
+            x_validator=columns,
+            expr_col="Expression",
+            constants=settings.get("CONSTANTS"),
+            stored_expressions=stored,
+            aliases=aliases,
         )
     else:
         m.utility_ca = linear_utility_from_spec(
@@ -141,6 +166,11 @@ def schedule_choice_model(
             x_col=label_column_name,
             p_col=SEGMENT_IDS,
             ignore_x=("local_dist",),
+            x_validator=columns,
+            expr_col="Expression",
+            constants=settings.get("CONSTANTS"),
+            stored_expressions=stored,
+            aliases=aliases,
             segment_id=CHOOSER_SEGMENT_COLUMN_NAME,
         )
 
@@ -150,9 +180,19 @@ def schedule_choice_model(
     x_co = chooser_data.set_index(chooser_index_name).dropna(axis=1, how="all")
     alt_values.fillna(0, inplace=True)
     if alts_in_cv_format:
+        # Legacy wide files can include nonnumeric metadata. Keep the inputs
+        # referenced by translated terms without casting every variable to float.
+        required = set(spec[label_column_name])
+        for term in m.utility_ca:
+            expression = str(term.data)
+            if expression not in columns:
+                tree = ast.parse(expression, mode="eval")
+                required.update(n.id for n in ast.walk(tree) if isinstance(n, ast.Name))
+            else:
+                required.add(expression)
         x_ca = cv_to_ca(
             alt_values.set_index([chooser_index_name, alt_values.columns[1]]),
-            required_labels=spec[label_column_name],
+            required_labels=required,
         )
     else:
         # the alternative code is "tdd"
@@ -173,26 +213,32 @@ def schedule_choice_model(
     x_co["model_choice_plus1"] = x_co["model_choice"] + 1
 
     unavail_coefs = coefficients.query("(constrain == 'T') & (value < -900)").index
-    unavail_data = [i.data for i in m.utility_ca if i.param in unavail_coefs]
+    unavail_data = [
+        i.data
+        for i in m.utility_ca
+        if i.param in unavail_coefs or is_unavailable_parameter(i.param)
+    ]
 
+    d_ca = lx.Dataset.construct.from_idca(x_ca)
     if "mode_choice_logsum" in x_ca and not len(unavail_data):
-        joint_avail = "~(mode_choice_logsum_missing)"
+        # Larch can collapse invariant logsums to one value per chooser.
+        # Use a direct availability column so a compiled negation from one
+        # scheduling model is never reused for a different array shape.
+        joint_avail = "mode_choice_logsum_available"
+        d_ca[joint_avail] = d_ca["mode_choice_logsum"].notnull()
     elif len(unavail_data):
-        joint_unavail = "|".join(f"({i}>0)" for i in unavail_data)
-        joint_avail = f"~({joint_unavail})"
+        # Keep the observed pairs even when Larch collapses invariant
+        # variables to chooser-only arrays during dataset construction.
+        joint_avail = "_avail_"
+        d_ca[joint_avail] = pd.Series(1, index=x_ca.index).to_xarray()
     else:
         joint_avail = None
 
     # d = DataFrames(co=x_co, ca=x_ca, av=joint_avail)  # larch 5.7
-    d_ca = lx.Dataset.construct.from_idca(x_ca)
-    if joint_avail == "~(mode_choice_logsum_missing)":
-        tmp = np.isnan(d_ca["mode_choice_logsum"])
-        tmp = tmp.drop_vars(tmp.coords)
-        d_ca = d_ca.assign(mode_choice_logsum_missing=tmp)
     d_co = lx.Dataset.construct.from_idco(x_co)
     d = d_ca.merge(d_co)
-    # if joint_avail is not None:
-    #     d["_avail_"] = joint_avail
+    if unavail_data:
+        d[joint_avail] = ~unavailable_alternatives(d, unavail_data)
 
     m.datatree = d
     m.choice_co_code = "override_choice_plus1"
@@ -239,7 +285,7 @@ def construct_availability_ca(model, chooser_data, alt_codes_to_names):
                 else fast_eval(chooser_data, i.data)
             )
             for i in model.utility_co[acode]
-            if (i.param == "-999" or i.param == "-999.0")
+            if is_unavailable_parameter(i.param)
         )
         if len(unavail_cols):
             avail[acode] = sum(unavail_cols) == 0

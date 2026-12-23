@@ -66,6 +66,15 @@ jobs:
         run: |
           uv run pytest --pyargs activitysim.core
 
+      # Explicitly collect estimation tests despite the default pytest ignore.
+      # The SF example and EDB generation run in separate integration jobs.
+      - name: Test estimation readers
+        run: >-
+          uv run pytest activitysim/estimation/test
+          --ignore=activitysim/estimation/test/test_larch_estimation.py
+          --ignore=activitysim/estimation/test/test_edb_creation
+          --durations=10
+
       - name: Test activitysim.abm.models
         run: |
           uv run pytest --pyargs activitysim.abm.models

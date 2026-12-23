@@ -111,7 +111,9 @@ constant share a name.
 In expressions without `@`, `distance == [1, 2]` means
 `distance in [1, 2]`, and `distance != [1, 2]` means
 `distance not in [1, 2]`. Use literal numbers, strings or booleans in a
-list or tuple. Quote the expression field in a CSV if it contains commas.
+list or tuple. A missing numeric value (`NaN`) does not match a list of
+literal values, so `in` returns false and `not in` returns true for that row.
+Quote the expression field in a CSV if it contains commas.
 Python comparisons such as `@df.distance == [1, 2]` can compare values
 by position. Precompute such comparisons before estimation, or use
 `distance in [1, 2]` if you want a membership test.

@@ -305,6 +305,30 @@ def _translate_expression(
         # it only to resolved fields, never to constants or string literals.
         return ast.Name(id=column_prefix + name, ctx=ast.Load())
 
+    def guard_missing(test, operands, missing_result):
+        # Sharrow compiles comparisons with fastmath. On x86 a NaN can
+        # compare equal to a literal, including inside tuple membership.
+        # Sharrow lowers .isna() to a helper compiled without fastmath.
+        # Guard each comparison separately so other terms in an OR still run.
+        for operand in operands:
+            if not isinstance(operand, ast.Constant):
+                missing = ast.Call(ast.Attribute(operand, "isna", ast.Load()), [], [])
+                test = ast.IfExp(missing, ast.Constant(missing_result), test)
+            # LLVM can fold away isna(x + 1) under fastmath. Also test
+            # inputs of arithmetic that propagates NaN. Do not descend
+            # into arbitrary expressions such as x ** 0 or np.where.
+            if isinstance(operand, ast.BinOp) and isinstance(
+                operand.op, (ast.Add, ast.Sub, ast.Mult, ast.Div)
+            ):
+                test = guard_missing(
+                    test, (operand.left, operand.right), missing_result
+                )
+            elif isinstance(operand, ast.UnaryOp) and isinstance(
+                operand.op, (ast.UAdd, ast.USub)
+            ):
+                test = guard_missing(test, (operand.operand,), missing_result)
+        return test
+
     class Translator(ast.NodeTransformer):
         def visit_Compare(self, node):
             # pandas.eval treats equality with a list or tuple as Series.isin.
@@ -314,7 +338,30 @@ def _translate_expression(
             if not any(
                 isinstance(x, collections) for x in [node.left, *node.comparators]
             ):
-                return self.generic_visit(node)
+                test = self.generic_visit(node)
+                # In a chain each link has its own missing-value rule.
+                # For example, both comparisons in 1 != x != 2 are true
+                # when x is NaN. Keep literal string comparisons unchanged.
+                left = test.left
+                result = None
+                for op, right in zip(test.ops, test.comparators):
+                    pair = ast.Compare(left, [op], [right])
+                    if isinstance(
+                        op, (ast.Eq, ast.NotEq, ast.Lt, ast.LtE, ast.Gt, ast.GtE)
+                    ) and not any(
+                        isinstance(x, ast.Constant) and isinstance(x.value, str)
+                        for x in (left, right)
+                    ):
+                        pair = guard_missing(
+                            pair, [left, right], isinstance(op, ast.NotEq)
+                        )
+                    result = (
+                        pair
+                        if result is None
+                        else ast.BinOp(result, ast.BitAnd(), pair)
+                    )
+                    left = right
+                return result
             if len(node.ops) != 1 or source.startswith("@"):
                 raise ValueError(
                     f"{context}: unsupported chained or Python collection comparison. "
@@ -359,7 +406,7 @@ def _translate_expression(
                 result = ast.BinOp(
                     result, ast.BitAnd() if negate else ast.BitOr(), test
                 )
-            return result
+            return guard_missing(result, [field], negate)
 
         def visit_Call(self, node):
             if not isinstance(node.func, ast.Attribute):

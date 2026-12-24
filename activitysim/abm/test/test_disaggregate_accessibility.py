@@ -1,3 +1,4 @@
+from pathlib import Path
 from types import SimpleNamespace
 
 import pandas as pd
@@ -7,6 +8,7 @@ from pandas.testing import assert_frame_equal, assert_series_equal
 
 from activitysim.abm.models import disaggregate_accessibility as accessibility
 from activitysim.core import workflow
+from activitysim.core.exceptions import SettingsFileNotFoundError
 
 
 @pytest.mark.parametrize(
@@ -79,7 +81,10 @@ def test_proto_origin_sampling_seed(
     assert sorted(households["home_zone_id"]) == expected_zones
 
 
-def test_proto_accessibility_by_tour_category_and_auto_ownership(tmp_path, monkeypatch):
+@pytest.mark.parametrize("scenario", ["individual", "missing_joint", "arc", "explicit"])
+def test_proto_accessibility_by_tour_category_and_auto_ownership(
+    tmp_path, monkeypatch, scenario
+):
     """Verify how the model builds the proto accessibility table.
 
     The test checks which people reach workplace and school location choice and
@@ -104,20 +109,35 @@ def test_proto_accessibility_by_tour_category_and_auto_ownership(tmp_path, monke
         "ORIGIN_WEIGHTING_COLUMN: population\nMERGE_ON:\n  by: [auto_ownership]\n",
         encoding="utf-8",
     )
-    # Use real settings loading with only the fields the step and stand-ins need.
+    all_categories = scenario in ("arc", "explicit")
+    # Zone 10 has one job, giving each segment a positive size term. Distinct
+    # selectors let individual and joint tours share the shopping purpose.
+    # The custom selector exposes only "eat" so a mismatched default segment
+    # fails during size-term lookup.
+    (configs / "destination_choice_size_terms.csv").write_text(
+        "segment,model_selector,jobs\n"
+        "shopping,individual,1.0\nshopping,joint,1.0\n"
+        "atwork,atwork,1.0\neat,custom,1.0\n"
+    )
     for model_name, origin_column, chooser_filter in [
         ("workplace_location", "home_zone_id", "is_worker"),
         ("school_location", "home_zone_id", "is_student"),
         ("non_mandatory_tour_destination", "home_zone_id", None),
         ("joint_tour_destination", "home_zone_id", None),
-        ("atwork_subtour_destination", "workplace_zone_id", None),
     ]:
+        # Both "individual" and "missing_joint" omit the joint YAML. Only
+        # "missing_joint" keeps joint tours, making the same file required.
+        if model_name == "joint_tour_destination" and not all_categories:
+            continue
+        selector = "joint" if model_name == "joint_tour_destination" else "individual"
         (configs / f"{model_name}.yaml").write_text(
             yaml.safe_dump(
                 {
                     "SPEC": f"{model_name}.csv",
                     "SAMPLE_SPEC": "sample.csv",
                     "SAMPLE_SIZE": 0,
+                    "SIZE_TERM_SELECTOR": selector,
+                    "SEGMENTS": ["shopping"],
                     "CHOOSER_FILTER_COLUMN_NAME": chooser_filter,
                     "CHOOSER_ORIG_COL_NAME": origin_column,
                     "ALT_DEST_COL_NAME": "destination",
@@ -125,8 +145,25 @@ def test_proto_accessibility_by_tour_category_and_auto_ownership(tmp_path, monke
             ),
             encoding="utf-8",
         )
+    if all_categories:
+        # ARC omits SIZE_TERM_SELECTOR, SEGMENTS and ORIG_ZONE_ID. Use its
+        # settings unchanged for the legacy case and override all three in
+        # the temporary copy to check that explicit values survive.
+        filename = "atwork_subtour_destination.yaml"
+        arc = Path(__file__).parents[2] / "examples/prototype_arc/configs"
+        settings = yaml.safe_load((arc / filename).read_text())
+        if scenario == "explicit":
+            settings.update(
+                SIZE_TERM_SELECTOR="custom",
+                SEGMENTS=["eat"],
+                ORIG_ZONE_ID="custom_zone",
+            )
+        (configs / filename).write_text(yaml.safe_dump(settings))
     state = workflow.State().default_settings()
     state.initialize_filesystem(working_dir=tmp_path, configs_dir=("configs",))
+    state.add_table(
+        "land_use", pd.DataFrame({"jobs": [1]}, index=pd.Index([10], name="zone_id"))
+    )
 
     # Pair workers and students across ownership levels while holding home zone fixed.
     households = pd.DataFrame(
@@ -161,6 +198,10 @@ def test_proto_accessibility_by_tour_category_and_auto_ownership(tmp_path, monke
         ],
         columns=["proto_tour_id", "proto_person_id", "tour_category", "tour_type"],
     ).set_index("proto_tour_id")
+    if not all_categories:
+        tours = tours[tours.tour_category != "atwork"]
+    if scenario == "individual":
+        tours = tours[tours.tour_category != "joint"]
     tours["proto_household_id"] = tours["proto_person_id"].map(
         persons["proto_household_id"]
     )
@@ -197,25 +238,60 @@ def test_proto_accessibility_by_tour_category_and_auto_ownership(tmp_path, monke
         logsums = choosers["auto_ownership"].map(logsums_by_auto_ownership[model_name])
         return logsums.to_frame("logsums"), None
 
-    def tour_destination_logsums(_state, model_tours, choosers, **kwargs):
+    def sample(_state, segment, model_tours, persons, settings, *args, **kwargs):
+        # Return one alternative per tour, preserving the tour index the
+        # runner uses to associate sampled destinations with choosers.
+        return pd.DataFrame({settings.ALT_DEST_COL_NAME: 10}, index=model_tours.index)
+
+    def tour_destination_logsums(_state, segment, model_tours, choosers, **kwargs):
         assert kwargs["want_logsums"] and kwargs["skip_choice"]
         model_settings = kwargs["model_settings"]
         model_name = model_settings.SPEC.stem
         tour_calls.append((model_name, model_tours.index.tolist()))
         person_ids = model_tours[model_settings.CHOOSER_ID_COLUMN]
         if model_name == "atwork_subtour_destination":
+            # Check the segment the runner actually selected. The "eat"
+            # subtour uses the pooled "atwork" segment under ARC defaults.
+            expected = (
+                ("custom", "eat", "custom_zone")
+                if scenario == "explicit"
+                else ("atwork", "atwork", "workplace_zone_id")
+            )
+            assert (
+                model_settings.SIZE_TERM_SELECTOR,
+                segment,
+                model_settings.ORIG_ZONE_ID,
+            ) == expected
             # The at-work runner should see the proto home zone as the work origin.
             assert person_ids.map(choosers["workplace_zone_id"]).tolist() == [10, 10]
         auto_ownership = person_ids.map(choosers["auto_ownership"])
         logsums = auto_ownership.map(logsums_by_auto_ownership[model_name])
-        return logsums.to_frame("logsums"), None
+        return logsums.to_frame("logsums")
 
     monkeypatch.setattr(
         accessibility.location_choice, "run_location_choice", fixed_location_logsums
     )
+    # Keep run_tour_destination active so missing SEGMENTS fails before
+    # sampling. Stub only the downstream operations that need skims or
+    # utility specifications. Fixed simulation logsums ignore mode utilities.
     monkeypatch.setattr(
-        accessibility.tour_destination, "run_tour_destination", tour_destination_logsums
+        accessibility.tour_destination, "run_destination_sample", sample
     )
+    monkeypatch.setattr(
+        accessibility.tour_destination,
+        "run_destination_logsums",
+        lambda state, purpose, persons, sample, *args, **kwargs: sample,
+    )
+    monkeypatch.setattr(
+        accessibility.tour_destination,
+        "run_destination_simulate",
+        tour_destination_logsums,
+    )
+
+    if scenario == "missing_joint":
+        with pytest.raises(SettingsFileNotFoundError, match="joint_tour_destination"):
+            accessibility.compute_disaggregate_accessibility(state, network_los=None)
+        return
 
     accessibility.compute_disaggregate_accessibility(state, network_los=None)
 
@@ -224,11 +300,15 @@ def test_proto_accessibility_by_tour_category_and_auto_ownership(tmp_path, monke
         ("school_location", [201, 202]),
         ("workplace_location", [101, 102]),
     ]
-    assert sorted(tour_calls) == [
-        ("atwork_subtour_destination", [11, 12]),
-        ("joint_tour_destination", [9, 10]),
-        ("non_mandatory_tour_destination", [5, 6, 7, 8]),
-    ]
+    expected_calls = [("non_mandatory_tour_destination", [5, 6, 7, 8])]
+    if all_categories:
+        expected_calls.extend(
+            [
+                ("joint_tour_destination", [9, 10]),
+                ("atwork_subtour_destination", [11, 12]),
+            ]
+        )
+    assert sorted(tour_calls) == sorted(expected_calls)
     # The temporary origin should leave the stored workplace zones intact.
     assert_series_equal(
         state.get_dataframe("proto_persons_merged")["workplace_zone_id"],
@@ -249,4 +329,10 @@ def test_proto_accessibility_by_tour_category_and_auto_ownership(tmp_path, monke
         index=pd.Index([101, 102, 201, 202], name="proto_person_id"),
     )
     actual = state.get_dataframe("proto_disaggregate_accessibility")
+    if not all_categories:
+        # A category absent from the entire population produces no column.
+        # Within an active category, ineligible people instead have null values.
+        unused = ["joint_shopping_accessibility", "atwork_eat_accessibility"]
+        assert not actual.columns.intersection(unused).size
+        expected = expected.drop(columns=unused)
     assert_frame_equal(actual[expected.columns].sort_index(), expected)

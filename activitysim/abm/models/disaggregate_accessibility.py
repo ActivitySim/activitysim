@@ -12,9 +12,12 @@ import pandas as pd
 from sklearn.cluster import KMeans
 
 from activitysim.abm.models import initialize, location_choice
+from activitysim.abm.models.atwork_subtour_destination import (
+    apply_atwork_destination_defaults,
+)
 from activitysim.abm.models.util import tour_destination
 from activitysim.abm.tables import shadow_pricing
-from activitysim.core import estimation, los, tracing, util, workflow
+from activitysim.core import los, tracing, util, workflow
 from activitysim.core.configuration.base import (
     ComputeSettings,
     PreprocessorSettings,
@@ -794,32 +797,47 @@ def get_disaggregate_logsums(
     }
 
     for model_name in [*location_models, *tour_models]:
+        # Tour eligibility is known from the proto tours alone. Check it before
+        # opening the YAML so individual-only runs can omit joint and at-work
+        # files. Workplace and school eligibility depend on each YAML's
+        # CHOOSER_FILTER_COLUMN_NAME, so those filters run after settings load.
+        if model_name in tour_models:
+            category = tour_models[model_name]
+            tours = state.get_dataframe("proto_tours")
+            tours = tours[tours.tour_category == category]
+            if tours.empty:
+                logger.info(
+                    f"{model_name} skipped: no eligible proto tours (tour_category {category})"
+                )
+                continue
+
         trace_label = tracing.extend_trace_label(model_name, "accessibilities")
         print(f"Running model {trace_label}")
 
+        settings_file = model_name + ".yaml"
         model_settings = TourLocationComponentSettings.read_settings_file(
-            state.filesystem, model_name + ".yaml"
+            state.filesystem, settings_file
         )
+        if model_name == "atwork_subtour_destination":
+            # Accessibility calls the shared runner directly, bypassing the
+            # at-work workflow step. Supply the same defaults here so the
+            # runner can select size terms and iterate over SEGMENTS.
+            model_settings = apply_atwork_destination_defaults(
+                settings_file, model_settings
+            )
         model_settings.SAMPLE_SIZE = disagg_model_settings.DESTINATION_SAMPLE_SIZE
-        # estimator = estimation.manager.begin_estimation(state, trace_label)
-        # if estimator:
-        #     location_choice.write_estimation_specs(
-        #         state, estimator, model_settings, model_name + ".yaml"
-        #     )
         estimator = None
 
-        # Append table references in settings with "proto_"
-        # This avoids having to make duplicate copies of config files for disagg accessibilities
+        # Reuse the simulation YAML with table references redirected to the
+        # proto population. Each proto tour links to its chooser by proto_person_id.
         model_settings = util.suffix_tables_in_settings(model_settings)
         model_settings.CHOOSER_ID_COLUMN = "proto_person_id"
 
-        # Can set explicit chunking for disaggregate accessibility
-        # Otherwise the explict_chunk will be set to whatever is in the location model settings
+        # Inherit each model's chunking and compute settings unless the
+        # accessibility configuration overrides them.
         if disagg_model_settings.explicit_chunk is not None:
             model_settings.explicit_chunk = disagg_model_settings.explicit_chunk
 
-        # Can set compute settings for disaggregate accessibility
-        # Otherwise this will be set to whatever is in the location model settings
         if disagg_model_settings.compute_settings is not None:
             model_settings.compute_settings = disagg_model_settings.compute_settings
 
@@ -867,18 +885,11 @@ def get_disaggregate_logsums(
                 )
 
         else:
-            tours = state.get_dataframe("proto_tours")
-            tours = tours[tours.tour_category == tour_models[model_name]]
-
-            if tours.empty:
-                logger.info(
-                    f"{model_name} skipped: no eligible proto tours (tour_category {tour_models[model_name]})"
-                )
-                continue
-
             if model_name == "atwork_subtour_destination":
-                # set the workplace location as the home zone for the atwork subtour destination choice model
-                # this means that the output atwork subtour destination logsums should be merged on the workplace_zone_id
+                # Each proto home zone represents a potential workplace origin.
+                # Put it in the workplace field on the local chooser table only,
+                # preserving the workplace assignments stored in workflow state.
+                # Match these logsums to synthetic workers by workplace zone.
                 persons_merged["workplace_zone_id"] = persons_merged["home_zone_id"]
 
             _logsums, _ = tour_destination.run_tour_destination(
@@ -894,7 +905,9 @@ def get_disaggregate_logsums(
                 skip_choice=True,
             )
 
-            # Merge onto persons & tours
+            # Attach each logsum by proto_tour_id before joining to people.
+            # A person can have multiple tours, so retain tour_type for the
+            # purpose-specific accessibility columns built downstream.
             if _logsums is not None and len(_logsums.index) > 0:
                 tour_logsums = tours.merge(
                     _logsums["logsums"].to_frame(), left_index=True, right_index=True
@@ -1008,16 +1021,16 @@ def compute_disaggregate_accessibility(
         state.add_table(k, df)
 
     # available post-processing
-    for annotations in disagg_model_settings.postprocess_proto_tables:
-        tablename = annotations.tablename
+    for annotation in disagg_model_settings.postprocess_proto_tables:
+        tablename = annotation.tablename
         df = state.get_dataframe(tablename)
         assert df is not None
-        assert annotations is not None
+        assert annotation is not None
         assign_columns(
             state,
             df=df,
             model_settings={
-                **annotations.annotate.dict(),
+                **annotation.annotate.dict(),
                 **disagg_model_settings.suffixes.dict(),
             },
             trace_label=tracing.extend_trace_label(

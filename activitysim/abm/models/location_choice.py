@@ -1363,6 +1363,8 @@ def school_location(
 
     estimator = estimation.manager.begin_estimation(state, "school_location")
     if estimator:
+        # Keep the skim input for new distance interactions during estimation.
+        estimator.interaction_temps_to_save.add("_DIST")
         write_estimation_specs(state, estimator, model_settings, "school_location.yaml")
 
     # disable locutor for benchmarking

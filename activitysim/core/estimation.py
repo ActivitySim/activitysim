@@ -14,13 +14,13 @@ from pydantic import model_validator
 from activitysim.core import simulate, workflow
 from activitysim.core.configuration import PydanticReadable
 from activitysim.core.configuration.base import PydanticBase
-from activitysim.core.util import reindex
-from activitysim.core.yaml_tools import safe_dump
 from activitysim.core.exceptions import (
-    DuplicateWorkflowTableError,
     DuplicateLoadableObjectError,
+    DuplicateWorkflowTableError,
     EstimationDataError,
 )
+from activitysim.core.util import reindex
+from activitysim.core.yaml_tools import safe_dump
 
 logger = logging.getLogger("estimation")
 
@@ -216,6 +216,7 @@ class Estimator:
         self.model_name = model_name
         self.settings_name = model_name
         self.estimation_table_recipe = estimation_table_recipe
+        self.interaction_temps_to_save: set[str] = set()
         self.estimating = True
         self.settings = settings
 

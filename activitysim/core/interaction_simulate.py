@@ -304,6 +304,12 @@ def eval_interaction_utilities(
                             if trace_eval_results is not None:
                                 trace_eval_results[expr] = v[trace_rows]
 
+                            if (
+                                estimator
+                                and target in estimator.interaction_temps_to_save
+                            ):
+                                expression_values_df[target] = v.values
+
                             # don't add temps to utility sums
                             # they have a non-zero dummy coefficient to avoid being removed from spec as NOPs
                             continue

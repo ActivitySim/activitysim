@@ -1,0 +1,143 @@
+name: ActivitySim issue (new template, in trial)
+description: Report a bug or propose maintenance, features, performance, or design work
+body:
+  - type: dropdown
+    id: category
+    attributes:
+      label: Category
+      description: What kind of work is this?
+      options:
+        - Bug fix
+        - Maintenance
+        - Feature development
+        - Performance improvement
+        - Platform / architecture design
+    validations:
+      required: true
+
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem / Motivation
+      description: >-
+        What problem does this solve, and for whom? Describe the current
+        behavior, limitation, or gap — not the proposed fix.
+    validations:
+      required: true
+
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Steps to Reproduce (bug fixes only)
+      description: >-
+        If you selected "Bug fix" above, list the steps that trigger the
+        problem, what you expected to happen, and what happened instead.
+        Leave blank for other categories.
+      placeholder: |
+        1. Run '...'
+        2. With settings '...'
+        3. See error '...'
+    validations:
+      required: false
+
+  - type: textarea
+    id: components
+    attributes:
+      label: Impacted Components / Code
+      description: What components or code will be affected?
+    validations:
+      required: true
+
+  - type: textarea
+    id: solution
+    attributes:
+      label: Proposed Solution (if known)
+      description: >-
+        If you have a specific fix or approach in mind, describe it here.
+        Leave brief or blank if the solution isn't yet clear.
+    validations:
+      required: false
+
+  - type: dropdown
+    id: maturity
+    attributes:
+      label: Solution Maturity
+      description: >-
+        How well-understood is the path to resolving this? This determines
+        whether the issue is ready for cost/benefit prioritization or needs a
+        scoping step first.
+      options:
+        - Well-defined — solution is clear, mainly needs implementation effort
+        - Multiple viable options — tradeoffs in cost/time/approach need group discussion
+        - Needs investigation — problem is understood, but solution space is unexplored
+        - Needs scoping — problem/requirements aren't fully defined yet
+    validations:
+      required: true
+
+  - type: textarea
+    id: open-questions
+    attributes:
+      label: Open Questions / Tradeoffs Between Options
+      description: >-
+        If you selected "Multiple viable options," "Needs investigation," or
+        "Needs scoping" above, briefly describe the known options and their
+        tradeoffs, or what open questions need to be resolved before solutions
+        can be evaluated. Leave blank if the solution is well-defined.
+    validations:
+      required: false
+
+  - type: textarea
+    id: testing
+    attributes:
+      label: Testing Implications
+      description: How will this change be tested? Will new tests need to be written?
+    validations:
+      required: true
+
+  - type: textarea
+    id: agencies
+    attributes:
+      label: Agencies / Users Affected
+      description: >-
+        Which agencies, model users, or use cases are affected by this issue?
+        This helps the consortium weigh relevance during prioritization.
+      placeholder: >-
+        E.g., relevant to any agency running regional-scale populations;
+        specifically blocking SANDAG's next model update...
+    validations:
+      required: true
+
+  # To drop the effort estimate, delete from here...
+  - type: dropdown
+    id: effort
+    attributes:
+      label: Rough Effort Estimate (if known)
+      description: >-
+        A non-binding, submitter-provided estimate to help with initial triage.
+        Select "Unknown" if solution maturity is anything other than
+        "Well-defined."
+      options:
+        - Tiny (<=4 hours)
+        - Small (4-16 hours)
+        - Medium (16-40 hours)
+        - Large (>40 hours)
+        - Unknown / depends on scoping
+    validations:
+      required: true
+  # ...to here.
+
+  - type: checkboxes
+    id: duplicate-check
+    attributes:
+      label: Duplicate Check
+      options:
+        - label: I searched existing open and closed issues and did not find a duplicate.
+          required: true
+
+  - type: textarea
+    id: context
+    attributes:
+      label: Additional Context
+      description: Links, screenshots, related issues, relevant discussion threads, etc.
+    validations:
+      required: false

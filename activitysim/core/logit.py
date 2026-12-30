@@ -167,8 +167,17 @@ def report_bad_choices(
         logger.warning(row_msg)
 
     if skip_failed_choices:
+        if trace_col == "household_id":
+            skipped_ids = df[trace_col]
+        else:
+            # a person_id must not be recorded as a household_id
+            logger.warning(
+                f"{trace_label} no household_id for {len(df)} bad choices, "
+                "cannot record their households as skipped"
+            )
+            skipped_ids = []
         num_skipped_households = record_skipped_households(
-            state, df[trace_col], trace_label
+            state, skipped_ids, trace_label
         )
         logger.warning(
             f"Skipping {bad_row_map.sum()} bad choices. Total skipped households so far: {num_skipped_households}. Skipped household IDs: {state.get('skipped_household_ids', dict())}"

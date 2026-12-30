@@ -1916,3 +1916,24 @@ def test_record_skipped_households_ignores_duplicates_and_missing_ids():
     assert {
         label: set(ids) for label, ids in state.get("skipped_household_ids").items()
     } == {"first": {101, 102}, "second": {103}}
+
+
+def test_report_bad_choices_does_not_record_person_ids(tmp_path, caplog):
+    (tmp_path / "configs").mkdir()
+    (tmp_path / "data").mkdir()
+    state = workflow.State().default_settings()
+    state.initialize_filesystem(working_dir=tmp_path, configs_dir=("configs",))
+    utils = pd.DataFrame({"a": [0.0, 0.0]}, index=pd.Index([101, 102], name="tour_id"))
+
+    logit.report_bad_choices(
+        state,
+        pd.Series([True, False], index=utils.index),
+        utils,
+        skip_failed_choices=True,
+        trace_label="test",
+        msg="bad choice",
+        trace_choosers=pd.DataFrame({"person_id": [1, 2]}, index=utils.index),
+    )
+
+    assert logit.skipped_household_ids(state) == set()
+    assert "no household_id for 1 bad choices" in caplog.text

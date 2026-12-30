@@ -688,6 +688,20 @@ def destination_presample(
     return maz_choices
 
 
+def _merge_persons(tours, persons_merged, chooser_id_column):
+    """
+    Merge persons onto tours, keeping a single household_id column.
+
+    Both tables have a household_id. A plain merge renames them to household_id_x
+    and household_id_y, and failed choices can then not be traced to a household.
+    """
+    if "household_id" in tours.columns:
+        persons_merged = persons_merged.drop(columns="household_id", errors="ignore")
+    return pd.merge(
+        tours, persons_merged, left_on=chooser_id_column, right_index=True, how="left"
+    )
+
+
 def run_destination_sample(
     state,
     spec_segment_name,
@@ -704,9 +718,7 @@ def run_destination_sample(
     # if special person id is passed
     chooser_id_column = model_settings.CHOOSER_ID_COLUMN
 
-    choosers = pd.merge(
-        tours, persons_merged, left_on=chooser_id_column, right_index=True, how="left"
-    )
+    choosers = _merge_persons(tours, persons_merged, chooser_id_column)
 
     # interaction_sample requires that choosers.index.is_monotonic_increasing
     if not choosers.index.is_monotonic_increasing:
@@ -897,9 +909,7 @@ def run_destination_simulate(
     # if special person id is passed
     chooser_id_column = model_settings.CHOOSER_ID_COLUMN
 
-    choosers = pd.merge(
-        tours, persons_merged, left_on=chooser_id_column, right_index=True, how="left"
-    )
+    choosers = _merge_persons(tours, persons_merged, chooser_id_column)
 
     # interaction_sample requires that choosers.index.is_monotonic_increasing
     if not choosers.index.is_monotonic_increasing:
@@ -1069,8 +1079,8 @@ def run_tour_destination(
 
         if state.settings.skip_failed_choices:
             # Failed sampling choices have no alternatives for logsums or
-            # simulation. Record their households (the sample choosers carry no
-            # household_id) so add_table drops them with the rest of the household.
+            # simulation. Make sure their households are recorded so add_table
+            # drops them with the rest of the household.
             failed = ~choosers.index.isin(location_sample_df.index)
             if failed.any():
                 logit.record_skipped_households(

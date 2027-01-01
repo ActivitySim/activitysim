@@ -42,7 +42,7 @@
   <link rel="preload" as="script" href="../_static/scripts/bootstrap.js?digest=64cc4de3f052d77215f0" />
 <link rel="preload" as="script" href="../_static/scripts/pydata-sphinx-theme.js?digest=64cc4de3f052d77215f0" />
 
-    <script src="../_static/documentation_options.js?v=a63146d7"></script>
+    <script src="../_static/documentation_options.js?v=21529432"></script>
     <script src="../_static/doctools.js?v=9bcbadda"></script>
     <script src="../_static/sphinx_highlight.js?v=dc90522c"></script>
     <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -521,6 +521,19 @@ pricing re-simulation and the segmentation used for work and school location
 choice simulation. See
 <a class="reference external" href="https://github.com/ActivitySim/activitysim/issues/1082">Issue #1082</a> and
 <a class="reference external" href="https://github.com/ActivitySim/activitysim/pull/1083">PR #1083</a>.</p>
+</section>
+<section id="mtc-extended-example-drive-alone-trips">
+<h3>MTC Extended Example: Drive-Alone Trips<a class="headerlink" href="#mtc-extended-example-drive-alone-trips" title="Link to this heading">#</a></h3>
+<p>In the <code class="docutils literal notranslate"><span class="pre">prototype_mtc_extended</span></code> example, trip mode choice treated every trip as
+carrying a school child, so no trip was ever driven alone. The trip annotation
+counted the children in <code class="docutils literal notranslate"><span class="pre">escort_participants</span></code> by splitting the text on <code class="docutils literal notranslate"><span class="pre">_</span></code>,
+which gives 1 for a trip with no children. The spec makes both drive-alone
+modes unavailable when <code class="docutils literal notranslate"><span class="pre">num_escortees</span> <span class="pre">&gt;=</span> <span class="pre">1</span></code>. Drive-alone tours were still
+chosen, but none of their trips were driven alone. Trips with no children now
+count 0, and the example’s expected test outputs are updated.</p>
+<p>Models built from this example’s configuration since version 1.3.0 have the
+same line in <code class="docutils literal notranslate"><span class="pre">trip_mode_choice_annotate_trips_preprocessor.csv</span></code> and should make
+the same change.</p>
 </section>
 </section>
 <section id="v1-6">
@@ -1105,6 +1118,7 @@ development cycle, including:</p>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#windows-installer-discontinued">Windows Installer Discontinued</a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#minimum-uv-and-certifi-versions">Minimum uv and certifi Versions</a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#shadow-pricing-re-simulation-segmentation">Shadow Pricing Re-Simulation Segmentation</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#mtc-extended-example-drive-alone-trips">MTC Extended Example: Drive-Alone Trips</a></li>
 </ul>
 </li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#v1-6">v1.6</a><ul class="nav section-nav flex-column">
@@ -1190,7 +1204,7 @@ development cycle, including:</p>
       
         <div class="footer-item"><!-- This will display the version of the docs -->
 <p class="last-updated">
-ActivitySim 1.6.1.dev72+gab8108428, documentation last updated Jan 01, 2027.<br/>
+ActivitySim 1.6.1.dev74+gff28f8fc3, documentation last updated Jan 01, 2027.<br/>
 </p></div>
       
         <div class="footer-item">

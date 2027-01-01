@@ -176,6 +176,27 @@ def test_prototype_mtc_extended_mp_shadow_pricing():
     _test_prototype_mtc_extended(multiprocess=True, sharrow=False, shadow_pricing=True)
 
 
+def test_trip_num_escortees():
+    """A trip with no school children in the car counts 0 escortees.
+
+    Trip mode choice makes drive alone unavailable when num_escortees >= 1.
+    """
+    preprocessor = pd.read_csv(
+        importlib.resources.files("activitysim").joinpath(
+            "examples/prototype_mtc_extended/configs/"
+            "trip_mode_choice_annotate_trips_preprocessor.csv"
+        ),
+        comment="#",
+    )
+    expression = preprocessor.loc[
+        preprocessor.Target == "num_escortees", "Expression"
+    ].item()
+    # no escorting, an empty car, one child, two children
+    df = pd.DataFrame({"escort_participants": [None, "", "1001", "1001_1002"]})
+    num_escortees = eval(expression, {}, {"df": df})
+    assert list(num_escortees) == [0, 0, 1, 2]
+
+
 EXPECTED_MODELS = [
     "input_checker",
     "initialize_proto_population",

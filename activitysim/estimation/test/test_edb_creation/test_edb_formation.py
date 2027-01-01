@@ -1,9 +1,12 @@
+from __future__ import annotations
+
 import os
-import pandas as pd
+from pathlib import Path
+
 import numpy as np
+import pandas as pd
 import pandas.testing as pdt
 import yaml
-
 
 configs_estimation_dir = (
     "activitysim/estimation/test/test_edb_creation/configs_estimation"
@@ -251,6 +254,32 @@ def test_sp_parquet():
     output_dir = "output_single_parquet"
     launch_est_example(output_dir, False, "parquet")
     regress_EDBs("output_single_csv", output_dir, "parquet")
+
+
+def test_school_location_new_expression(tmp_path):
+    """Remix chooser income and skim distance after EDB creation (#1024)."""
+    from activitysim.estimation.larch import component_model
+
+    edb = (
+        Path(base_output_dir)
+        / "output_single_parquet/estimation_data_bundle/school_location"
+    )
+    spec = (edb / "school_location_SPEC.csv").read_text()
+    edited = tmp_path / "spec.csv"
+
+    def utility(expression):
+        edited.write_text(
+            spec + f"\nutil_dist_income_under_50,,{expression},,coef_high_dist_0_1,\n"
+        )
+        model = component_model(
+            "school_location", edb_directory=str(edb), spec_file=str(edited)
+        )
+        return model.utility()
+
+    np.testing.assert_array_equal(
+        utility("@(df['income_segment']==1) * _DIST"),
+        utility("@(income_segment==1) * _DIST"),
+    )
 
 
 def test_sp_pkl():

@@ -459,7 +459,10 @@ def location_choice_model(
     if av is not None:
         d["_avail_"] = av
 
-    m = lx.Model(datatree=d, compute_engine="numba")
+    # Newly added school location terms can reference df['income_segment']
+    # directly when the merged chooser and alternative data are named df.
+    tree = d.dc.as_tree("df") if name == "school_location" else d
+    m = lx.Model(datatree=tree, compute_engine="numba")
 
     # One of the alternatives might be coded as 0, so
     # we need to explicitly initialize the MNL nesting graph

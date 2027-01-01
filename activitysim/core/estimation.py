@@ -14,13 +14,13 @@ from pydantic import model_validator
 from activitysim.core import simulate, workflow
 from activitysim.core.configuration import PydanticReadable
 from activitysim.core.configuration.base import PydanticBase
-from activitysim.core.util import reindex
-from activitysim.core.yaml_tools import safe_dump
 from activitysim.core.exceptions import (
-    DuplicateWorkflowTableError,
     DuplicateLoadableObjectError,
+    DuplicateWorkflowTableError,
     EstimationDataError,
 )
+from activitysim.core.util import reindex
+from activitysim.core.yaml_tools import safe_dump
 
 logger = logging.getLogger("estimation")
 
@@ -208,15 +208,18 @@ class Estimator:
         model_name: str,
         estimation_table_recipe: EstimationTableRecipeConfig,
         settings: EstimationConfig,
+        output_root=None,
     ):
         logger.info("Initialize Estimator for'%s'" % (model_name,))
 
         self.state = state
+        self.output_root = output_root
         self.bundle_name = bundle_name
         self.model_name = model_name
         self.settings_name = model_name
         self.estimation_table_recipe = estimation_table_recipe
         self.estimating = True
+        self._temporary_columns = None
         self.settings = settings
 
         # ensure the output data directory exists
@@ -302,7 +305,8 @@ class Estimator:
         assert self.model_name is not None
 
         dir = os.path.join(
-            self.state.filesystem.get_output_dir("estimation_data_bundle"),
+            self.output_root
+            or self.state.filesystem.get_output_dir("estimation_data_bundle"),
             self.bundle_name,
         )
 
@@ -711,6 +715,17 @@ class Estimator:
                     model_settings, "inherited_model_settings", bundle_directory
                 )
 
+    def record_temporary_columns(self, columns):
+        """Record only renamed temporaries, consistently across chooser chunks."""
+        if self._temporary_columns is None:
+            self._temporary_columns = columns
+            if columns:
+                self.write_dict(columns, "temporary_columns", bundle_directory=False)
+        elif self._temporary_columns != columns:
+            raise EstimationDataError(
+                f"{self.model_name}: inconsistent temporary column names across chunks"
+            )
+
     def write_interaction_expression_values(self, df):
         self.write_table(
             df,
@@ -773,6 +788,10 @@ class Estimator:
         table_name = tag  # more readable than full spec file_name
         output_path = self.output_file_path(table_name, "csv", bundle_directory)
         shutil.copy(input_path, output_path)
+        if tag == "SPEC":
+            # Modelers edit the regular SPEC after simulation. Keep the source
+            # used for the stored values separate, refreshing it on each run.
+            shutil.copyfile(input_path, Path(output_path).with_suffix(".original.csv"))
         self.debug("estimate.write_spec: %s" % output_path)
 
 
@@ -844,7 +863,12 @@ class EstimationManager(object):
         self.settings_initialized = True
 
     def begin_estimation(
-        self, state: workflow.State, model_name: str, bundle_name=None
+        self,
+        state: workflow.State,
+        model_name: str,
+        bundle_name=None,
+        *,
+        output_root=None,
     ) -> Estimator | None:
         """
         begin estimating of model_name is specified as model to estimate, otherwise return False
@@ -854,6 +878,8 @@ class EstimationManager(object):
         state : workflow.State
         model_name : str
         bundle_name : str, optional
+        output_root : path, optional
+            Staging directory for publishing multiple segments together.
 
         Returns
         -------
@@ -905,6 +931,7 @@ class EstimationManager(object):
                 **self.estimation_table_recipes[model_estimation_table_type]
             ),
             settings=self.settings,
+            output_root=output_root,
         )
 
         return self.estimating[model_name]

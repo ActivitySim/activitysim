@@ -8,13 +8,16 @@ import numpy as np
 import pandas as pd
 import yaml
 
-from activitysim.core.fast_eval import fast_eval
+from activitysim.core.edb_tables import read_observations
 
 from .general import (
     apply_coefficients,
     construct_nesting_tree,
     dict_of_linear_utility_from_spec,
+    is_unavailable_parameter,
+    original_expressions,
     remove_apostrophes,
+    utility_rows,
 )
 
 try:
@@ -41,23 +44,29 @@ def construct_availability(model, chooser_data, alt_codes_to_names):
     -------
     pandas.DataFrame
     """
-    avail = {}
-    for acode, _aname in alt_codes_to_names.items():
-        unavail_cols = list(
-            (
-                chooser_data[i.data]
-                if i.data in chooser_data
-                else fast_eval(chooser_data, i.data)
-            )
-            for i in model.utility_co[acode]
-            if i.param == "-999"
-        )
-        if len(unavail_cols):
-            avail[acode] = sum(unavail_cols) == 0
-        else:
-            avail[acode] = 1
-    avail = pd.DataFrame(avail).astype(np.int8)
-    avail.index = chooser_data.index
+    # Resolve edited terms once per chooser, using the same compiled
+    # expression syntax as utility. Stored terms need no compilation.
+    tree = None
+    evaluated = {}
+    avail = pd.DataFrame(
+        1, index=chooser_data.index, columns=list(alt_codes_to_names), dtype=np.int8
+    )
+    for code in alt_codes_to_names:
+        for term in model.utility_co[code]:
+            if not is_unavailable_parameter(term.param):
+                continue
+            expression = str(term.data)
+            if expression in chooser_data:
+                values = chooser_data[expression].to_numpy()
+            else:
+                if tree is None:
+                    tree = lx.Dataset.construct.from_idco(chooser_data).dc.as_tree()
+                if expression not in evaluated:
+                    evaluated[expression] = tree.get_expr(
+                        expression, dtype="float64"
+                    ).values
+                values = evaluated[expression]
+            avail.loc[values != 0, code] = 0
     return avail
 
 
@@ -87,7 +96,7 @@ def read_spec(filename: str | os.PathLike) -> pd.DataFrame:
     # remove temp rows from spec, ASim uses them to calculate the other values written
     # to the EDB, but they are not actually part of the utility function themselves.
     spec = spec.loc[~spec.Expression.isna()]
-    spec = spec.loc[~spec.Expression.str.startswith("_")].copy()
+    spec = utility_rows(spec)
 
     return spec
 
@@ -141,8 +150,8 @@ def simple_simulate_data(
         alt_names_to_codes = dict(zip(alt_names, alt_codes, strict=False))
         alt_codes_to_names = dict(zip(alt_codes, alt_names, strict=False))
 
-        chooser_data = _read_csv(
-            chooser_data_file,
+        chooser_data = read_observations(
+            Path(edb_directory) / chooser_data_file.format(name=name)
         ).set_index(values_index_col)
 
     except Exception:
@@ -208,21 +217,21 @@ def simple_simulate_model(
         dict(zip(alt_names, alt_codes, strict=False)),
         x_validator=chooser_data,
         expr_col="Expression",
+        constants=settings.get("CONSTANTS"),
+        stored_expressions=original_expressions(
+            data.edb_directory, name, spec=spec, strip_apostrophes=True
+        ),
     )
 
     apply_coefficients(coefficients, m)
 
+    d = lx.Dataset.construct.from_idco(
+        chooser_data, alts=dict(zip(alt_codes, alt_names, strict=False))
+    )
     if construct_avail:
         avail = construct_availability(m, chooser_data, data.alt_codes_to_names)
-        d = lx.Dataset.construct.from_idco(
-            pd.concat([chooser_data, avail], axis=1),
-            alts=dict(zip(alt_codes, alt_names, strict=False)),
-        )
-    else:
-        avail = True
-        d = lx.Dataset.construct.from_idco(
-            chooser_data, alts=dict(zip(alt_codes, alt_names, strict=False))
-        )
+        d["_avail_"] = ((d.dc.CASEID, d.dc.ALTID), avail.to_numpy())
+        m.availability_ca_var = "_avail_"
 
     m.datatree = d.dc.as_tree("df")
     m.graph = tree

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import logging
 import warnings
+from contextlib import nullcontext
 from pathlib import Path
 from typing import Any
 
@@ -27,8 +28,9 @@ from activitysim.core import (
     tracing,
     workflow,
 )
-from activitysim.core.configuration.base import PydanticReadable, PreprocessorSettings
+from activitysim.core.configuration.base import PreprocessorSettings, PydanticReadable
 from activitysim.core.configuration.logit import LogitComponentSettings
+from activitysim.core.frequency_bundle import stage_frequency_bundle
 from activitysim.core.interaction_simulate import interaction_simulate
 
 logger = logging.getLogger(__name__)
@@ -262,89 +264,100 @@ def non_mandatory_tour_frequency(
 
     # segment by person type and pick the right spec for each person type
     choices_list = []
-    for segment_settings in spec_segments:
-        segment_name = segment_settings.NAME
-        ptype = segment_settings.PTYPE
-
-        # pick the spec column for the segment
-        segment_spec = model_spec[[segment_name]]
-
-        chooser_segment = choosers[choosers.ptype == ptype]
-
-        logger.info(
-            "Running segment '%s' of size %d", segment_name, len(chooser_segment)
+    # Workers already write isolated shards. Stage single-process segments
+    # together so cleanup never destroys a previous multiprocess generation.
+    staging = nullcontext()
+    if not state.settings.multiprocess and estimation.estimation_enabled(state):
+        staging = stage_frequency_bundle(
+            state.filesystem.get_output_dir("estimation_data_bundle")
         )
+    with staging as output_root:
+        for segment_settings in spec_segments:
+            segment_name = segment_settings.NAME
+            ptype = segment_settings.PTYPE
 
-        if len(chooser_segment) == 0:
-            # skip empty segments
-            continue
+            # pick the spec column for the segment
+            segment_spec = model_spec[[segment_name]]
 
-        estimator = estimation.manager.begin_estimation(
-            state, model_name=segment_name, bundle_name="non_mandatory_tour_frequency"
-        )
+            chooser_segment = choosers[choosers.ptype == ptype]
 
-        coefficients_df = state.filesystem.read_model_coefficients(segment_settings)
-        segment_spec = simulate.eval_coefficients(
-            state, segment_spec, coefficients_df, estimator
-        )
-
-        if estimator:
-            bundle_directory = True
-            # writing to separte subdirectory for each segment if multiprocessing
-            if state.settings.multiprocess:
-                bundle_directory = False
-            estimator.write_spec(model_settings, bundle_directory=bundle_directory)
-            estimator.write_model_settings(
-                model_settings,
-                model_settings_file_name,
-                bundle_directory=bundle_directory,
-            )
-            # preserving coefficients file name makes bringing back updated coefficients more straightforward
-            estimator.write_coefficients(coefficients_df, segment_settings)
-            estimator.write_choosers(chooser_segment)
-            estimator.write_alternatives(
-                alternatives, bundle_directory=bundle_directory
+            logger.info(
+                "Running segment '%s' of size %d", segment_name, len(chooser_segment)
             )
 
-            # FIXME #interaction_simulate_estimation_requires_chooser_id_in_df_column
-            #  shuold we do it here or have interaction_simulate do it?
-            # chooser index must be duplicated in column or it will be omitted from interaction_dataset
-            # estimation requires that chooser_id is either in index or a column of interaction_dataset
-            # so it can be reformatted (melted) and indexed by chooser_id and alt_id
-            assert chooser_segment.index.name == "person_id"
-            assert "person_id" not in chooser_segment.columns
-            chooser_segment["person_id"] = chooser_segment.index
+            if len(chooser_segment) == 0:
+                # skip empty segments
+                continue
 
-            # FIXME set_alt_id - do we need this for interaction_simulate estimation bundle tables?
-            estimator.set_alt_id("alt_id")
-
-            estimator.set_chooser_id(chooser_segment.index.name)
-
-        log_alt_losers = state.settings.log_alt_losers
-
-        choices = interaction_simulate(
-            state,
-            chooser_segment,
-            alternatives,
-            spec=segment_spec,
-            log_alt_losers=log_alt_losers,
-            locals_d=constants,
-            trace_label="non_mandatory_tour_frequency.%s" % segment_name,
-            trace_choice_name="non_mandatory_tour_frequency",
-            estimator=estimator,
-            explicit_chunk_size=model_settings.explicit_chunk,
-            compute_settings=model_settings.compute_settings,
-        )
-
-        if estimator:
-            estimator.write_choices(choices)
-            choices = estimator.get_survey_values(
-                choices, "persons", "non_mandatory_tour_frequency"
+            estimator = estimation.manager.begin_estimation(
+                state,
+                model_name=segment_name,
+                bundle_name="non_mandatory_tour_frequency",
+                output_root=output_root,
             )
-            estimator.write_override_choices(choices)
-            estimator.end_estimation()
 
-        choices_list.append(choices)
+            coefficients_df = state.filesystem.read_model_coefficients(segment_settings)
+            segment_spec = simulate.eval_coefficients(
+                state, segment_spec, coefficients_df, estimator
+            )
+
+            if estimator:
+                bundle_directory = True
+                # writing to separte subdirectory for each segment if multiprocessing
+                if state.settings.multiprocess:
+                    bundle_directory = False
+                estimator.write_spec(model_settings, bundle_directory=bundle_directory)
+                estimator.write_model_settings(
+                    model_settings,
+                    model_settings_file_name,
+                    bundle_directory=bundle_directory,
+                )
+                # preserving coefficients file name makes bringing back updated coefficients more straightforward
+                estimator.write_coefficients(coefficients_df, segment_settings)
+                estimator.write_choosers(chooser_segment)
+                estimator.write_alternatives(
+                    alternatives, bundle_directory=bundle_directory
+                )
+
+                # FIXME #interaction_simulate_estimation_requires_chooser_id_in_df_column
+                #  shuold we do it here or have interaction_simulate do it?
+                # chooser index must be duplicated in column or it will be omitted from interaction_dataset
+                # estimation requires that chooser_id is either in index or a column of interaction_dataset
+                # so it can be reformatted (melted) and indexed by chooser_id and alt_id
+                assert chooser_segment.index.name == "person_id"
+                assert "person_id" not in chooser_segment.columns
+                chooser_segment["person_id"] = chooser_segment.index
+
+                # FIXME set_alt_id - do we need this for interaction_simulate estimation bundle tables?
+                estimator.set_alt_id("alt_id")
+
+                estimator.set_chooser_id(chooser_segment.index.name)
+
+            log_alt_losers = state.settings.log_alt_losers
+
+            choices = interaction_simulate(
+                state,
+                chooser_segment,
+                alternatives,
+                spec=segment_spec,
+                log_alt_losers=log_alt_losers,
+                locals_d=constants,
+                trace_label="non_mandatory_tour_frequency.%s" % segment_name,
+                trace_choice_name="non_mandatory_tour_frequency",
+                estimator=estimator,
+                explicit_chunk_size=model_settings.explicit_chunk,
+                compute_settings=model_settings.compute_settings,
+            )
+
+            if estimator:
+                estimator.write_choices(choices)
+                choices = estimator.get_survey_values(
+                    choices, "persons", "non_mandatory_tour_frequency"
+                )
+                estimator.write_override_choices(choices)
+                estimator.end_estimation()
+
+            choices_list.append(choices)
 
     # FIXME only want to keep actual purposes, adding cols in alts will mess this up
     # this is complicated by canonical_ids calculated based on alts if not specified explicitly

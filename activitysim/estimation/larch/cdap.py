@@ -12,8 +12,14 @@ import pandas as pd
 import xarray as xr
 import yaml
 
+from activitysim.core.edb_tables import read_observations
+
 from ...abm.models.util import cdap
-from .general import apply_coefficients, explicit_value_parameters
+from .general import (
+    _translate_expression,
+    apply_coefficients,
+    explicit_value_parameters,
+)
 
 try:
     import larch as lx
@@ -59,32 +65,14 @@ def generate_alternatives(n_persons, add_joint=False):
     return dict(zip(alt_names, alt_codes))
 
 
-def apply_replacements(expression, prefix, tokens):
-    """
-    Convert general person terms to specific person terms for the CDAP model.
-
-    Parameters
-    ----------
-    expression : str
-        An expression from the "Expression" column
-        of cdap_INDIV_AND_HHSIZE1_SPEC.csv, or similar.
-    prefix : str
-        A prefix to attach to each token in `expression`.
-    tokens : list-like of str
-        A list of tokens to edit within an expression.
-
-    Returns
-    -------
-    expression : str
-        The modified expression
-    """
-    for i in tokens:
-        expression = re.sub(rf"\b{i}\b", f"{prefix}_{i}", expression)
-    return expression
-
-
 def cdap_base_utility_by_person(
-    model, n_persons, spec, alts=None, value_tokens=(), add_joint=False
+    model,
+    n_persons,
+    spec,
+    alts=None,
+    value_tokens=None,
+    add_joint=False,
+    constants=None,
 ):
     """
     Build the base utility by person for each pattern.
@@ -103,40 +91,33 @@ def cdap_base_utility_by_person(
         given, the alts are automatically regenerated
         using that function.
     value_tokens : list-like of str, optional
-        A list of tokens to edit within an the expressions,
-        generally the column names of the provided values
-        from the estimation data bundle.  Only used when
-        `n_persons` is more than 1.
+        Unprefixed person fields in the estimation bundle.
+    constants : dict, optional
+        Scalar constants from the CDAP settings.
     """
-    if n_persons == 1:
-        for i in spec.index:
-            if not pd.isna(spec.loc[i, "M"]):
-                model.utility_co[1] += X(spec.Expression[i].lstrip("@")) * P(
-                    spec.loc[i, "M"]
-                )
-            if not pd.isna(spec.loc[i, "N"]):
-                model.utility_co[2] += X(spec.Expression[i].lstrip("@")) * P(
-                    spec.loc[i, "N"]
-                )
-            if not pd.isna(spec.loc[i, "H"]):
-                model.utility_co[3] += X(spec.Expression[i].lstrip("@")) * P(
-                    spec.loc[i, "H"]
-                )
-    else:
-        if alts is None:
-            alts = generate_alternatives(n_persons, add_joint)
-        person_numbers = range(1, n_persons + 1)
-        for pnum in person_numbers:
-            for i in spec.index:
-                for aname, anum in alts.items():
-                    z = pnum - 1
-                    if not pd.isna(spec.loc[i, aname[z]]):
-                        x = apply_replacements(
-                            spec.Expression[i], f"p{pnum}", value_tokens
-                        )
-                        model.utility_co[anum] += X(x.lstrip("@")) * P(
-                            spec.loc[i, aname[z]]
-                        )
+    if alts is None:
+        alts = generate_alternatives(n_persons, add_joint)
+    if value_tokens is None:
+        value_tokens = model.datatree.root_dataset.variables
+
+    for position in range(n_persons):
+        prefix = "" if n_persons == 1 else f"p{position + 1}_"
+        for i, row in spec.iterrows():
+            # Each person contributes the same term to many joint patterns.
+            # Translate once, skipping rows with no active coefficients.
+            if row[["M", "N", "H"]].isna().all():
+                continue
+            expression = _translate_expression(
+                row.Expression,
+                row.get("Label", i),
+                value_tokens,
+                constants,
+                column_prefix=prefix,
+            )
+            for pattern, number in alts.items():
+                coefficient = row[pattern[position]]
+                if not pd.isna(coefficient):
+                    model.utility_co[number] += X(expression) * P(coefficient)
 
 
 def interact_pattern(n_persons, select_persons, tag):
@@ -472,7 +453,11 @@ def cdap_data(
     print("Including joint tour utility?:", add_joint)
 
     spec1 = read_csv(spec1_file, comment="#")
-    values = read_csv(chooser_data_file, comment="#")
+    values = read_observations(
+        Path(edb_directory) / chooser_data_file.format(name=name), comment="#"
+    )
+    if values.index.name is not None:
+        values = values.reset_index()
     person_rank = cdap.assign_cdap_rank(
         None,
         persons[persons.household_id.isin(values.household_id)]
@@ -535,7 +520,9 @@ def cdap_model(
         datatree=cdap_dfs[1].dc.as_tree("df", extra_vars=extra_vars),
         compute_engine="numba",
     )
-    cdap_base_utility_by_person(m[1], n_persons=1, spec=spec1)
+    cdap_base_utility_by_person(
+        m[1], n_persons=1, spec=spec1, value_tokens=values.columns, constants=extra_vars
+    )
     m[1].choice_co_code = "override_choice"
     m[1].availability_any = True
 
@@ -549,7 +536,9 @@ def cdap_model(
         _logger.info(f"building for model {s}")
         m[s] = lx.Model(datatree=cdap_dfs[s].dc.as_tree("df", extra_vars=extra_vars))
         alts = generate_alternatives(s, add_joint)
-        cdap_base_utility_by_person(m[s], s, spec1, alts, values.columns)
+        cdap_base_utility_by_person(
+            m[s], s, spec1, alts, values.columns, constants=extra_vars
+        )
         cdap_interaction_utility(m[s], s, alts, interaction_coef, coefficients)
         # if add_joint:
         #     cdap_joint_tour_utility(m[s], s, alts, d.joint_coef, values)

@@ -6,7 +6,6 @@ from typing import Collection
 
 import numpy as np
 import pandas as pd
-import xarray as xr
 import yaml
 
 from .general import (
@@ -15,6 +14,7 @@ from .general import (
     construct_nesting_tree,
     explicit_value_parameters,
     linear_utility_from_spec,
+    original_expressions,
     remove_apostrophes,
 )
 from .simple_simulate import construct_availability, simple_simulate_data
@@ -68,6 +68,9 @@ def mode_choice_model(
         purpose: lx.Model(graph=tree, title=purpose, compute_engine="numba")
         for purpose in purposes
     }
+    stored = original_expressions(
+        data.edb_directory, name, spec=spec, strip_apostrophes=True
+    )
     for alt_code, alt_name in tree.elemental_names().items():
         # Read in base utility function for this alt_name
         u = linear_utility_from_spec(
@@ -77,6 +80,8 @@ def mode_choice_model(
             ignore_x=("#",),
             x_validator=chooser_data.columns,
             expr_col="Expression",
+            constants=settings.get("CONSTANTS"),
+            stored_expressions=stored,
         )
         for purpose in purposes:
             # Modify utility function based on template for purpose
@@ -91,23 +96,32 @@ def mode_choice_model(
         model.availability_ca_var = "_avail_"
     apply_coefficients(coefficients, m)
 
-    avail = construct_availability(
-        m[purposes[0]], chooser_data, data.alt_codes_to_names
+    # The coefficient template can make a term prohibitive for only some
+    # purposes. Build each mask after mapping the template, in chooser order.
+    # Reuse the shared chooser dataset when subsetting each purpose, so
+    # category encodings and the ordering of rows stay consistent.
+    avail = pd.DataFrame(
+        {
+            code: np.ones(len(chooser_data), dtype=np.int8)
+            for code in data.alt_codes_to_names
+        },
+        index=chooser_data.index,
     )
-
-    d = lx.Dataset.construct.from_idco(
-        chooser_data, alts=dict(zip(data.alt_codes, data.alt_names))
-    )
-    d["_avail_"] = xr.DataArray(avail, dims=(d.dc.CASEID, d.dc.ALTID))
-
-    if "atwork" not in name:
-        for purpose, model in m.items():
-            model.datatree = d.dc.query_cases(f"tour_type=='{purpose}'")
-            model.choice_co_code = "override_choice_code"
-    else:
-        for purpose, model in m.items():
-            model.datatree = d
-            model.choice_co_code = "override_choice_code"
+    for purpose, model in m.items():
+        rows = (
+            chooser_data.tour_type == purpose if "atwork" not in name else slice(None)
+        )
+        subset = chooser_data.loc[rows]
+        if not subset.empty:
+            mask = construct_availability(model, subset, data.alt_codes_to_names)
+            avail.loc[rows] = mask.to_numpy()
+    d = lx.Dataset.construct.from_idco(chooser_data, alts=data.alt_codes_to_names)
+    d["_avail_"] = ((d.dc.CASEID, d.dc.ALTID), avail.to_numpy())
+    for purpose, model in m.items():
+        model.datatree = (
+            d if "atwork" in name else d.dc.query_cases(f"tour_type=='{purpose}'")
+        )
+        model.choice_co_code = "override_choice_code"
 
     mg = lx.ModelGroup(m.values())
     explicit_value_parameters(mg)

@@ -1,12 +1,20 @@
 from __future__ import annotations
 
+import ast
+import keyword
 import logging
 import os
+import tokenize
+from collections import Counter
+from decimal import Decimal, InvalidOperation
+from io import StringIO
+from itertools import zip_longest
 from pathlib import Path
 from typing import Mapping
 
 import numpy as np
 import pandas as pd
+import yaml
 
 try:
     # Larch is an optional dependency, and we don't want to fail when importing
@@ -86,7 +94,7 @@ def cv_to_ca(alt_values, dtype="float64", required_labels=None):
     x_ca.columns = x_ca.columns.droplevel(0)
 
     if required_labels is not None:
-        reqrd = set(required_labels.to_numpy())
+        reqrd = set(required_labels)
         drop_cols = [c for c in x_ca.columns if c not in reqrd]
         x_ca = x_ca.drop(drop_cols, axis=1).astype(dtype)
 
@@ -117,8 +125,406 @@ def str_repr(x):
     return x
 
 
+def _temporary_rows(spec):
+    # A leading underscore alone can be a reference, e.g. _DIST * 2.
+    return spec.Expression.str.match(r"^\s*_\w*\s*@", na=False)
+
+
+def _historical_bindings(spec, temps):
+    """Identify references whose binding is different from the final EDB value.
+
+    A count per target distinguishes successive assignments while allowing
+    unrelated rows to move. Explicit df references always select raw fields.
+    """
+    remaining = Counter(
+        expr.split("@", 1)[0].strip() for expr in spec.Expression[temps]
+    )
+    bindings = {}
+    if not remaining:
+        return bindings
+    labels = spec.Label if "Label" in spec else spec.Expression
+    for label, expression, assignment in zip(labels, spec.Expression, temps):
+        if assignment:
+            target = expression.split("@", 1)[0].strip()
+            remaining[target] -= 1
+            if not remaining[target]:
+                del remaining[target]
+            if not remaining:
+                break
+        elif isinstance(expression, str) and any(t in expression for t in remaining):
+            try:
+                tree = _parse_utility_expression(expression.strip())
+            except (SyntaxError, tokenize.TokenError):
+                # Cached simulation-only syntax need not be translatable.
+                continue
+            refs = {node.id for node in ast.walk(tree) if isinstance(node, ast.Name)}
+            historical = {t: remaining[t] for t in remaining if t in refs}
+            if historical:
+                bindings[str(label).strip()] = historical
+    return bindings
+
+
+def utility_rows(spec):
+    """Exclude simulation assignments but remember their definitions for validation."""
+    temps = _temporary_rows(spec)
+    result = spec.loc[~temps].copy()
+    # Retain repeated assignments in order, including in specs without labels.
+    result.attrs["unlabeled"] = "Label" not in spec
+    result.attrs["historical"] = _historical_bindings(spec, temps)
+    result.attrs["temporary_definitions"] = tuple(spec.loc[temps, "Expression"])
+    return result
+
+
+def original_expressions(edb_directory, name, *, spec, strip_apostrophes=False):
+    """Read stored definitions. None means label provenance is unavailable."""
+    source = Path(edb_directory) / f"{name}_SPEC.original.csv"
+    if not source.exists():
+        return None
+    original = pd.read_csv(source, comment="#")
+    temps = _temporary_rows(original)
+    before = tuple(original.loc[temps, "Expression"])
+    after = spec.attrs["temporary_definitions"]
+    if before != after:
+        for old, new in zip_longest(before, after):
+            if old != new:
+                target = (old or new).split("@", 1)[0].strip()
+                raise ValueError(
+                    f"{name}: temporary variable {target!r} changed "
+                    f"({old!r} to {new!r}). Estimation cannot reevaluate temporary "
+                    "assignments. Restore the original definition or regenerate "
+                    "the estimation data bundle with the revised specification."
+                )
+
+    if strip_apostrophes and "Label" in original:
+        original = remove_apostrophes(original, ["Label"])
+    spec.attrs["original_historical"] = _historical_bindings(original, temps)
+    if "Label" not in original:
+        spec.attrs["original_unlabeled"] = tuple(original.loc[~temps, "Expression"])
+        return None
+    return {
+        str(label).strip(): expression
+        for label, expression in original.loc[~temps, ["Label", "Expression"]]
+        .dropna()
+        .itertuples(index=False)
+    }
+
+
+def temporary_columns(directory, name):
+    """Read optional aliases for temporaries that share a name with an EDB field."""
+    path = Path(directory) / f"{name}_temporary_columns.yaml"
+    if not path.exists():
+        return {}
+    aliases = yaml.safe_load(path.read_text())
+    if not isinstance(aliases, dict) or not all(
+        isinstance(key, str) and isinstance(value, str)
+        for key, value in aliases.items()
+    ):
+        raise ValueError(f"Invalid temporary column mapping in {path}")
+    return aliases
+
+
+def resolve_expression(
+    label, expression, columns, constants, stored_expressions, aliases=None, *, spec
+):
+    """Reuse a stored term only if its definition and temporary bindings match."""
+    key = expression if spec.attrs.get("unlabeled") else label
+    historical = spec.attrs.get("historical", {}).get(key, {})
+    original = spec.attrs.get("original_historical")
+    cached = spec.attrs.get("cache_labels", {}).get(label, label)
+    original_key = expression if spec.attrs.get("unlabeled") else cached
+    moved = original is not None and original.get(original_key, {}) != historical
+    if (
+        not moved
+        and cached in columns
+        and (stored_expressions is None or stored_expressions.get(cached) == expression)
+    ):
+        return cached
+    if historical:
+        raise ValueError(
+            f"Cannot evaluate {label!r} ({expression}): the EDB only stores the "
+            f"final binding of {', '.join(historical)}. This row precedes a later "
+            "assignment. Restore the cached term or regenerate the bundle."
+        )
+    return _translate_expression(expression, label, columns, constants, aliases)
+
+
+def _parse_utility_expression(source):
+    """Preserve the simulation's choice of Python or pandas precedence."""
+    if source.startswith("@"):
+        return ast.parse(source[1:].strip(), mode="eval")
+
+    # Like pandas.eval, give & and | the precedence of and and or. Tokenize
+    # first so quoted column names and string literals remain untouched.
+    # Sharrow's compiled engine ignores its pandas parser option.
+    operators = {"&": "and", "|": "or"}
+    tokens = tokenize.generate_tokens(StringIO(source).readline)
+    normalized = tokenize.untokenize(
+        (tokenize.NAME, operators[token.string])
+        if token.type == tokenize.OP and token.string in operators
+        else (token.type, token.string)
+        for token in tokens
+    )
+    tree = ast.parse(normalized, mode="eval")
+
+    class ElementwiseOperators(ast.NodeTransformer):
+        def visit_BoolOp(self, node):
+            # Restore elementwise operators after grouping. ast.unparse
+            # will insert the parentheses required by Python precedence.
+            op = ast.BitAnd if isinstance(node.op, ast.And) else ast.BitOr
+            result = self.visit(node.values[0])
+            for value in node.values[1:]:
+                result = ast.BinOp(result, op(), self.visit(value))
+            return result
+
+    return ElementwiseOperators().visit(tree)
+
+
+def _translate_expression(
+    expression, label, columns, constants=None, aliases=None, *, column_prefix=""
+):
+    """Translate an uncached ActivitySim term to a Larch data expression."""
+    source = expression.strip()
+    context = f"Cannot evaluate {label!r} ({expression})"
+    try:
+        tree = _parse_utility_expression(source)
+    except (SyntaxError, tokenize.TokenError) as err:
+        raise ValueError(f"{context}: {err.args[0]}") from err
+
+    # Function names belong to Sharrow. Their arguments, including method
+    # receivers such as _DIST in _DIST.clip(...), still need translation.
+    functions = {node.func for node in ast.walk(tree) if isinstance(node, ast.Call)}
+
+    def column(name):
+        if name not in columns:
+            raise NameError(
+                f"{context}: {name!r} is missing from the estimation data bundle"
+            )
+        if not name.isidentifier() or keyword.iskeyword(name):
+            raise ValueError(f"{context}: unsupported column name {name!r}")
+        # CDAP stores each person's fields under a distinct prefix. Apply
+        # it only to resolved fields, never to constants or string literals.
+        return ast.Name(id=column_prefix + name, ctx=ast.Load())
+
+    def guard_missing(test, operands, missing_result):
+        # Sharrow compiles comparisons with fastmath. On x86 a NaN can
+        # compare equal to a literal, including inside tuple membership.
+        # Sharrow lowers .isna() to a helper compiled without fastmath.
+        # Guard each comparison separately so other terms in an OR still run.
+        for operand in operands:
+            if not isinstance(operand, ast.Constant):
+                missing = ast.Call(ast.Attribute(operand, "isna", ast.Load()), [], [])
+                test = ast.IfExp(missing, ast.Constant(missing_result), test)
+            # LLVM can fold away isna(x + 1) under fastmath. Also test
+            # inputs of arithmetic that propagates NaN. Do not descend
+            # into arbitrary expressions such as x ** 0 or np.where.
+            if isinstance(operand, ast.BinOp) and isinstance(
+                operand.op, (ast.Add, ast.Sub, ast.Mult, ast.Div)
+            ):
+                test = guard_missing(
+                    test, (operand.left, operand.right), missing_result
+                )
+            elif isinstance(operand, ast.UnaryOp) and isinstance(
+                operand.op, (ast.UAdd, ast.USub)
+            ):
+                test = guard_missing(test, (operand.operand,), missing_result)
+        return test
+
+    class Translator(ast.NodeTransformer):
+        def visit_Compare(self, node):
+            # pandas.eval treats equality with a list or tuple as Series.isin.
+            # Python-prefixed comparisons can instead be positional, which a
+            # scalar Sharrow expression cannot reproduce.
+            collections = (ast.List, ast.Tuple)
+            if not any(
+                isinstance(x, collections) for x in [node.left, *node.comparators]
+            ):
+                test = self.generic_visit(node)
+                # In a chain each link has its own missing-value rule.
+                # For example, both comparisons in 1 != x != 2 are true
+                # when x is NaN. Keep literal string comparisons unchanged.
+                left = test.left
+                result = None
+                for op, right in zip(test.ops, test.comparators):
+                    pair = ast.Compare(left, [op], [right])
+                    if isinstance(
+                        op, (ast.Eq, ast.NotEq, ast.Lt, ast.LtE, ast.Gt, ast.GtE)
+                    ) and not any(
+                        isinstance(x, ast.Constant) and isinstance(x.value, str)
+                        for x in (left, right)
+                    ):
+                        pair = guard_missing(
+                            pair, [left, right], isinstance(op, ast.NotEq)
+                        )
+                    result = (
+                        pair
+                        if result is None
+                        else ast.BinOp(result, ast.BitAnd(), pair)
+                    )
+                    left = right
+                return result
+            if len(node.ops) != 1 or source.startswith("@"):
+                raise ValueError(
+                    f"{context}: unsupported chained or Python collection comparison. "
+                    "Precompute the result or use a pandas membership expression."
+                )
+            op = node.ops[0]
+            field, items = node.left, node.comparators[0]
+            if isinstance(field, collections) and isinstance(op, (ast.Eq, ast.NotEq)):
+                field, items = items, field
+            if (
+                not isinstance(items, collections)
+                or isinstance(field, collections)
+                or not isinstance(op, (ast.Eq, ast.NotEq, ast.In, ast.NotIn))
+            ):
+                raise ValueError(f"{context}: unsupported collection comparison")
+
+            # Numba needs homogeneous tuples. Group mixed numeric literals
+            # without rounding large integers through a float conversion.
+            groups = {}
+            for item in items.elts:
+                try:
+                    value = ast.literal_eval(item)
+                except (ValueError, TypeError):
+                    value = None
+                if not isinstance(value, (bool, int, float, str)):
+                    raise ValueError(
+                        f"{context}: expected a collection of literal scalars"
+                    )
+                groups.setdefault(type(value), []).append(item)
+            field = self.visit(field)
+            negate = isinstance(op, (ast.NotEq, ast.NotIn))
+            tests = [
+                ast.Compare(
+                    field,
+                    [ast.NotIn() if negate else ast.In()],
+                    [ast.Tuple(group, ast.Load())],
+                )
+                for group in groups.values() or [[]]
+            ]
+            result = tests[0]
+            for test in tests[1:]:
+                result = ast.BinOp(
+                    result, ast.BitAnd() if negate else ast.BitOr(), test
+                )
+            return guard_missing(result, [field], negate)
+
+        def visit_Call(self, node):
+            if not isinstance(node.func, ast.Attribute):
+                return self.generic_visit(node)
+            if node.func.attr in {"fillna", "map", "groupby", "rolling", "shift"}:
+                raise ValueError(
+                    f"{context}: unsupported pandas method {node.func.attr!r}. "
+                    "Precompute the input in the estimation data bundle."
+                )
+            if node.func.attr != "astype":
+                return self.generic_visit(node)
+
+            # Sharrow evaluates one scalar at a time. Translate the dtype before
+            # visiting names so int and float aren't mistaken for EDB columns.
+            if len(node.args) == 1 and not node.keywords:
+                dtype = node.args[0]
+            elif (
+                not node.args
+                and len(node.keywords) == 1
+                and node.keywords[0].arg == "dtype"
+            ):
+                dtype = node.keywords[0].value
+            else:
+                raise ValueError(f"{context}: astype requires a single numeric dtype")
+            name = ast.unparse(dtype)
+            if isinstance(dtype, ast.Constant) and isinstance(dtype.value, str):
+                name = dtype.value
+            elif name.startswith("np."):
+                name = name[3:]
+            name = {"int": "int64", "float": "float64", "bool": "bool_"}.get(name, name)
+            if name not in {
+                "int8",
+                "int16",
+                "int32",
+                "int64",
+                "uint8",
+                "uint16",
+                "uint32",
+                "uint64",
+                "float32",
+                "float64",
+                "bool_",
+            }:
+                raise ValueError(f"{context}: unsupported astype dtype {name!r}")
+            return ast.Call(
+                func=ast.Attribute(ast.Name("np", ast.Load()), name, ast.Load()),
+                args=[self.visit(node.func.value)],
+                keywords=[],
+            )
+
+        def visit_Subscript(self, node):
+            if isinstance(node.value, ast.Name) and node.value.id == "df":
+                key = node.slice
+                if isinstance(key, ast.Constant) and isinstance(key.value, str):
+                    return column(key.value)
+                raise ValueError(f"{context}: df requires a literal column name")
+            return self.generic_visit(node)
+
+        def visit_Attribute(self, node):
+            if isinstance(node.value, ast.Name) and node.value.id == "df":
+                return column(node.attr)
+            return self.generic_visit(node)
+
+        def visit_Name(self, node):
+            if node in functions or node.id in ("np", "main"):
+                return node
+            # Only bare temporary names refer to the assignment. An explicit
+            # df reference still addresses the original field in the bundle.
+            if aliases and node.id in aliases:
+                return column(aliases[node.id])
+            # Explicit df references above always select a column, even if
+            # the model defines a constant with the same name.
+            if constants and node.id in constants:
+                value = constants[node.id]
+                if not isinstance(value, (bool, int, float, str)):
+                    raise ValueError(
+                        f"{context}: expected a scalar constant for {node.id}"
+                    )
+                # Parsing the literal preserves precedence for negative
+                # constants in powers, e.g. (-2) ** 2.
+                return ast.parse(repr(value), mode="eval").body
+            return column(node.id)
+
+    return ast.unparse(Translator().visit(tree))
+
+
+def is_unavailable_parameter(parameter):
+    """Match the literal sentinel even when blank CSV cells force float inference."""
+    try:
+        return Decimal(str(parameter)) == -999
+    except InvalidOperation:
+        # A symbolic coefficient remains a parameter even if its value is -999.
+        return False
+
+
+def unavailable_alternatives(dataset, terms):
+    """Exclude unsampled alternatives and positive prohibitive utility terms."""
+    tree = dataset.dc.as_tree()
+    unavailable = dataset["_avail_"] != 1
+    for term in terms:
+        # Resolve the entire expression before testing its sign. Appending
+        # "> 0" to "distance == 0" would create a chained comparison.
+        values = tree.get_expr(str(term), dtype="float64")
+        unavailable = unavailable | (values > 0)
+    return unavailable
+
+
 def linear_utility_from_spec(
-    spec, x_col, p_col, ignore_x=(), segment_id=None, x_validator=None, expr_col=None
+    spec,
+    x_col,
+    p_col,
+    ignore_x=(),
+    segment_id=None,
+    x_validator=None,
+    expr_col=None,
+    constants=None,
+    stored_expressions=None,
+    aliases=None,
 ):
     """
     Create a linear function from a spec DataFrame.
@@ -151,6 +557,12 @@ def linear_utility_from_spec(
     expr_col : str, optional
         The name of the column to use when the x_col value is not
         in the x_validator.
+    constants : Mapping, optional
+        Scalar model constants available to new expressions.
+    stored_expressions : Mapping, optional
+        Original expression text by label, when recorded by the EDB writer.
+    aliases : Mapping, optional
+        Stored column names for colliding temporary assignments.
 
     Returns
     -------
@@ -168,6 +580,9 @@ def linear_utility_from_spec(
                 ignore_x,
                 x_validator=x_validator,
                 expr_col=expr_col,
+                constants=constants,
+                stored_expressions=stored_expressions,
+                aliases=aliases,
             ) * X(f"{segment_id}=={str_repr(segval)}")
         return sum(partial_utility.values())
     parts = []
@@ -181,18 +596,19 @@ def linear_utility_from_spec(
             else:
                 raise
 
-        # when a validator is given, use the expression column if the original
-        # x value is not in the validator
-        if _x is not None and _x not in ignore_x:
-            if x_validator is not None and _x not in x_validator:
-                _x = spec.loc[i, expr_col]
-                if _x.startswith("@"):
-                    _x = _x[1:]
-
-        # handle the parameter...
         _p = spec.loc[i, p_col]
-
         if _x is not None and (_x not in ignore_x) and not pd.isna(_p):
+            if x_validator is not None:
+                _x = resolve_expression(
+                    _x,
+                    spec.loc[i, expr_col],
+                    x_validator,
+                    constants,
+                    stored_expressions,
+                    aliases,
+                    spec=spec,
+                )
+
             # process coefficients when they are multiples instead of raw names
             if isinstance(_p, str) and "*" in _p:
                 _p_star = [i.strip() for i in _p.split("*")]
@@ -229,7 +645,14 @@ def linear_utility_from_spec(
 
 
 def dict_of_linear_utility_from_spec(
-    spec, x_col, p_col, ignore_x=(), x_validator=None, expr_col=None
+    spec,
+    x_col,
+    p_col,
+    ignore_x=(),
+    x_validator=None,
+    expr_col=None,
+    constants=None,
+    stored_expressions=None,
 ):
     """
     Create a linear function from a spec DataFrame.
@@ -259,6 +682,10 @@ def dict_of_linear_utility_from_spec(
     expr_col : str, optional
         The name of the column to use when the x_col value is not
         in the x_validator.
+    constants : Mapping, optional
+        Scalar model constants available to new expressions.
+    stored_expressions : Mapping, optional
+        Original expression text by label, when recorded by the EDB writer.
 
     Returns
     -------
@@ -273,6 +700,8 @@ def dict_of_linear_utility_from_spec(
             ignore_x=ignore_x,
             x_validator=x_validator,
             expr_col=expr_col,
+            constants=constants,
+            stored_expressions=stored_expressions,
         )
     return utils
 

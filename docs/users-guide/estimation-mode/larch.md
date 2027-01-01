@@ -40,18 +40,96 @@ configs directory, but when running in estimation mode, they are written out to
 the EDB as well, which is where the `activitysim.estimation.larch` library
 functions look for these input files.
 
-Users are not limited to using the existing model specification files, however.
-The Larch tools for model estimation now allow users to modify the model
-specification files, and then re-estimate the model, including existing and new
-parameters. The revised model specification files must rely on the same data
-that has already been written out to the EDB, but the user can add new
-expressions to the specification to transform the data, or to create new
-variables. This is particularly useful for creating new piecewise linear
-transformations, or for creating new categorical variables from continuous
-variables. The user can also add new variables to the specification that are not
-in the EDB, but this will require re-running ActivitySim in estimation mode to
-write a new EDB. Examples for how to re-specify the model specification files
-are included in [selected example notebooks](#examples-that-include-re-specification).
+For labeled utility terms, edit `{name}_SPEC.csv` and leave
+`{name}_SPEC.original.csv` unchanged. The original file records the expressions
+used to generate the bundle. When you reload a model, the reader compares the
+expression for each label with its original text. Changing an expression makes
+the reader evaluate it again using the bundle's data. Changing only the
+coefficient or moving a utility row without crossing an assignment it
+depends on allows the reader to reuse the stored values.
+A new label uses its expression even if the label matches an input column.
+
+You can use a stored temporary variable in a new utility expression, such as
+`@(df['income_segment'] == 1) * _DIST`. Leave the temporary assignments
+(such as `_DIST@skims['DIST']`) in their original order and keep their
+definitions unchanged. When the original file is available, the reader rejects
+changes to those assignments. To change one, edit the simulation specification
+and regenerate the bundle. If a temporary and an input column share a
+name, reference the temporary as `_DIST` and the input as `df._DIST`.
+
+When a temporary is assigned more than once, only its final value is
+stored. An unchanged cached term can still use an earlier assignment.
+To evaluate a new or edited term using an earlier value, give that value
+a distinct name in the simulation specification and regenerate the bundle.
+A term moved past the final assignment uses the final value.
+
+Older bundles without the original file still load by label. If you change an
+expression in one of these bundles, give it a new, unused label so the reader
+evaluates it again. Check that all inputs are available. For example, older
+school location bundles may contain distance bands but omit `_DIST`.
+
+For location choice specifications without a `Label` column, the reader
+matches the complete expression to a stored alternative field. You can
+reorder terms and use a retained field such as `distance` in a new expression
+such as `@df.distance * 2`. The reader generates internal labels, so you
+do not need to add them to the specification.
+
+For non-mandatory tour frequency, a multiprocess run writes a specification
+and snapshot in each segment directory. Edit the copy in each segment you
+want to change. A single-process run uses a shared specification.
+The generated `active_segments.json` lists the segments in the current run.
+The reader skips empty segments even if their older files remain on disk.
+Requesting one explicitly with `segment_subset` raises an error. Legacy
+bundles without this file continue to use the configured segment list.
+
+Regenerating a bundle replaces its generated inputs, including edited
+specifications and their snapshots. Save any edits you want to keep outside
+the output directory before rerunning estimation mode. When switching
+between single-process and multiprocess runs, ActivitySim checks the
+non-mandatory tour frequency inputs before removing superseded copies.
+If it cannot verify that they are unmodified, or if a bundle already
+contains both layouts, save your edits and regenerate in a clean output
+directory.
+
+Keep one format for each generated observation table. Regeneration
+retires superseded CSV, Parquet and pickle copies. If several copies
+already exist, the reader asks you to resolve the ambiguity before
+loading the observations. Only load pickles from trusted sources.
+
+### Expressions you can evaluate from a bundle
+
+Larch and Sharrow evaluate a utility term one observation at a time. Use
+columns with valid Python identifiers, referenced by name, `df.distance` or
+`df['distance']`. As in simulation, expressions
+beginning with `@` use Python operator precedence. Without `@`, comparisons
+bind more tightly than `&` and `|` as in pandas. For example,
+`income_segment == 1 & distance > 2` has the same grouping as
+`@(df.income_segment == 1) & (df.distance > 2)`. Bare names can also refer to
+scalar model constants. Use an explicit `df` reference if a column and a
+constant share a name.
+
+In expressions without `@`, `distance == [1, 2]` means
+`distance in [1, 2]`, and `distance != [1, 2]` means
+`distance not in [1, 2]`. Use literal numbers, strings or booleans in a
+list or tuple. A missing numeric value (`NaN`) does not match a list of
+literal values, so `in` returns false and `not in` returns true for that row.
+Quote the expression field in a CSV if it contains commas.
+Python comparisons such as `@df.distance == [1, 2]` can compare values
+by position. Precompute such comparisons before estimation, or use
+`distance in [1, 2]` if you want a membership test.
+
+Supported examples include arithmetic, comparisons, elementwise operations
+such as `np.log1p(_DIST)`, and numeric casts such as
+`@(df.distance > 2).astype(int)` or `@df.distance.astype('float32')`.
+Casts take a single dtype. Use boolean, signed or unsigned integers of
+8, 16, 32 or 64 bits, or 32- or 64-bit floats. Check for missing values
+before casting to integers.
+
+Arbitrary pandas operations, nullable extension types, and simulation-only
+objects such as skim wrappers are unavailable. For example, compute a group
+mean before writing the bundle, then reference the resulting column in the
+utility term. See the [example notebooks](#examples-that-include-re-specification)
+for more ways to revise a specification.
 
 ## Maximum Likelihood Estimation
 
@@ -116,19 +194,22 @@ to be overspecified, see the Larch documentation
 
 ## Recreating Temporary Variables
 
-When writing out estimation data bundles, ActivitySim may omit certain temporary
-variables included in a model spec. For example, in the example workplace
-location choice model, the spec creates a temporary variable
-["_DIST"](https://github.com/ActivitySim/activitysim-prototype-mtc/blob/7da9d6d6deca670cc4701fea749a270ab6fe77aa/configs/workplace_location.csv#L2)
-which is then reused in several subsequent expressions. When the model's
-estimation data bundle is written out, the "_DIST" variable may not be
-included[^1]. This is not a problem when simply re-estimating the parameters of
-the current model specification, as all the piecewise linear transformations
-that use "_DIST" are included. However, if the user wanted to change those
-piecewise linear transformations (e.g. by moving the breakpoints), the absence
-of the "_DIST" value will be relevant.
+New interaction bundles retain temporary variables such as `_DIST` under
+their assignment names. If a name is assigned repeatedly, the bundle retains
+its final value. If the assignment name already identifies an ID or a
+labeled utility column, the writer preserves that column and stores the
+temporary under a unique name. The optional `{name}_temporary_columns.yaml`
+file records these mappings. Keep it with the bundle and leave it unchanged.
 
-[^1]: Future versions of ActivitySim may include these values in the EDB output.
+For example, if both a temporary and a utility label are called `_DIST`,
+use `_DIST` for the temporary and `df['_DIST']` for the cached utility column.
+The expression `@_DIST - df['_DIST']` accesses both values. Bundles written
+before these mappings were recorded may lack the temporary. Regenerate the
+bundle if you need that value.
+
+Older bundles may contain only the piecewise distance terms used by the
+original specification. You can still estimate those terms directly. To
+change the breakpoints, you need the underlying distance.
 
 If the missing temporary value can be reconstructed from the data that *is*
 included in the EDB, it can be added back into the model's data. For example,
@@ -190,7 +271,32 @@ ways, it is possible that the automatic detection will not always work as expect
 It is a good idea to check the
 [choice and availability summary](https://larch.driftless.xyz/dev/user-guide/analysis.html#choice-and-availability-summary)
 on the Larch model to confirm that the availability of alternatives is being
-processes as expected.
+processed as expected.
+
+For location choice, removing `util_no_attractions` from a specification
+with an original snapshot removes its restriction. Only sampled alternatives
+are eligible. The reader recognizes a pure rename when exactly one new label
+has the original expression. When changing both the label and expression,
+pass the new label explicitly, for example
+`component_model("school_location", availability_expression="restricted")`.
+A value of one in that column excludes the alternative. If you remove the
+rule while adding unrelated terms, pass `availability_expression=False` to
+allow all sampled alternatives. Legacy bundles without a snapshot continue
+to use stored indicators by name.
+
+For unlabeled location specifications, the same deletion rule applies to
+`@df['size_term']==0`. Pass the replacement expression itself when needed.
+Scheduling recognizes numeric literals equal to `-999` and named coefficients
+constrained below `-900`.
+
+When using chunked wide tables for location or nonmandatory tour frequency,
+the reader checks the source contents before reusing converted observations.
+Editing only the specification preserves the cache. Older caches without
+provenance are rebuilt when the source is available.
+
+Mode-choice models apply the coefficient template for each purpose before
+using terms with a `-999` parameter to determine availability. For these
+terms, new and edited expressions use the same syntax as utility expressions.
 
 ## Components that have Related Models
 

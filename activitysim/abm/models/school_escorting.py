@@ -233,7 +233,7 @@ def create_school_escorting_bundles_table(choosers, tours, stage):
         bundles["time_home_to_school" + i] = np.where(
             (choosers["bundle" + i] == bundles["bundle_num"]),
             choosers["time_home_to_school" + i],
-            np.NaN,
+            np.nan,
         )
 
         bundles["school_destination_child" + i] = reindex(

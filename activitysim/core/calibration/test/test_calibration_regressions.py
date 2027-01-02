@@ -171,12 +171,14 @@ def test_resume_executes_pending_models_before_calibration(
         lambda state: {"in_progress_iteration": 1, "completed_components": completed},
     )
     for name in [
+        "_preflight_validate_component",
         "_ensure_calibration_output_dir",
         "_mark_global_iteration_in_progress",
         "_write_progress",
         "_write_completed_progress",
         "_write_final_coefficients_snapshot",
         "_write_component_plots",
+        "write_calibration_report",
     ]:
         monkeypatch.setattr(orchestrator, name, Mock())
     monkeypatch.setattr(orchestrator, "_prep_model_data", lambda *args, **kwargs: [])

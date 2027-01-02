@@ -7,6 +7,7 @@ import logging
 import numpy as np
 import pandas as pd
 
+from activitysim.abm.models.util.choosers import merge_tours_with_persons
 from activitysim.abm.models.util.tour_frequency import process_atwork_subtours
 from activitysim.core import (
     config,
@@ -82,10 +83,7 @@ def atwork_subtour_frequency(
         state, "atwork_subtour_frequency_alternatives.csv", set_index="alt"
     )
 
-    # merge persons into work_tours
-    work_tours = pd.merge(
-        work_tours, persons_merged, left_on="person_id", right_index=True
-    )
+    work_tours = merge_tours_with_persons(work_tours, persons_merged, how="inner")
 
     logger.info("Running atwork_subtour_frequency with %d work tours", len(work_tours))
 
@@ -120,8 +118,8 @@ def atwork_subtour_frequency(
         compute_settings=model_settings.compute_settings,
     )
 
-    # convert indexes to alternative names
-    choices = pd.Series(model_spec.columns[choices.values], index=choices.index)
+    # Leave failed choices (-99) missing until add_table drops their households.
+    choices = choices.map(dict(enumerate(model_spec.columns)))
     cat_type = pd.api.types.CategoricalDtype(
         alternatives.index.tolist() + [""],
         ordered=False,

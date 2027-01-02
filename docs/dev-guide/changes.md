@@ -29,6 +29,14 @@ enabled ([#1129](https://github.com/ActivitySim/activitysim/issues/1129),
   `interaction_sample_simulate` now find choosers with no available
   alternative by testing each utility against the availability threshold. The
   previous comparison of row sums was not exact and could miss such choosers.
+- Tour destination, at-work subtour frequency and at-work subtour mode choice
+  now record the correct household when a choice fails. Previously the household
+  could be missed or an unrelated household with the same ID as the person
+  could be skipped ([#1137](https://github.com/ActivitySim/activitysim/issues/1137)).
+  A failed at-work subtour frequency choice could also raise an `IndexError`.
+- With `use_explicit_error_terms: True`, nested logit models such as tour and
+  trip mode choice now skip the household of a chooser with no available
+  alternatives. Previously the chooser could keep an unavailable alternative.
 
 Code that calls `interaction_simulate` or `interaction_sample_simulate` with
 `allow_zero_probs=True` must now also pass `zero_prob_choice_val`, or a

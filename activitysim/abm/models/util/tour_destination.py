@@ -9,6 +9,7 @@ import pandas as pd
 
 from activitysim.abm.models.util import logsums as logsum
 from activitysim.abm.models.util.bias_logsums import maybe_bias_logsums
+from activitysim.abm.models.util.choosers import merge_tours_with_persons
 from activitysim.abm.models.util.maz_sampling import draw_maz_rands
 from activitysim.abm.tables.size_terms import tour_destination_size_terms
 from activitysim.core import (
@@ -704,9 +705,7 @@ def run_destination_sample(
     # if special person id is passed
     chooser_id_column = model_settings.CHOOSER_ID_COLUMN
 
-    choosers = pd.merge(
-        tours, persons_merged, left_on=chooser_id_column, right_index=True, how="left"
-    )
+    choosers = merge_tours_with_persons(tours, persons_merged, chooser_id_column)
 
     # interaction_sample requires that choosers.index.is_monotonic_increasing
     if not choosers.index.is_monotonic_increasing:
@@ -897,9 +896,7 @@ def run_destination_simulate(
     # if special person id is passed
     chooser_id_column = model_settings.CHOOSER_ID_COLUMN
 
-    choosers = pd.merge(
-        tours, persons_merged, left_on=chooser_id_column, right_index=True, how="left"
-    )
+    choosers = merge_tours_with_persons(tours, persons_merged, chooser_id_column)
 
     # interaction_sample requires that choosers.index.is_monotonic_increasing
     if not choosers.index.is_monotonic_increasing:
@@ -1069,8 +1066,8 @@ def run_tour_destination(
 
         if state.settings.skip_failed_choices:
             # Failed sampling choices have no alternatives for logsums or
-            # simulation. Record their households (the sample choosers carry no
-            # household_id) so add_table drops them with the rest of the household.
+            # simulation. Make sure their households are recorded so add_table
+            # drops them with the rest of the household.
             failed = ~choosers.index.isin(location_sample_df.index)
             if failed.any():
                 logit.record_skipped_households(

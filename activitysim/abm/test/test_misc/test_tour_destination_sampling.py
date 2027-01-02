@@ -9,6 +9,7 @@ import pytest
 
 from activitysim.abm.models.util import tour_destination
 from activitysim.core import logit, los, workflow
+from activitysim.core.configuration.base import ComputeSettings
 
 
 def test_destination_logsums_join_persons_inside_chunks(monkeypatch):
@@ -732,3 +733,102 @@ def test_run_tour_destination_skips_failed_samples(monkeypatch, sampled_tours):
         simulate_model.assert_not_called()
     else:
         pd.testing.assert_frame_equal(simulate_model.call_args.args[2], expected_tours)
+
+
+@pytest.mark.parametrize("step", ["sample", "simulate"])
+@pytest.mark.parametrize("tours_have_household_id", [True, False])
+@pytest.mark.parametrize("drop_unused_columns", [True, False])
+def test_failed_destination_choice_records_household_id(
+    monkeypatch, tmp_path, step, tours_have_household_id, drop_unused_columns
+):
+    """The household of a failed tour is recorded, not its person_id.
+
+    Person 1 lives in household 11. Household 1 is unrelated and must not be skipped.
+    """
+    persons_merged = pd.DataFrame(
+        {"household_id": [11, 1], "utility": [-1000.0, 0.0]},
+        index=pd.Index([1, 2], name="person_id"),
+    )
+    tours = pd.DataFrame(
+        {"person_id": [1, 2]}, index=pd.Index([101, 102], name="tour_id")
+    )
+    if tours_have_household_id:
+        tours["household_id"] = tours["person_id"].map(persons_merged["household_id"])
+    size_terms = pd.DataFrame(
+        {"size_term": [1.0, 2.0]}, index=pd.Index([10, 20], name="zone_id")
+    )
+    spec = pd.DataFrame(
+        {"coefficient": [1.0, 1.0]},
+        index=pd.Index(["utility", "size_term"], name="Expression"),
+    )
+    monkeypatch.setattr(
+        tour_destination.simulate, "spec_for_segment", lambda *args, **kwargs: spec
+    )
+    monkeypatch.setattr(
+        tour_destination.expressions, "annotate_preprocessors", lambda *a, **k: None
+    )
+    model_settings = SimpleNamespace(
+        ALT_DEST_COL_NAME="alt_dest",
+        CHOOSER_ID_COLUMN="person_id",
+        CHOOSER_ORIG_COL_NAME="home_zone_id",
+        COEFFICIENTS=None,
+        CONSTANTS=None,
+        SAMPLE_SIZE=2,
+        SAMPLE_SPEC=None,
+        SPEC=None,
+        compute_settings=ComputeSettings(drop_unused_columns=drop_unused_columns),
+        explicit_chunk=0,
+    )
+    skims = SimpleNamespace(
+        orig_key="home_zone_id", dest_key="alt_dest", set_df=lambda df: None
+    )
+    network_los = SimpleNamespace(
+        zone_system=los.ONE_ZONE,
+        get_default_skim_dict=lambda: SimpleNamespace(wrap=lambda *args: skims),
+    )
+    (tmp_path / "configs").mkdir()
+    (tmp_path / "data").mkdir()
+    state = workflow.State().default_settings()
+    state.initialize_filesystem(working_dir=tmp_path, configs_dir=("configs",))
+    state.settings.check_for_variability = False
+    state.settings.skip_failed_choices = True
+    state.rng().add_channel("tours", tours)
+    state.rng().begin_step("test_failed_destination_choice")
+
+    if step == "sample":
+        result = tour_destination.run_destination_sample(
+            state,
+            "shopping",
+            tours,
+            persons_merged,
+            model_settings,
+            network_los,
+            size_terms,
+            size_terms,
+            estimator=None,
+            chunk_size=0,
+            trace_label="test",
+        )
+        assert set(result.index) == {102}
+    else:
+        destination_sample = pd.DataFrame(
+            {"alt_dest": [10, 20, 10, 20], "prob": 0.5, "pick_count": 1},
+            index=pd.Index([101, 101, 102, 102], name="tour_id"),
+        )
+        tour_destination.run_destination_simulate(
+            state,
+            "shopping",
+            tours,
+            persons_merged,
+            destination_sample,
+            want_logsums=False,
+            model_settings=model_settings,
+            network_los=network_los,
+            destination_size_terms=size_terms,
+            estimator=None,
+            chunk_size=0,
+            trace_label="test",
+        )
+
+    assert logit.skipped_household_ids(state) == {11}
+    assert state.get("num_skipped_households") == 1

@@ -35,6 +35,9 @@ ActivitySim.
 A discussion of the runtime performance of the example models is available in the
 :ref:`example performance benchmarking <example-performance>` section.
 
+The :doc:`Application and Analysis Guide <application-analysis-guide/application-analysis-guide>`
+shows how to use the SANDAG example model to analyze land use, network, and telecommuting scenarios.
+
 This page describes the structure of the MTC example model in more detail.
 
 .. _prototype_mtc :

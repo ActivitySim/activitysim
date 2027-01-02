@@ -77,7 +77,7 @@ While the best VMT estimates requires assignment to be run, one can get a reason
 ```
 auto_modes = ["DRIVEALONE", "SHARED2", "SHARED3", "TNC_SINGLE", "TNC_SHARED", "TAXI"]
 auto_trips = trips[["trip_mode", "distance", "weightTrip"]].query("trip_mode in @auto_modes")
-vmt = (auto_trips["distance"] * auto_trips["weightTrip"]()).sum()
+vmt = (auto_trips["distance"] * auto_trips["weightTrip"]).sum()
 ```
 Not every ActivitySim implementation will have such a field in their outputs, so the calculation may not be as simple. If the distance field isn't added to the outputs, one will need to read in the skims in order to perform the calculation. One will also need to remember to factor in the occupancy, as an individual who is carpooling has less of an impact on VMT than a person who is driving alone. This VMT also won’t include any additional VMT from transit vehicles, trucks, or anything travel not represented by ActivitySim.
 

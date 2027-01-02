@@ -47,6 +47,5 @@ Contents
    example_performance
    estimation-mode/index
    calibration
-   .. toctree::
-   :maxdepth: 1
+   application-analysis-guide/application-analysis-guide
    other_examples

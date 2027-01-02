@@ -60,7 +60,7 @@ Utility equations in logit models can be calibrated to match a target share by a
 
 $$c_{n+1}=c_{n}+\alpha\ln{(\frac{\hat{s}}{s_{n}})}$$
 
-Where $$\hat{s}$$ is the target share, $$s_{n}$$ is the share for calibration iteration $$n$$, and $$\alpha$$ is an optional factor to control how quickly convergence is reached (in this example it will be set to 1). This means that the coefficients for the first calibration iteration would be as follows:
+Where $\hat{s}$ is the target share, $s_{n}$ is the share for calibration iteration $n$, and $\alpha$ is an optional factor to control how quickly convergence is reached (in this example it will be set to 1). This means that the coefficients for the first calibration iteration would be as follows:
 
 | Alternative                 | Target Share | Modeled Share | Adjustment | Old Coefficient | New Coefficient |
 | --------------------------- | ------------ | ------------- | ---------- | --------------- | --------------- |
@@ -120,7 +120,7 @@ While the true modeled VMT requires assignment to be run, one can get a reasonab
 ```
 auto_modes = ["DRIVEALONE", "SHARED2", "SHARED3", "TNC_SINGLE", "TNC_SHARED", "TAXI"]
 auto_trips = trips[["trip_mode", "distance", "weightTrip"]].query("trip_mode in @auto_modes")
-vmt = (auto_trips["distance"] * auto_trips["weightTrip"]()).sum()
+vmt = (auto_trips["distance"] * auto_trips["weightTrip"]).sum()
 ```
 
 ### Number of Transit Trips

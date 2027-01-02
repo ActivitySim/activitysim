@@ -34,6 +34,11 @@ uv run activitysim run -c configs\common -c configs\resident -d data_full -o out
 ```
 
 ## Example scenarios
-- [Land Use Change](land-use-change/land_use_change.md)
-- [Network Change](network-change/network_change.md)
-- [Telecommuting Change](telecommute-change/telecommute_change.md)
+
+```{toctree}
+:maxdepth: 1
+
+land-use-change/land_use_change
+network-change/network_change
+telecommute-change/telecommute_change
+```

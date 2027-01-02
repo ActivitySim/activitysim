@@ -876,8 +876,14 @@ def coalesce_pipelines(state: workflow.State, sub_proc_names, slice_info):
             for table_name, hdf5_key in omnibus_keys.items():
                 omnibus_tables[table_name].append(pqstore.get_dataframe(table_name))
 
-    # open pipeline, preserving existing checkpoints (so resume_after will work for prior steps)
-    state.checkpoint.restore(resume_after="_")
+    # Replace this step's checkpoint and any later checkpoints with the coalesced state.
+    # Later checkpoints may belong to a prior run that is being resumed from this step.
+    existing_checkpoints = state.checkpoint.store.list_checkpoint_names()
+    if checkpoint_name in existing_checkpoints:
+        resume_checkpoint = checkpoint_name
+    else:
+        resume_checkpoint = LAST_CHECKPOINT
+    state.checkpoint.restore(resume_after=resume_checkpoint)
 
     # - add mirrored tables to pipeline
     for table_name in mirrored_tables:
@@ -2181,6 +2187,12 @@ def get_run_list(state: workflow.State):
                         or resume_after in multiprocess_steps[istep]["models"]
                     )
                     multiprocess_steps[istep]["resume_after"] = resume_after
+                    if resume_after == multiprocess_steps[istep]["models"][
+                        -1
+                    ] and istep + 1 < len(multiprocess_steps):
+                        multiprocess_steps[istep + 1][
+                            "resume_after"
+                        ] = multiprocess_steps[istep]["name"]
 
     # - write run list to output dir
     # use log_file_path so we use (optional) log subdir and prefix process name

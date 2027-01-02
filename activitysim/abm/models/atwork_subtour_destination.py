@@ -15,6 +15,25 @@ logger = logging.getLogger(__name__)
 DUMP = False
 
 
+def apply_atwork_destination_defaults(
+    model_settings_file_name: str, model_settings: TourLocationComponentSettings
+) -> TourLocationComponentSettings:
+    """Supply legacy at-work defaults for both simulation and accessibility."""
+    # Older YAML files leave these fields unset. Fill only None values so a
+    # model can override any one setting and inherit the others with a warning.
+    # By default, all subtour purposes share one destination segment and use
+    # the "atwork" size terms for trips originating at the workplace.
+    return config.future_component_settings(
+        model_settings_file_name,
+        model_settings,
+        {
+            "SIZE_TERM_SELECTOR": "atwork",
+            "SEGMENTS": ["atwork"],
+            "ORIG_ZONE_ID": "workplace_zone_id",
+        },
+    )
+
+
 @workflow.step
 def atwork_subtour_destination(
     state: workflow.State,
@@ -31,13 +50,8 @@ def atwork_subtour_destination(
             model_settings_file_name,
         )
 
-    future_settings = {
-        "SIZE_TERM_SELECTOR": "atwork",
-        "SEGMENTS": ["atwork"],
-        "ORIG_ZONE_ID": "workplace_zone_id",
-    }
-    model_settings = config.future_component_settings(
-        model_settings_file_name, model_settings, future_settings
+    model_settings = apply_atwork_destination_defaults(
+        model_settings_file_name, model_settings
     )
 
     destination_column_name = "destination"

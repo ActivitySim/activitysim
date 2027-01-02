@@ -10,7 +10,7 @@ import pandas as pd
 import pandas.testing as pdt
 import pytest
 
-from activitysim.core import chunk, simulate, workflow
+from activitysim.core import chunk, logit, simulate, workflow
 
 
 @pytest.fixture
@@ -286,6 +286,38 @@ def test_eval_nl_eet(state, nest_spec):
     mnl_counts = choices_mnl.value_counts(normalize=True)
     explicit_counts = choices_eet.value_counts(normalize=True)
     assert np.allclose(mnl_counts, explicit_counts, atol=0.01)
+
+
+@pytest.mark.parametrize("table, index", [("tours", "tour_id"), ("trips", "trip_id")])
+def test_eval_nl_eet_skips_failed_household(tmp_path, nest_spec, caplog, table, index):
+    (tmp_path / "configs").mkdir()
+    (tmp_path / "data").mkdir()
+    state = workflow.State().default_settings()
+    state.initialize_filesystem(working_dir=tmp_path, configs_dir=("configs",))
+    state.settings.use_explicit_error_terms = True
+    state.settings.skip_failed_choices = True
+    state.settings.check_for_variability = False
+
+    # Only the first row fails, but both rows from household 11 must be dropped.
+    choosers = pd.DataFrame(
+        {"household_id": [11, 1, 11], "utility": [-1000.0, 0.0, 0.0]},
+        index=pd.Index([101, 102, 103], name=index),
+    )
+    spec = pd.DataFrame(
+        {"alt1": [1.0], "alt0.0": [1.0], "alt0.1": [1.0]},
+        index=pd.Index(["utility"], name="Expression"),
+    )
+    state.rng().add_channel(table, choosers)
+    state.rng().begin_step("test_mode_choice")
+    choices = simulate.simple_simulate(
+        state, choosers, spec, nest_spec, trace_label="test_mode_choice"
+    )
+    state.add_table(table, choosers.assign(choice=choices))
+
+    assert logit.skipped_household_ids(state) == {11}
+    assert state.get("num_skipped_households") == 1
+    assert "no household_id" not in caplog.text
+    assert state.get_dataframe(table).index.tolist() == [102]
 
 
 def test_compute_nested_utilities(nest_spec):

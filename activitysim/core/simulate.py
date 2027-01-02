@@ -1404,7 +1404,7 @@ def eval_mnl(
             )
         else:
             choices, rands = logit.make_choices_utility_based(
-                state, utilities, trace_label=trace_label
+                state, utilities, trace_label=trace_label, trace_choosers=choosers
             )
 
         del utilities
@@ -1552,7 +1552,7 @@ def eval_nl(
 
     if state.settings.use_explicit_error_terms:
         raw_utilities = logit.validate_utils(
-            state, raw_utilities, trace_label=trace_label
+            state, raw_utilities, trace_label=trace_label, trace_choosers=choosers
         )
 
         if custom_chooser:
@@ -1569,6 +1569,7 @@ def eval_nl(
                 state,
                 raw_utilities,
                 trace_label=trace_label,
+                trace_choosers=choosers,
                 nest_spec=nest_spec,
             )
 
@@ -1678,7 +1679,10 @@ def eval_nl(
             )
         else:
             choices, rands = logit.make_choices(
-                state, base_probabilities, trace_label=trace_label
+                state,
+                base_probabilities,
+                trace_label=trace_label,
+                trace_choosers=choosers,
             )
 
         del base_probabilities

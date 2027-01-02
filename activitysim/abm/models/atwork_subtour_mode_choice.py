@@ -7,9 +7,10 @@ import logging
 import numpy as np
 import pandas as pd
 
-from activitysim.abm.models.util.mode import run_tour_mode_choice_simulate
-from activitysim.abm.models.util.logsums import setup_skims
 from activitysim.abm.models.park_and_ride_lot_choice import run_park_and_ride_lot_choice
+from activitysim.abm.models.util.choosers import merge_tours_with_persons
+from activitysim.abm.models.util.logsums import setup_skims
+from activitysim.abm.models.util.mode import run_tour_mode_choice_simulate
 from activitysim.core import config, estimation, expressions, los, tracing, workflow
 from activitysim.core.configuration.logit import TourModeComponentSettings
 from activitysim.core.util import assign_in_place
@@ -49,13 +50,7 @@ def atwork_subtour_mode_choice(
         tracing.no_results(trace_label)
         return
 
-    subtours_merged = pd.merge(
-        subtours,
-        persons_merged,
-        left_on="person_id",
-        right_index=True,
-        how="left",
-    )
+    subtours_merged = merge_tours_with_persons(subtours, persons_merged)
 
     logger.info("Running %s with %d subtours" % (trace_label, subtours_merged.shape[0]))
 

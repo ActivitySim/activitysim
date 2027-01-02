@@ -9,6 +9,7 @@ import pandas as pd
 
 from activitysim.abm.models.util import logsums as logsum
 from activitysim.abm.models.util.bias_logsums import maybe_bias_logsums
+from activitysim.abm.models.util.choosers import merge_tours_with_persons
 from activitysim.abm.models.util.maz_sampling import draw_maz_rands
 from activitysim.abm.tables.size_terms import tour_destination_size_terms
 from activitysim.core import (
@@ -688,20 +689,6 @@ def destination_presample(
     return maz_choices
 
 
-def _merge_persons(tours, persons_merged, chooser_id_column):
-    """
-    Merge persons onto tours, keeping a single household_id column.
-
-    Both tables have a household_id. A plain merge renames them to household_id_x
-    and household_id_y, and failed choices can then not be traced to a household.
-    """
-    if "household_id" in tours.columns:
-        persons_merged = persons_merged.drop(columns="household_id", errors="ignore")
-    return pd.merge(
-        tours, persons_merged, left_on=chooser_id_column, right_index=True, how="left"
-    )
-
-
 def run_destination_sample(
     state,
     spec_segment_name,
@@ -718,7 +705,7 @@ def run_destination_sample(
     # if special person id is passed
     chooser_id_column = model_settings.CHOOSER_ID_COLUMN
 
-    choosers = _merge_persons(tours, persons_merged, chooser_id_column)
+    choosers = merge_tours_with_persons(tours, persons_merged, chooser_id_column)
 
     # interaction_sample requires that choosers.index.is_monotonic_increasing
     if not choosers.index.is_monotonic_increasing:
@@ -909,7 +896,7 @@ def run_destination_simulate(
     # if special person id is passed
     chooser_id_column = model_settings.CHOOSER_ID_COLUMN
 
-    choosers = _merge_persons(tours, persons_merged, chooser_id_column)
+    choosers = merge_tours_with_persons(tours, persons_merged, chooser_id_column)
 
     # interaction_sample requires that choosers.index.is_monotonic_increasing
     if not choosers.index.is_monotonic_increasing:
